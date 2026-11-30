@@ -321,6 +321,46 @@ class MainActivity : AppCompatActivity() {
 
     private fun resolveSdBinary(): File = File(applicationInfo.nativeLibraryDir, "libvolt_sd.so")
 
+    private fun getLocalBuildInfo(): JSONObject {
+        return try {
+            val txt = assets.open("build_info.json").bufferedReader().use { it.readText() }
+            JSONObject(txt)
+        } catch (_: Exception) {
+            JSONObject().put("build", 0).put("version", "dev").put("date", "")
+        }
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                pendingUpdateApk = apkFile
+                val permIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(permIntent)
+                runOnUiThread {
+                    webView.evaluateJavascript("window.onAppUpdateNeedPerm()", null)
+                }
+                return
+            }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            runOnUiThread {
+                webView.evaluateJavascript("window.onAppUpdateReady()", null)
+            }
+        } catch (e: Exception) {
+            val qErr = JSONObject.quote(e.message ?: "Ошибка запуска установщика")
+            runOnUiThread {
+                webView.evaluateJavascript("window.onAppUpdateError($qErr)", null)
+            }
+        }
+    }
+
     private fun configureSdEnv(pb: ProcessBuilder, useGpu: Boolean) {
         if (!useGpu) {
             pb.environment()["GGML_VK_VISIBLE_DEVICES"] = ""
