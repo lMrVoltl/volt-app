@@ -303,11 +303,44 @@ class MainActivity : AppCompatActivity() {
         return ws
     }
 
-    private fun resolveWorkspaceFile(relOrAbs: String): File {
+    private fun resolveWorkspaceFile(relOrAbs: String, cwd: String = ""): File {
+        val base = if (cwd.isBlank() || cwd.trim() == ".") {
+            workspaceDir()
+        } else {
+            val cDir = File(cwd.trim())
+            if (cDir.isAbsolute) cDir else File(workspaceDir(), cwd.trim())
+        }
+        if (!base.exists()) base.mkdirs()
         val clean = relOrAbs.trim()
-        if (clean.isEmpty() || clean == ".") return workspaceDir()
+        if (clean.isEmpty() || clean == ".") return base
         val direct = File(clean)
-        return if (direct.isAbsolute) direct else File(workspaceDir(), clean)
+        return if (direct.isAbsolute) direct else File(base, clean)
+    }
+
+    private fun buildWorkspaceTree(root: File, maxEntries: Int = 80): String {
+        if (!root.exists() || !root.isDirectory) return "(папка не существует)"
+        val lines = mutableListOf<String>()
+        fun walk(dir: File, prefix: String, depth: Int) {
+            if (depth > 4 || lines.size >= maxEntries) return
+            val children = dir.listFiles()
+                ?.filter { !it.name.startsWith(".") && it.name != "node_modules" && it.name != "build" && it.name != "__pycache__" }
+                ?.sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
+                ?: return
+            for (f in children) {
+                if (lines.size >= maxEntries) {
+                    lines.add("$prefix... (ещё файлы)")
+                    return
+                }
+                if (f.isDirectory) {
+                    lines.add("$prefix${f.name}/")
+                    walk(f, "$prefix  ", depth + 1)
+                } else {
+                    lines.add("$prefix${f.name} (${f.length()} B)")
+                }
+            }
+        }
+        walk(root, "", 0)
+        return if (lines.isEmpty()) "(папка пуста)" else lines.joinToString("\n")
     }
 
     private fun resolveModelFile(fileName: String): File {
@@ -1564,7 +1597,7 @@ class MainActivity : AppCompatActivity() {
                 {
                   "id": "volt-photon-2.0",
                   "family": "Volt Photon",
-                  "version": "v2.0 (Быстрая)",
+                  "version": "v2.0 (Быстрая 1.5B)",
                   "family_desc": "Сверхлёгкая карманная модель для мгновенных ответов без нагрузки на батарею",
                   "name": "Volt Photon v2.0",
                   "base_model": "Qwen2.5-1.5B-Instruct (Q4_K_M)",
@@ -1579,65 +1612,164 @@ class MainActivity : AppCompatActivity() {
                 {
                   "id": "volt-neutron-2.5",
                   "family": "Volt Neutron",
-                  "version": "v2.5 (Qwen 2.5)",
-                  "family_desc": "Универсальный мультимодальный ИИ на базе Qwen 2.5 для фото, текста и учёбы",
+                  "version": "v2.5 (Qwen 2.5 • 3B)",
+                  "family_desc": "Универсальный баланс скорости и интеллекта: фото, текст, учёба и спецверсия без цензуры",
                   "name": "Volt Neutron v2.5",
                   "base_model": "Qwen2.5-3B-Instruct (Q4_K_M)",
                   "params": "3B",
                   "size_mb": 2100,
                   "min_free_ram_mb": 2800,
                   "vision": false,
-                  "description": "Классическая текстовая версия Qwen 2.5 3B",
+                  "description": "Классическая быстрая текстовая версия Qwen 2.5 3B",
                   "download_url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
                   "mmproj_url": ""
                 },
                 {
                   "id": "volt-neutron-2.6",
                   "family": "Volt Neutron",
-                  "version": "v2.6 (Qwen 2.5-VL • Улучшенная)",
-                  "family_desc": "Универсальный мультимодальный ИИ на базе Qwen 2.5 для фото, текста и учёбы",
+                  "version": "v2.6 (Vision • 3B)",
+                  "family_desc": "Универсальный баланс скорости и интеллекта: фото, текст, учёба и спецверсия без цензуры",
                   "name": "Volt Neutron v2.6",
                   "base_model": "Qwen2.5-VL-3B-Instruct (Q4_K_M)",
                   "params": "3B + Vision",
                   "size_mb": 2580,
                   "min_free_ram_mb": 3000,
                   "vision": true,
-                  "description": "Полноценная Q4_K_M версия Qwen 2.5-VL: точный анализ фотографий, конспектов и связный диалог",
+                  "description": "Мультимодальная Qwen 2.5-VL: точный анализ фотографий, конспектов и связный диалог",
                   "download_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
                   "mmproj_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf"
                 },
                 {
+                  "id": "volt-neutron-3.0",
+                  "family": "Volt Neutron",
+                  "version": "v3.0 (Qwen 3 • 4B)",
+                  "family_desc": "Универсальный баланс скорости и интеллекта: фото, текст, учёба и спецверсия без цензуры",
+                  "name": "Volt Neutron v3.0",
+                  "base_model": "Qwen3-4B (Q4_K_M)",
+                  "params": "4B (Qwen 3)",
+                  "size_mb": 2500,
+                  "min_free_ram_mb": 3000,
+                  "vision": false,
+                  "thinking": true,
+                  "description": "Новое поколение 4B: ощутимо умнее 3B в коде, математике и агенте, работает быстро на смартфоне",
+                  "download_url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf",
+                  "mmproj_url": ""
+                },
+                {
+                  "id": "volt-neutron-uncensored",
+                  "family": "Volt Neutron",
+                  "version": "Uncensored (Без цензуры • 4B)",
+                  "family_desc": "Универсальный баланс скорости и интеллекта: фото, текст, учёба и спецверсия без цензуры",
+                  "name": "Volt Neutron Uncensored",
+                  "base_model": "Qwen3-4B-abliterated (Q4_K_M)",
+                  "params": "4B • Uncensored",
+                  "size_mb": 2500,
+                  "min_free_ram_mb": 3000,
+                  "vision": false,
+                  "uncensored": true,
+                  "thinking": true,
+                  "description": "Специальная версия Neutron без цензуры и отказов (abliterated): свободные ответы на любые темы",
+                  "download_url": "https://huggingface.co/bartowski/mlabonne_Qwen3-4B-abliterated-GGUF/resolve/main/mlabonne_Qwen3-4B-abliterated-Q4_K_M.gguf",
+                  "mmproj_url": ""
+                },
+                {
                   "id": "volt-plasma-2.5",
                   "family": "Volt Plasma",
-                  "version": "v2.5 (Qwen 2.5-VL 7B)",
-                  "family_desc": "Флагманский интеллект Volt AI: максимальная глубина рассуждений, сложный код и анализ",
+                  "version": "v2.5 (Vision • 7B)",
+                  "family_desc": "Тяжёлый класс 7B–8B: глубокий анализ, программирование, агентный режим и Vision",
                   "name": "Volt Plasma v2.5",
                   "base_model": "Qwen2.5-VL-7B-Instruct (Q4_K_M)",
                   "params": "7B + Vision",
                   "size_mb": 5450,
                   "min_free_ram_mb": 4600,
                   "vision": true,
-                  "description": "Мультимодальный флагман 7B с поддержкой распознавания сложных фотографий",
+                  "description": "Мультимодальный флагман 7B для сложного разбора фотографий и документов",
                   "download_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF/resolve/main/Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf",
                   "mmproj_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF/resolve/main/mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf"
                 },
                 {
+                  "id": "volt-plasma-coder",
+                  "family": "Volt Plasma",
+                  "version": "Coder (7B • Агент и код)",
+                  "family_desc": "Тяжёлый класс 7B–8B: глубокий анализ, программирование, агентный режим и Vision",
+                  "name": "Volt Plasma Coder",
+                  "base_model": "Qwen2.5-Coder-7B-Instruct (Q4_K_M)",
+                  "params": "7B • Code/Agent",
+                  "size_mb": 4680,
+                  "min_free_ram_mb": 4500,
+                  "vision": false,
+                  "coder": true,
+                  "description": "Лучший выбор для ⚡ Volt Agent: чистый JSON без зацикливаний, точные патчи и код (Python/Kotlin/C++/JS)",
+                  "download_url": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+                  "mmproj_url": ""
+                },
+                {
                   "id": "volt-plasma-3.0",
                   "family": "Volt Plasma",
-                  "version": "v3.0 (Qwen 3 • 8B)",
-                  "family_desc": "Флагманский интеллект Volt AI: максимальная глубина рассуждений, сложный код и анализ",
+                  "version": "v3.0 (Qwen 3 • 8B Q4)",
+                  "family_desc": "Тяжёлый класс 7B–8B: глубокий анализ, программирование, агентный режим и Vision",
                   "name": "Volt Plasma v3.0",
                   "base_model": "Qwen3-8B (Q4_K_M)",
                   "params": "8B (Qwen 3)",
                   "size_mb": 5030,
                   "min_free_ram_mb": 4800,
                   "vision": false,
-                  "description": "Старший флагман поколения Qwen 3 (8B): глубокая логика, математика, код и точные ответы",
+                  "thinking": true,
+                  "description": "Старший универсал поколения Qwen 3 (8B): логика, математика, код и связные ответы",
                   "download_url": "https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf",
+                  "mmproj_url": ""
+                },
+                {
+                  "id": "volt-plasma-3.1-pro",
+                  "family": "Volt Plasma",
+                  "version": "v3.1 Pro (Qwen 3 • 8B Q5)",
+                  "family_desc": "Тяжёлый класс 7B–8B: глубокий анализ, программирование, агентный режим и Vision",
+                  "name": "Volt Plasma v3.1 Pro",
+                  "base_model": "Qwen3-8B (Q5_K_M)",
+                  "params": "8B Q5_K_M",
+                  "size_mb": 5850,
+                  "min_free_ram_mb": 5400,
+                  "vision": false,
+                  "thinking": true,
+                  "description": "Повышенная точность Q5_K_M (5.85 ГБ): меньше галлюцинаций, стабильнее сложная логика и код",
+                  "download_url": "https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q5_K_M.gguf",
+                  "mmproj_url": ""
+                },
+                {
+                  "id": "volt-nova-3.0",
+                  "family": "Volt Nova",
+                  "version": "v3.0 Ultra (Qwen 3 • 14B)",
+                  "family_desc": "Сверхтяжёлый флагманский класс 14B для устройств с 12 ГБ+ RAM",
+                  "name": "Volt Nova v3.0 Ultra",
+                  "base_model": "Qwen3-14B (Q3_K_M)",
+                  "params": "14B (Qwen 3)",
+                  "size_mb": 7320,
+                  "min_free_ram_mb": 6600,
+                  "vision": false,
+                  "thinking": true,
+                  "description": "Максимальный локальный интеллект 14B в компактной квантовке Q3_K_M (7.3 ГБ) для тяжёлых задач",
+                  "download_url": "https://huggingface.co/unsloth/Qwen3-14B-GGUF/resolve/main/Qwen3-14B-Q3_K_M.gguf",
                   "mmproj_url": ""
                 }
               ]
             }"""
+        }
+
+        private fun mergeWithFallbackCatalog(rawStr: String): String {
+            return try {
+                val baseObj = JSONObject(rawStr)
+                val arr = baseObj.getJSONArray("models")
+                val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
+                val existingIds = HashSet<String>()
+                for (i in 0 until arr.length()) existingIds.add(arr.getJSONObject(i).getString("id"))
+                for (i in 0 until fbArr.length()) {
+                    val fbItem = fbArr.getJSONObject(i)
+                    if (!existingIds.contains(fbItem.getString("id"))) arr.put(fbItem)
+                }
+                baseObj.toString()
+            } catch (_: Exception) {
+                getFallbackCatalogJson()
+            }
         }
 
         private fun buildCatalogPayload(rawJsonStr: String, isOnline: Boolean): String {
@@ -1705,7 +1837,7 @@ class MainActivity : AppCompatActivity() {
             thread {
                 val cacheFile = File(filesDir, "models_cache.json")
                 try {
-                    val localRaw = if (cacheFile.exists()) cacheFile.readText() else getFallbackCatalogJson()
+                    val localRaw = if (cacheFile.exists()) mergeWithFallbackCatalog(cacheFile.readText()) else getFallbackCatalogJson()
                     val instantPayload = buildCatalogPayload(localRaw, false)
                     val qInstant = JSONObject.quote(instantPayload)
                     runOnUiThread { webView.evaluateJavascript("window.onCatalogLoaded($qInstant)", null) }
@@ -1893,12 +2025,53 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getWorkspaceFilesJson(subDir: String): String {
+            return try {
+                val dir = resolveWorkspaceFile(".", subDir)
+                val arr = JSONArray()
+                dir.listFiles()
+                    ?.filter { !it.name.startsWith(".") }
+                    ?.sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
+                    ?.take(80)
+                    ?.forEach { f ->
+                        arr.put(JSONObject()
+                            .put("name", f.name)
+                            .put("isDir", f.isDirectory)
+                            .put("size", if (f.isDirectory) 0L else f.length()))
+                    }
+                JSONObject()
+                    .put("cwd", subDir.ifBlank { "." })
+                    .put("absPath", dir.absolutePath)
+                    .put("files", arr)
+                    .toString()
+            } catch (e: Exception) {
+                JSONObject().put("error", e.message ?: "Ошибка чтения папки").put("files", JSONArray()).toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun readWorkspaceFilePreview(relPath: String, subDir: String): String {
+            return try {
+                val f = resolveWorkspaceFile(relPath, subDir)
+                if (!f.exists() || !f.isFile) "Файл не найден"
+                else {
+                    val txt = f.readText()
+                    if (txt.length > 12000) txt.take(12000) + "\n...[обрезано, всего ${txt.length} симв.]" else txt
+                }
+            } catch (e: Exception) {
+                "Ошибка чтения: ${e.message}"
+            }
+        }
+
+        @JavascriptInterface
         fun executeAgentAction(jsonAction: String): String {
             return try {
                 val obj = JSONObject(jsonAction)
                 val action = obj.optString("action", obj.optString("cmd", "")).lowercase().trim()
                 val target = obj.optString("target", obj.optString("path", ""))
                 val value = obj.optString("value", obj.optString("content", ""))
+                val oldText = obj.optString("old", obj.optString("find", ""))
+                val cwd = obj.optString("cwd", "")
 
                 when (action) {
                     "read_screen" -> VoltAgentService.dumpScreenTree()
@@ -1998,8 +2171,12 @@ class MainActivity : AppCompatActivity() {
                         startActivity(Intent(act).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                         "Открыты настройки ($target)"
                     }
+                    "tree_files" -> {
+                        val dir = resolveWorkspaceFile(target, cwd)
+                        "Дерево ${dir.name}/:\n" + buildWorkspaceTree(dir, 80)
+                    }
                     "list_files" -> {
-                        val dir = resolveWorkspaceFile(target)
+                        val dir = resolveWorkspaceFile(target, cwd)
                         if (!dir.exists() || !dir.isDirectory) "Папка не найдена: ${dir.absolutePath}"
                         else {
                             val list = dir.listFiles()?.sortedBy { it.name }?.take(60)?.joinToString("\n") { f ->
@@ -2008,43 +2185,95 @@ class MainActivity : AppCompatActivity() {
                             "Папка ${dir.absolutePath}:\n${list.ifEmpty { "(пусто)" }}"
                         }
                     }
+                    "mkdir" -> {
+                        val dir = resolveWorkspaceFile(target, cwd)
+                        if (dir.exists() || dir.mkdirs()) "Папка готова: ${dir.absolutePath}"
+                        else "Не удалось создать папку: ${dir.absolutePath}"
+                    }
                     "read_file" -> {
-                        val f = resolveWorkspaceFile(target)
+                        val f = resolveWorkspaceFile(target, cwd)
                         if (!f.exists() || !f.isFile) "Файл не найден: ${f.absolutePath}"
                         else {
-                            val content = f.readText()
-                            if (content.length > 5000) content.take(5000) + "\n...[обрезано, всего ${content.length} символов]"
-                            else content
+                            val lines = f.readLines()
+                            val numbered = lines.take(250).mapIndexed { i, l -> "${i + 1}: $l" }.joinToString("\n")
+                            if (lines.size > 250) "$numbered\n...[обрезано, всего ${lines.size} строк]"
+                            else if (numbered.length > 6000) numbered.take(6000) + "\n...[обрезано]"
+                            else numbered
                         }
                     }
                     "write_file" -> {
-                        val f = resolveWorkspaceFile(target)
+                        val f = resolveWorkspaceFile(target, cwd)
                         f.parentFile?.mkdirs()
                         f.writeText(value)
-                        "Файл сохранён: ${f.absolutePath} (${value.length} симв.)"
+                        "Файл сохранён: ${f.name} (${value.lines().size} строк, ${value.length} симв.)"
+                    }
+                    "edit_file" -> {
+                        val f = resolveWorkspaceFile(target, cwd)
+                        if (!f.exists() || !f.isFile) "Файл не найден: ${f.absolutePath}"
+                        else if (oldText.isEmpty()) "Ошибка edit_file: не указан параметр old (что заменить)."
+                        else {
+                            val content = f.readText()
+                            if (!content.contains(oldText)) {
+                                "Фрагмент old не найден в ${f.name}. Сначала вызови read_file и скопируй точный текст."
+                            } else {
+                                val updated = content.replaceFirst(oldText, value)
+                                f.writeText(updated)
+                                "Патч применён к ${f.name} (-${oldText.lines().size} / +${value.lines().size} строк)"
+                            }
+                        }
+                    }
+                    "search_files" -> {
+                        val q = target.trim()
+                        if (q.isEmpty()) "Укажи строку для поиска в target"
+                        else {
+                            val root = resolveWorkspaceFile(value.ifBlank { "." }, cwd)
+                            val hits = mutableListOf<String>()
+                            fun scan(dir: File, depth: Int) {
+                                if (depth > 5 || hits.size >= 40) return
+                                dir.listFiles()?.forEach { f ->
+                                    if (hits.size >= 40) return
+                                    if (f.name.startsWith(".") || f.name == "node_modules" || f.name == "build") return@forEach
+                                    if (f.isDirectory) scan(f, depth + 1)
+                                    else if (f.length() in 1..512_000) {
+                                        try {
+                                            val rel = f.relativeTo(root).path
+                                            f.readLines().forEachIndexed { idx, line ->
+                                                if (hits.size < 40 && line.contains(q, ignoreCase = true)) {
+                                                    hits.add("$rel:${idx + 1}: ${line.trim().take(120)}")
+                                                }
+                                            }
+                                        } catch (_: Exception) {}
+                                    }
+                                }
+                            }
+                            scan(root, 0)
+                            if (hits.isEmpty()) "Совпадений для «$q» не найдено."
+                            else "Найдено (${hits.size}):\n" + hits.joinToString("\n")
+                        }
                     }
                     "append_file" -> {
-                        val f = resolveWorkspaceFile(target)
+                        val f = resolveWorkspaceFile(target, cwd)
                         f.parentFile?.mkdirs()
                         f.appendText(value)
-                        "Добавлено в файл: ${f.absolutePath}"
+                        "Добавлено в файл: ${f.name}"
                     }
                     "delete_file" -> {
-                        val f = resolveWorkspaceFile(target)
-                        if (f.exists() && f.delete()) "Удалено: ${f.absolutePath}"
-                        else "Не удалось удалить: ${f.absolutePath}"
+                        val f = resolveWorkspaceFile(target, cwd)
+                        if (f.exists() && f.delete()) "Удалено: ${f.name}"
+                        else "Не удалось удалить: ${f.name}"
                     }
                     "run_shell" -> {
                         val cmd = target.ifEmpty { value }
                         if (cmd.isBlank()) return "Пустая shell-команда"
+                        val runDir = resolveWorkspaceFile(".", cwd)
                         val proc = ProcessBuilder("sh", "-c", cmd)
-                            .directory(workspaceDir())
+                            .directory(runDir)
                             .redirectErrorStream(true)
                             .start()
-                        val finished = proc.waitFor(10, TimeUnit.SECONDS)
+                        val finished = proc.waitFor(15, TimeUnit.SECONDS)
                         if (!finished) {
                             proc.destroyForcibly()
-                            "Таймаут команды (10 сек): $cmd"
+                            "Таймаут команды (15 сек): $cmd"
                         } else {
                             val out = proc.inputStream.bufferedReader().readText().trim()
                             val code = proc.exitValue()

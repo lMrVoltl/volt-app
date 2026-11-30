@@ -250,6 +250,52 @@
   .upd-banner.show{display:flex}
   .upd-pill{background:var(--acc);color:var(--accTxt);padding:4px 10px;border-radius:10px;font-weight:700;font-size:11.5px;flex-shrink:0}
   .set-cat-item:nth-child(6){animation-delay:.20s}
+
+  /* === THINKING BLOCK & ANTI-LOOP === */
+  .think-box{background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:8px 11px;margin:0 0 8px 0;font-size:12.5px}
+  .think-box summary{cursor:pointer;font-weight:600;color:var(--acc);user-select:none;list-style:none}
+  .think-box summary::-webkit-details-marker{display:none}
+  .think-body{margin-top:6px;padding-top:6px;border-top:1px solid var(--bdr);color:var(--sub);font-size:12px;line-height:1.45;white-space:pre-wrap;max-height:220px;overflow-y:auto}
+  .m-badge{font-size:10.5px;padding:2px 6px;border-radius:6px;font-weight:700;display:inline-block}
+  .m-badge.unc{background:rgba(242,139,130,.18);color:var(--warn)}
+  .m-badge.code{background:rgba(129,201,149,.18);color:var(--ok)}
+  .m-badge.vis{background:rgba(168,199,250,.18);color:var(--acc)}
+
+  /* === VOLT AGENT STUDIO (CLAUDE CODE STYLE) === */
+  .va-sheet{height:94dvh;max-height:94dvh;display:flex;flex-direction:column;padding:12px 14px 14px;overflow:hidden}
+  .va-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:var(--surf);padding:4px;border-radius:15px;border:1px solid var(--bdr);margin-bottom:8px;flex-shrink:0}
+  .va-tab{border:none;background:transparent;color:var(--sub);padding:8px 4px;border-radius:11px;font-size:12px;font-weight:600;cursor:pointer;transition:all .22s var(--spring)}
+  .va-tab.active{background:var(--acc);color:var(--accTxt)}
+  .va-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:7px 10px;margin-bottom:8px;font-size:12px;flex-shrink:0}
+  .va-pill{border:1px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:9px;padding:4px 8px;font-size:11.5px;font-weight:600;cursor:pointer}
+  .va-pill.on{border-color:var(--acc);color:var(--acc)}
+  .va-pill.warn{border-color:rgba(242,139,130,.4);color:var(--warn)}
+  .va-files-box{display:none;background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:10px;margin-bottom:8px;max-height:36dvh;overflow-y:auto;flex-shrink:0}
+  .va-files-box.show{display:block}
+  .va-file-row{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-radius:10px;font-size:12.5px;cursor:pointer}
+  .va-file-row:active{background:var(--surf2)}
+  .va-timeline{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px;min-height:0}
+  .va-empty{margin:auto 0;text-align:center;padding:18px 8px;color:var(--sub);font-size:13px}
+  .va-empty h4{color:var(--txt);font-size:17px;margin-bottom:6px}
+  .va-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+  .va-user{align-self:flex-end;background:var(--surf2);color:var(--txt);padding:10px 14px;border-radius:18px 18px 5px 18px;max-width:88%;font-size:14px;line-height:1.4}
+  .va-tool{background:var(--surf);border:1px solid var(--bdr);border-radius:15px;padding:10px 12px;font-size:12.5px;animation:msgPopBot .26s var(--fluid)}
+  .va-tool-head{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+  .va-tool-left{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+  .va-tag{font-family:monospace;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(168,199,250,.18);color:var(--acc);flex-shrink:0}
+  .va-tag.write,.va-tag.edit{background:rgba(129,201,149,.18);color:var(--ok)}
+  .va-tag.shell,.va-tag.delete{background:rgba(242,139,130,.18);color:var(--warn)}
+  .va-tool-target{font-family:monospace;font-size:12px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .va-tool-out{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--code-bg);color:var(--code-txt);font-family:monospace;font-size:11.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow-y:auto}
+  .va-diff-old{color:#f28b82;display:block}
+  .va-diff-new{color:#81c995;display:block}
+  .va-approve{background:var(--surf);border:1.5px solid var(--acc);border-radius:16px;padding:12px;animation:msgPopBot .26s var(--spring)}
+  .va-approve-btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .va-approve-btns button{flex:1;min-width:85px;padding:9px 8px;border-radius:11px;border:none;font-size:12px;font-weight:700;cursor:pointer}
+  .va-final{background:var(--surf);border:1px solid rgba(129,201,149,.35);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--txt)}
+  .va-dock{display:flex;align-items:flex-end;gap:6px;background:var(--surf);border:1px solid var(--bdr);border-radius:24px;padding:6px 7px;margin-top:6px;flex-shrink:0}
+  .va-dock textarea{flex:1;background:transparent;border:none;color:var(--txt);font-size:14.5px;line-height:20px;resize:none;max-height:96px;outline:none;padding:7px 8px}
+
 </style>
 </head>
 <body>
@@ -262,6 +308,7 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
   </button>
   <div style="display:flex;gap:2px">
+    <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()">🤖</button>
     <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()">🎨</button>
     <button class="icon-btn" onclick="createNewChat()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -309,7 +356,7 @@
     <button class="attach-btn" title="Прикрепить" onclick="document.getElementById('fileInp').click()">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <button class="agent-btn" id="agentToggleBtn" title="Режим агента (эксперимент)" onclick="toggleAgentMode()">🤖</button>
+    <button class="agent-btn" id="agentToggleBtn" title="Открыть ⚡ Volt Agent" onclick="openAgentStudio()">🤖</button>
     <textarea class="inp" id="inp" rows="1" placeholder="Спросите Volt..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
     <button class="send" id="sendBtn" onclick="send()">
       <svg id="sendIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -321,9 +368,61 @@
   <div class="drawer">
     <button class="btn" style="margin-top:0" onclick="createNewChat();closeDrawer()">+ Новый чат</button>
     <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openStudio()">🎨 Студия изображений</button>
+    <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openAgentStudio()">⚡ Volt Agent (Агентная студия)</button>
     <div style="font-size:12px;color:var(--sub);margin-top:8px">Недавние чаты</div>
     <div id="chatList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
     <button class="btn sec" onclick="closeDrawer();openSettings()">⚙ Настройки</button>
+  </div>
+</div>
+
+<!-- Шторка: ⚡ VOLT AGENT (Агентная студия в стиле Claude Code) -->
+<div class="sheet-bg" id="agentStudioSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet va-sheet">
+    <div class="sheet-grab" style="margin-bottom:8px"></div>
+    <div class="sheet-head" style="margin-bottom:8px">
+      <div class="sheet-head-left">
+        <h3>⚡ Volt Agent</h3>
+        <span id="vaModelBadge" style="font-size:11px;color:var(--acc);font-weight:600">Выбери модель</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span id="vaStepBadge" style="font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums"></span>
+        <button onclick="closeSheets()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:4px">✕</button>
+      </div>
+    </div>
+
+    <div class="va-tabs">
+      <button type="button" class="va-tab active" id="vaTab_code" onclick="setVaMode('code')">💻 Код</button>
+      <button type="button" class="va-tab" id="vaTab_device" onclick="setVaMode('device')">📱 Телефон</button>
+      <button type="button" class="va-tab" id="vaTab_hybrid" onclick="setVaMode('hybrid')">⚡ Гибрид</button>
+    </div>
+
+    <div class="va-bar">
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <button type="button" class="va-pill" id="vaCwdBtn" onclick="changeVaCwd()">📁 .</button>
+        <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()">📄 Файлы</button>
+        <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()">🛡 Спросить</button>
+        <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()">🔓 Доступ</button>
+      </div>
+      <button type="button" class="va-pill" onclick="resetVaSession()">🗑 Сброс</button>
+    </div>
+
+    <div class="va-files-box" id="vaFilesBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:12px;color:var(--acc)" id="vaFilesPath">VoltWorkspace</b>
+        <button type="button" class="va-pill" onclick="refreshVaFiles()">↻</button>
+      </div>
+      <div id="vaFilesList"></div>
+      <pre id="vaFilePreview" style="display:none;margin-top:8px;background:var(--code-bg);color:var(--code-txt);padding:9px;border-radius:10px;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;max-height:180px"></pre>
+    </div>
+
+    <div class="va-timeline" id="vaTimeline"></div>
+
+    <div class="va-dock">
+      <textarea id="vaInp" rows="1" placeholder="Опиши задачу для агента (код, файлы, команды)..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button type="button" class="send" id="vaSendBtn" onclick="sendVaTask()">
+        <svg id="vaSendIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -609,6 +708,16 @@
           </div>
           <label class="volt-switch">
             <input type="checkbox" id="setStats">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+        <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div style="font-size:14px;font-weight:500">Размышления Qwen 3 (Thinking)</div>
+            <div class="set-hint">Выкл = быстрые прямые ответы без зацикливаний (/no_think) • Вкл = глубокое рассуждение в спойлере</div>
+          </div>
+          <label class="volt-switch">
+            <input type="checkbox" id="setThinking">
             <span class="sw-track"></span>
           </label>
         </div>
@@ -1165,7 +1274,7 @@ window.addEventListener('focus', () => {
 });
 
 const DEFAULT_CFG = {
-  temp: 0.6, topP: 0.9, maxTokens: 1024, threads: 4, ctx: 2048, showStats: true, lightTheme: false,
+  temp: 0.6, topP: 0.9, maxTokens: 1024, threads: 4, ctx: 2048, showStats: true, lightTheme: false, thinking: false,
   sysPrompt: 'Отвечай чётко, структурированно и по делу на русском языке, используя Markdown.'
 };
 let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('volt_cfg') || '{}'));
@@ -1193,6 +1302,13 @@ function applyPreset(kind) {
   document.getElementById('valTemp').innerText = tempEl.value;
 }
 
+function isQwen3Model(m) {
+  if (!m) return false;
+  if (m.thinking) return true;
+  const s = ((m.base_model || '') + ' ' + (m.params || '') + ' ' + (m.id || '')).toLowerCase();
+  return s.includes('qwen3') || s.includes('qwen 3');
+}
+
 function buildSystemPrompt(modelObj) {
   if (!modelObj) return cfg.sysPrompt;
   const visionCap = modelObj.vision
@@ -1200,9 +1316,13 @@ function buildSystemPrompt(modelObj) {
     : 'Ты текстовая модель без зрения (работаешь с текстом и файлами).';
   const baseInfo = modelObj.base_model ? modelObj.base_model : modelObj.params;
   const tierInfo = modelObj.tier ? modelObj.tier : modelObj.params;
-  return 'Ты — ' + modelObj.name + ' (' + tierInfo + ', база: ' + baseInfo + ') от бренда VOLTAGE. ' + visionCap + ' ' +
-    'Отвечай прямо на вопрос пользователя. НЕ рассказывай о себе, если тебя об этом не спросили. ' +
+  let sys = 'Ты — ' + modelObj.name + ' (' + tierInfo + ', база: ' + baseInfo + ') от бренда VOLTAGE. ' + visionCap + ' ' +
+    'Отвечай прямо на вопрос пользователя на русском языке. НЕ повторяй фразы по кругу. ' +
     'Стиль: ' + cfg.sysPrompt;
+  if (isQwen3Model(modelObj) && !cfg.thinking) {
+    sys += '\n/no_think';
+  }
+  return sys;
 }
 
 function saveChats() {
@@ -1257,6 +1377,7 @@ function fillSettingsUi() {
   document.getElementById('valThreads').innerText = Math.min(cfg.threads, 6) + ' ядер';
   document.getElementById('setCtx').value = String(cfg.ctx);
   document.getElementById('setStats').checked = cfg.showStats;
+  const st = document.getElementById('setThinking'); if (st) st.checked = !!cfg.thinking;
   document.getElementById('setSys').value = cfg.sysPrompt;
   const lt = document.getElementById('setLightTheme');
   if (lt) lt.checked = !!cfg.lightTheme;
@@ -1297,6 +1418,7 @@ function saveSettings() {
   cfg.threads = parseInt(document.getElementById('setThreads').value);
   cfg.ctx = parseInt(document.getElementById('setCtx').value);
   cfg.showStats = document.getElementById('setStats').checked;
+  const stEl = document.getElementById('setThinking'); if (stEl) cfg.thinking = !!stEl.checked;
   cfg.sysPrompt = document.getElementById('setSys').value.trim() || DEFAULT_CFG.sysPrompt;
   localStorage.setItem('volt_cfg', JSON.stringify(cfg));
   closeSheets();
@@ -1308,13 +1430,37 @@ function saveSettings() {
 }
 
 function formatMd(txt) {
-  let esc = txt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let raw = String(txt || '').replace(/^\s*\/no_think\s*/i, '');
+  const thinks = [];
+  raw = raw.replace(/<think>([\s\S]*?)<\/think>/gi, (_, inner) => {
+    const clean = inner.trim();
+    if (!clean) return '';
+    const idx = thinks.length;
+    thinks.push({ open: false, text: clean });
+    return '@@THINK_' + idx + '@@';
+  });
+  const openIdx = raw.toLowerCase().indexOf('<think>');
+  if (openIdx !== -1) {
+    const before = raw.slice(0, openIdx);
+    const inner = raw.slice(openIdx + 7).trim();
+    const idx = thinks.length;
+    thinks.push({ open: true, text: inner || '...' });
+    raw = before + '@@THINK_' + idx + '@@';
+  }
+  let esc = raw.trim().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   esc = esc.replace(/```([\s\S]*?)```/g, (_, code) =>
     '<pre><button class="copy-btn" onclick="event.stopPropagation();navigator.clipboard.writeText(this.parentElement.innerText.replace(\'Копировать\',\'\').trim());showToast(\'Код скопирован\')">Копировать</button><code>' + code.trim() + '</code></pre>'
   );
   esc = esc.replace(/`([^`]+)`/g, '<code>$1</code>');
   esc = esc.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-  return esc.replace(/\n/g, '<br>');
+  esc = esc.replace(/\n/g, '<br>');
+  thinks.forEach((t, i) => {
+    const bodyEsc = t.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const title = t.open ? '💭 Размышляю...' : '💭 Ход мыслей (нажми, чтобы открыть)';
+    const box = '<details class="think-box"' + (t.open ? ' open' : '') + '><summary>' + title + '</summary><div class="think-body">' + bodyEsc + '</div></details>';
+    esc = esc.replace('@@THINK_' + i + '@@', box);
+  });
+  return esc;
 }
 
 function createNewChat() {
@@ -1538,8 +1684,9 @@ function renderModels() {
   box.innerHTML = '';
 
   const famDescMap = {
-    'Volt Plasma': 'Мультимодальный ИИ: анализ фото, конспектов и глубокий диалог',
-    'Volt Neutron': 'Универсальный интеллект для логики, кода, учёбы и сложных текстов',
+    'Volt Nova': 'Сверхтяжёлый флагманский класс 14B для 12 ГБ+ RAM',
+    'Volt Plasma': 'Тяжёлый класс 7B–8B: код, агентный режим, Vision и глубокий диалог',
+    'Volt Neutron': 'Универсальный класс 3B–4B: баланс скорости, Vision и спецверсия без цензуры',
     'Volt Ion': 'Сбалансированная модель для быстрых повседневных задач без нагрузки',
     'Volt Photon': 'Сверхлёгкая модель для мгновенных ответов без нагрузки на RAM'
   };
@@ -1548,7 +1695,8 @@ function renderModels() {
   models.forEach(m => {
     let fam = m.family;
     if (!fam) {
-      if (m.name.startsWith('Volt Plasma')) fam = 'Volt Plasma';
+      if (m.name.startsWith('Volt Nova')) fam = 'Volt Nova';
+      else if (m.name.startsWith('Volt Plasma')) fam = 'Volt Plasma';
       else if (m.name.startsWith('Volt Neutron')) fam = 'Volt Neutron';
       else if (m.name.startsWith('Volt Ion')) fam = 'Volt Ion';
       else if (m.name.startsWith('Volt Photon')) fam = 'Volt Photon';
@@ -1598,7 +1746,7 @@ function renderModels() {
     items.forEach(v => {
       const vAct = activeId === v.id;
       drawerHtml += '<div class="ver-item">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center"><b>' + v.name + '</b><span style="font-size:11.5px;color:var(--sub)">' + v.params + ' • ' + v.size_mb + ' МБ</span></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>' + v.name + (v.uncensored ? ' <span class="m-badge unc">🔓 Без цензуры</span>' : '') + (v.coder ? ' <span class="m-badge code">🤖 Агент</span>' : '') + (v.vision ? ' <span class="m-badge vis">👁 Vision</span>' : '') + '</b><span style="font-size:11.5px;color:var(--sub)">' + v.params + ' • ' + v.size_mb + ' МБ</span></div>' +
         '<div style="font-size:11.5px;color:var(--acc);margin-top:2px">' + (v.base_model || '') + '</div>' +
         '<div style="font-size:12px;color:var(--sub);margin-top:3px">' + v.description + '</div>' +
         '<div id="act-ver-' + v.id + '" style="margin-top:8px">' +
@@ -1804,6 +1952,8 @@ function send() {
 
     inp.value = '';
     inp.style.height = 'auto';
+    activeGenTarget = 'chat';
+    loopGuardTriggered = false;
     setGenerating(true);
 
     if (agentMode) {
@@ -1830,11 +1980,50 @@ function send() {
   }
 }
 
+let activeGenTarget = 'chat';
+let loopGuardTriggered = false;
+
+function detectTextLoop(txt) {
+  if (!txt || txt.length < 130) return null;
+  const tail = txt.slice(-600);
+  for (let len = 22; len <= 150; len++) {
+    if (tail.length < len * 3) break;
+    const p1 = tail.slice(tail.length - len);
+    const p2 = tail.slice(tail.length - len * 2, tail.length - len);
+    if (p1 === p2 && tail.slice(tail.length - len * 3, tail.length - len * 2) === p2) {
+      return txt.length - len * 2;
+    }
+  }
+  for (let len = 12; len <= 21; len++) {
+    if (tail.length < len * 4) break;
+    const p = tail.slice(tail.length - len);
+    if (p.trim().length >= 8 &&
+        tail.slice(tail.length - len * 2, tail.length - len) === p &&
+        tail.slice(tail.length - len * 3, tail.length - len * 2) === p &&
+        tail.slice(tail.length - len * 4, tail.length - len * 3) === p) {
+      return txt.length - len * 3;
+    }
+  }
+  return null;
+}
+
 window.onVoltToken = (tok) => {
+  if (activeGenTarget === 'agent') {
+    onVaToken(tok);
+    return;
+  }
   if (activeBotEl) {
     if (!genStartTs) genStartTs = performance.now();
     approxTokens++;
     rawStream += tok;
+    if (!loopGuardTriggered && rawStream.length > 140) {
+      const cutAt = detectTextLoop(rawStream);
+      if (cutAt !== null) {
+        loopGuardTriggered = true;
+        rawStream = rawStream.slice(0, cutAt).trim() + '\n\n*(🛡 Авто-стоп: обнаружен повтор)*';
+        if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+      }
+    }
     activeBotEl.innerHTML = formatMd(rawStream);
     if (activeStatsEl) {
       const sec = (performance.now() - genStartTs) / 1000;
@@ -1847,6 +2036,7 @@ window.onVoltToken = (tok) => {
 };
 
 window.onVoltStats = (tokens, tps, totalSec, visionState, visionErr) => {
+  if (activeGenTarget === 'agent') { onVaStats(tokens, tps, totalSec); return; }
   const ttftMs = (window.VoltAndroid && VoltAndroid.getLastTtftMs) ? VoltAndroid.getLastTtftMs() : 0;
   const cCur = chats.find(x => x.id === currentChatId);
   if (cCur && cCur.messages.length) {
@@ -1864,6 +2054,7 @@ window.onVoltStats = (tokens, tps, totalSec, visionState, visionErr) => {
 };
 
 window.onVoltDone = () => {
+  if (activeGenTarget === 'agent') { onVaModelDone(); return; }
   const c = chats.find(x => x.id === currentChatId);
   if (activeSparkEl) activeSparkEl.classList.remove('thinking');
 
@@ -2002,6 +2193,523 @@ function openMsgSheet(idx) {
     'Первый токен <b>' + ttftStr + '</b> • Генерация <b>' + durStr + '</b> ' + tpsStr +
     '<br>Символы <b>' + raw.length + '</b>';
   document.getElementById('msgActionSheet').classList.add('open');
+}
+
+
+/* ================= ⚡ VOLT AGENT STUDIO (CLAUDE CODE STYLE) ================= */
+let vaMode = 'code';
+let vaPermMode = 'ask'; // 'ask' | 'auto'
+let vaAutoSession = false;
+let vaCwd = '.';
+let vaRunning = false;
+let vaStopped = false;
+let vaGoal = '';
+let vaStep = 0;
+const VA_MAX_STEPS = 10;
+let vaHistory = [];
+let vaRawStream = '';
+let vaLiveEl = null;
+let vaPendingCmd = null;
+let vaLastKey = '';
+let vaLastTps = '';
+const VA_RISKY_ACTIONS = new Set(['write_file', 'edit_file', 'append_file', 'delete_file', 'run_shell', 'mkdir', 'click', 'click_id', 'tap_xy', 'input_text', 'open_app', 'set_alarm', 'set_timer']);
+
+function vaEsc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function openAgentStudio() {
+  const am = models.find(x => x.id === activeId);
+  const badge = document.getElementById('vaModelBadge');
+  if (badge) badge.innerText = am ? am.name : '⚠️ Модель не выбрана';
+  const hasAcc = (window.VoltAndroid && VoltAndroid.isAgentAccessibilityEnabled) ? VoltAndroid.isAgentAccessibilityEnabled() : false;
+  const accBtn = document.getElementById('vaAccBtn');
+  if (accBtn) accBtn.style.display = (vaMode !== 'code' && !hasAcc) ? 'inline-block' : 'none';
+  renderVaEmptyIfNeeded();
+  openSheet('agentStudioSheet');
+}
+
+function setVaMode(m) {
+  vaMode = m;
+  ['code', 'device', 'hybrid'].forEach(k => {
+    const el = document.getElementById('vaTab_' + k);
+    if (el) el.classList.toggle('active', k === m);
+  });
+  const isCode = (m === 'code' || m === 'hybrid');
+  document.getElementById('vaCwdBtn').style.display = isCode ? 'inline-block' : 'none';
+  document.getElementById('vaFilesBtn').style.display = isCode ? 'inline-block' : 'none';
+  const hasAcc = (window.VoltAndroid && VoltAndroid.isAgentAccessibilityEnabled) ? VoltAndroid.isAgentAccessibilityEnabled() : false;
+  document.getElementById('vaAccBtn').style.display = (m !== 'code' && !hasAcc) ? 'inline-block' : 'none';
+  document.getElementById('vaInp').placeholder =
+    m === 'code' ? 'Напиши скрипт, поправь файл или проверь проект...'
+    : m === 'device' ? 'Открой приложение, поставь таймер или нажми на экране...'
+    : 'Любая задача: файлы, shell-команды и управление телефоном...';
+  renderVaEmptyIfNeeded();
+}
+
+function toggleVaPermMode() {
+  vaPermMode = (vaPermMode === 'ask') ? 'auto' : 'ask';
+  vaAutoSession = false;
+  const btn = document.getElementById('vaPermBtn');
+  if (vaPermMode === 'ask') {
+    btn.innerText = '🛡 Спросить';
+    btn.classList.add('on');
+  } else {
+    btn.innerText = '⚡ Автопилот';
+    btn.classList.remove('on');
+  }
+}
+
+function changeVaCwd() {
+  const next = prompt('Рабочая подпапка внутри VoltWorkspace (например: bot или .):', vaCwd);
+  if (next === null) return;
+  vaCwd = next.trim() || '.';
+  document.getElementById('vaCwdBtn').innerText = '📁 ' + vaCwd;
+  if (document.getElementById('vaFilesBox').classList.contains('show')) refreshVaFiles();
+  showToast('Папка: ' + vaCwd);
+}
+
+function toggleVaFiles() {
+  const box = document.getElementById('vaFilesBox');
+  box.classList.toggle('show');
+  if (box.classList.contains('show')) refreshVaFiles();
+}
+
+function refreshVaFiles() {
+  if (!window.VoltAndroid || !VoltAndroid.getWorkspaceFilesJson) return;
+  const data = JSON.parse(VoltAndroid.getWorkspaceFilesJson(vaCwd));
+  document.getElementById('vaFilesPath').innerText = data.absPath || ('VoltWorkspace/' + vaCwd);
+  const list = document.getElementById('vaFilesList');
+  const prev = document.getElementById('vaFilePreview');
+  prev.style.display = 'none';
+  list.innerHTML = '';
+  if (vaCwd !== '.') {
+    const up = document.createElement('div');
+    up.className = 'va-file-row';
+    up.innerHTML = '<span>⬆️ .. (наверх)</span>';
+    up.onclick = () => {
+      const parts = vaCwd.split('/').filter(Boolean);
+      parts.pop();
+      vaCwd = parts.length ? parts.join('/') : '.';
+      document.getElementById('vaCwdBtn').innerText = '📁 ' + vaCwd;
+      refreshVaFiles();
+    };
+    list.appendChild(up);
+  }
+  const files = data.files || [];
+  if (!files.length) {
+    list.innerHTML += '<div style="font-size:12px;color:var(--sub);padding:6px">Папка пока пуста</div>';
+    return;
+  }
+  files.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'va-file-row';
+    row.innerHTML = '<span>' + (f.isDir ? '📁 ' : '📄 ') + vaEsc(f.name) + '</span>' +
+      '<span style="font-size:11px;color:var(--sub)">' + (f.isDir ? 'папка' : (f.size + ' B')) + '</span>';
+    row.onclick = () => {
+      if (f.isDir) {
+        vaCwd = (vaCwd === '.') ? f.name : (vaCwd + '/' + f.name);
+        document.getElementById('vaCwdBtn').innerText = '📁 ' + vaCwd;
+        refreshVaFiles();
+      } else if (VoltAndroid.readWorkspaceFilePreview) {
+        prev.innerText = VoltAndroid.readWorkspaceFilePreview(f.name, vaCwd);
+        prev.style.display = 'block';
+      }
+    };
+    list.appendChild(row);
+  });
+}
+
+function renderVaEmptyIfNeeded() {
+  const tl = document.getElementById('vaTimeline');
+  if (!tl || (tl.children.length > 0 && !tl.querySelector('.va-empty'))) return;
+  const chips = vaMode === 'device'
+    ? ['Открой Telegram', 'Поставь таймер на 5 минут', 'Включи фонарик']
+    : ['Покажи структуру проекта', 'Создай Python-калькулятор в calc.py и проверь его', 'Найди все TODO в файлах'];
+  tl.innerHTML = '<div class="va-empty">' +
+    '<h4>⚡ Volt Agent Studio</h4>' +
+    '<div>Автономный ИИ-агент в стиле Claude Code: читает, патчит файлы, запускает shell и управляет устройством по шагам.</div>' +
+    '<div class="va-chips">' +
+    chips.map(c => '<button type="button" class="preset-chip" onclick="runVaPreset('' + c.replace(/'/g, "\'") + '')">' + c + '</button>').join('') +
+    '</div></div>';
+}
+
+function runVaPreset(txt) {
+  const inp = document.getElementById('vaInp');
+  inp.value = txt;
+  sendVaTask();
+}
+
+function resetVaSession() {
+  if (vaRunning) stopVaRun();
+  vaHistory = [];
+  vaStep = 0;
+  vaLastKey = '';
+  vaAutoSession = false;
+  vaPendingCmd = null;
+  document.getElementById('vaStepBadge').innerText = '';
+  document.getElementById('vaTimeline').innerHTML = '';
+  renderVaEmptyIfNeeded();
+  showToast('Сессия агента очищена');
+}
+
+function setVaBusy(busy) {
+  vaRunning = busy;
+  document.getElementById('vaSendIcon').innerHTML = busy
+    ? '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'
+    : '<path d="M5 12h14M13 6l6 6-6 6"/>';
+}
+
+function stopVaRun() {
+  vaStopped = true;
+  vaPendingCmd = null;
+  if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+  setVaBusy(false);
+  activeGenTarget = 'chat';
+  vaAppendFinal('⏹ Выполнение остановлено пользователем.', true);
+}
+
+function buildVaSystemPrompt() {
+  const activeM = models.find(x => x.id === activeId);
+  const noThink = isQwen3Model(activeM) ? '\n/no_think' : '';
+  if (vaMode === 'code') {
+    return `Ты — Volt Agent, автономный ИИ-программист (как Claude Code) для работы с файлами и shell в Android.
+Всегда отвечай СТРОГО одним JSON-объектом без лишнего текста вокруг:
+{"thought":"короткая мысль на русском (1 фраза)","action":"КОМАНДА","target":"ПУТЬ_ИЛИ_КОМАНДА","old":"ТОЛЬКО_ДЛЯ_edit_file","value":"СОДЕРЖИМОЕ"}
+
+Инструменты:
+- tree_files (target: ".") — дерево проекта
+- read_file (target: "путь") — прочитать файл со строками
+- write_file (target: "путь", value: "полный текст") — создать/перезаписать файл
+- edit_file (target: "путь", old: "точный старый кусок", value: "новый кусок") — точечный патч
+- search_files (target: "строка поиска") — поиск по всем файлам
+- mkdir (target: "папка") — создать папку
+- delete_file (target: "путь") — удалить файл
+- run_shell (target: "команда sh") — запустить команду в текущей папке
+- done (target: "понятный итог работы на русском") — завершить задачу
+
+Правила:
+1. Сначала изучи файлы (tree_files / read_file), потом меняй (edit_file / write_file).
+2. Не повторяй одно и то же действие дважды. Как только задача выполнена — вызови done.` + noThink;
+  }
+  if (vaMode === 'device') {
+    return `Ты — Volt Agent, автономный агент управления Android-устройством.
+Отвечай СТРОГО одним JSON-объектом:
+{"thought":"короткая мысль","action":"КОМАНДА","target":"ПАРАМЕТР","value":"ДОП"}
+
+Инструменты:
+- open_app (target: точное название из списка приложений)
+- read_screen (target: "") — прочитать элементы экрана
+- click_id (target: "id") / click (target: "текст кнопки") / tap_xy (target: "x,y")
+- input_text (target: "текст", value: "id_поля")
+- scroll (target: "down") / scroll_up (target: "up") / back (target: "") / home (target: "")
+- set_alarm (target: "ЧЧ:ММ", value: "метка") / set_timer (target: "секунды")
+- flashlight (target: "on" или "off") / open_settings (target: "wifi|bluetooth|battery|main")
+- search_web (target: "запрос")
+- done (target: "итог на русском")` + noThink;
+  }
+  return `Ты — Volt Agent (гибридный агент: код, файлы, shell и управление Android).
+Отвечай СТРОГО одним JSON-объектом:
+{"thought":"мысль","action":"КОМАНДА","target":"ПАРАМЕТР","old":"для edit_file","value":"ДОП"}
+Инструменты файлов: tree_files, read_file, write_file, edit_file, search_files, mkdir, delete_file, run_shell.
+Инструменты Android: open_app, read_screen, click_id, click, input_text, scroll, back, home, set_alarm, set_timer, flashlight, search_web, open_settings.
+Финал: done (target: "итог на русском").` + noThink;
+}
+
+function vaScroll() {
+  const tl = document.getElementById('vaTimeline');
+  if (tl) tl.scrollTop = tl.scrollHeight;
+}
+
+function vaAppendFinal(text, isNote) {
+  const tl = document.getElementById('vaTimeline');
+  const box = document.createElement('div');
+  box.className = 'va-final';
+  if (isNote) box.style.borderColor = 'var(--bdr)';
+  box.innerHTML = formatMd(text) + (vaLastTps ? ('<div style="margin-top:6px;font-size:11px;color:var(--sub)">' + vaLastTps + '</div>') : '');
+  tl.appendChild(box);
+  vaScroll();
+}
+
+function parseVaJson(raw) {
+  let thinkPart = '';
+  let clean = String(raw || '');
+  clean = clean.replace(/<think>([\s\S]*?)<\/think>/gi, (_, t) => { thinkPart += t.trim() + '\n'; return ''; }).trim();
+  const fence = clean.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) clean = fence[1].trim();
+  const start = clean.indexOf('{');
+  const end = clean.lastIndexOf('}');
+  if (start === -1 || end <= start) return { cmd: null, think: thinkPart.trim(), rawText: clean };
+  let cand = clean.slice(start, end + 1);
+  try {
+    return { cmd: JSON.parse(cand), think: thinkPart.trim(), rawText: clean };
+  } catch (_) {
+    // Попытка починить неэкранированные переносы строк внутри JSON-строк
+    try {
+      let fixed = '', inStr = false, esc = false;
+      for (let i = 0; i < cand.length; i++) {
+        const ch = cand[i];
+        if (esc) { fixed += ch; esc = false; continue; }
+        if (ch === '\\') { fixed += ch; esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; fixed += ch; continue; }
+        if (inStr && ch === '\n') { fixed += '\\n'; continue; }
+        if (inStr && ch === '\r') { continue; }
+        if (inStr && ch === '\t') { fixed += '\\t'; continue; }
+        fixed += ch;
+      }
+      return { cmd: JSON.parse(fixed), think: thinkPart.trim(), rawText: clean };
+    } catch (_2) {
+      return { cmd: null, think: thinkPart.trim(), rawText: clean };
+    }
+  }
+}
+
+function sendVaTask() {
+  if (vaRunning) { stopVaRun(); return; }
+  const inp = document.getElementById('vaInp');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  if (!activeId) {
+    closeSheets();
+    openSheet('modelSheet');
+    showToast('Сначала выбери модель');
+    return;
+  }
+  const tl = document.getElementById('vaTimeline');
+  const emp = tl.querySelector('.va-empty');
+  if (emp) emp.remove();
+
+  const u = document.createElement('div');
+  u.className = 'va-user';
+  u.innerText = txt;
+  tl.appendChild(u);
+  vaScroll();
+
+  inp.value = '';
+  inp.style.height = 'auto';
+
+  vaGoal = txt;
+  vaStep = 1;
+  vaStopped = false;
+  vaLastKey = '';
+  vaPendingCmd = null;
+  vaLastTps = '';
+  setVaBusy(true);
+  runVaNextStep();
+}
+
+function runVaNextStep() {
+  if (vaStopped || vaStep > VA_MAX_STEPS) {
+    setVaBusy(false);
+    activeGenTarget = 'chat';
+    if (!vaStopped) vaAppendFinal('Достигнут лимит шагов (' + VA_MAX_STEPS + '). Можешь продолжить новым запросом.', true);
+    return;
+  }
+
+  document.getElementById('vaStepBadge').innerText = 'Шаг ' + vaStep + '/' + VA_MAX_STEPS;
+  const tl = document.getElementById('vaTimeline');
+  const card = document.createElement('div');
+  card.className = 'va-tool';
+  card.innerHTML = '<div class="va-tool-head"><div class="va-tool-left"><span class="va-tag">THINK</span><span class="va-tool-target">Шаг ' + vaStep + ': планирование действия...</span></div><span style="font-size:11px;color:var(--acc)">⏳</span></div>';
+  tl.appendChild(card);
+  vaLiveEl = card;
+  vaRawStream = '';
+  vaScroll();
+
+  let ctxExtra = '';
+  if (vaStep === 1 && (vaMode === 'code' || vaMode === 'hybrid') && window.VoltAndroid && VoltAndroid.executeAgentAction) {
+    const tree = VoltAndroid.executeAgentAction(JSON.stringify({ action: 'tree_files', target: '.', cwd: vaCwd }));
+    ctxExtra += '\nРабочая папка: ' + vaCwd + '\n' + tree;
+  }
+  if (vaMode === 'device' || vaMode === 'hybrid') {
+    const obs = getScreenObservation();
+    if (vaStep === 1) ctxExtra += '\n' + getRealAppsContext();
+    ctxExtra += '\nЭкран: ' + obs.text;
+  }
+
+  const histStr = vaHistory.length ? ('\n\nИстория шагов:\n' + vaHistory.slice(-8).join('\n')) : '';
+  const userPrompt = '<|im_start|>user\nЗадача: ' + vaGoal + ctxExtra + histStr + '\n\nВыдай JSON для шага ' + vaStep + '/' + VA_MAX_STEPS + '.<|im_end|>\n<|im_start|>assistant\n';
+
+  activeGenTarget = 'agent';
+  loopGuardTriggered = false;
+  VoltAndroid.sendPrompt(userPrompt, buildVaSystemPrompt(), '', 0.15, 0.9, 640);
+}
+
+function onVaToken(tok) {
+  vaRawStream += tok;
+  if (!loopGuardTriggered && vaRawStream.length > 140) {
+    const cutAt = detectTextLoop(vaRawStream);
+    if (cutAt !== null) {
+      loopGuardTriggered = true;
+      vaRawStream = vaRawStream.slice(0, cutAt);
+      if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+    }
+  }
+  if (vaLiveEl) {
+    const tEl = vaLiveEl.querySelector('.va-tool-target');
+    if (tEl) tEl.innerText = 'Генерация шага ' + vaStep + ' (' + vaRawStream.length + ' симв.)...';
+  }
+}
+
+function onVaStats(tokens, tps, totalSec) {
+  vaLastTps = '⚡ ' + tps.toFixed(1) + ' ток/с • ' + tokens + ' ток • ' + totalSec.toFixed(1) + ' с';
+}
+
+function onVaModelDone() {
+  activeGenTarget = 'chat';
+  if (vaStopped) { setVaBusy(false); return; }
+
+  const parsed = parseVaJson(vaRawStream);
+  const cmd = parsed.cmd;
+
+  if (!cmd || !(cmd.action || cmd.cmd)) {
+    if (vaLiveEl) vaLiveEl.remove();
+    vaLiveEl = null;
+    vaAppendFinal(parsed.rawText || 'Модель не вернула действие. Попробуй переформулировать задачу.', true);
+    setVaBusy(false);
+    return;
+  }
+
+  const act = String(cmd.action || cmd.cmd || '').toLowerCase().trim();
+  const target = String(cmd.target || cmd.path || '');
+  const val = String(cmd.value || cmd.content || '');
+  const oldTxt = String(cmd.old || cmd.find || '');
+  const thought = (cmd.thought || parsed.think || '').trim();
+
+  if (act === 'done') {
+    if (vaLiveEl) {
+      if (thought) {
+        vaLiveEl.innerHTML = '<details class="think-box" style="margin:0;border:none;padding:0"><summary>💭 ' + vaEsc(thought) + '</summary></details>';
+      } else {
+        vaLiveEl.remove();
+      }
+      vaLiveEl = null;
+    }
+    vaAppendFinal(target || val || 'Задача выполнена!', false);
+    if (document.getElementById('vaFilesBox').classList.contains('show')) refreshVaFiles();
+    setVaBusy(false);
+    return;
+  }
+
+  const actKey = act + '|' + target + '|' + oldTxt.slice(0, 40) + '|' + val.slice(0, 40);
+  if (actKey === vaLastKey) {
+    if (vaLiveEl) vaLiveEl.remove();
+    vaLiveEl = null;
+    vaHistory.push('СИСТЕМА: Действие ' + act + ' (' + target + ') уже выполнялось. Не повторяй его, сделай следующий шаг или вызови done.');
+    vaStep++;
+    setTimeout(runVaNextStep, 350);
+    return;
+  }
+  vaLastKey = actKey;
+
+  cmd.action = act;
+  cmd.target = target;
+  cmd.value = val;
+  cmd.old = oldTxt;
+  cmd.cwd = vaCwd;
+  cmd._thought = thought;
+
+  const needsApproval = (vaPermMode === 'ask' && !vaAutoSession && VA_RISKY_ACTIONS.has(act));
+  if (needsApproval) {
+    showVaApprovalCard(cmd);
+  } else {
+    executeVaCommand(cmd);
+  }
+}
+
+function showVaApprovalCard(cmd) {
+  vaPendingCmd = cmd;
+  if (vaLiveEl) { vaLiveEl.remove(); vaLiveEl = null; }
+  const tl = document.getElementById('vaTimeline');
+  const box = document.createElement('div');
+  box.className = 'va-approve';
+  box.id = 'vaActiveApprove';
+
+  let previewHtml = '';
+  if (cmd.action === 'edit_file') {
+    previewHtml = '<div class="va-tool-out"><span class="va-diff-old">- ' + vaEsc(cmd.old) + '</span><span class="va-diff-new">+ ' + vaEsc(cmd.value) + '</span></div>';
+  } else if (cmd.value) {
+    previewHtml = '<div class="va-tool-out">' + vaEsc(cmd.value.slice(0, 700)) + (cmd.value.length > 700 ? '\n...[обрезано]' : '') + '</div>';
+  }
+
+  box.innerHTML =
+    (cmd._thought ? ('<div style="font-size:12px;color:var(--sub);margin-bottom:6px">💭 ' + vaEsc(cmd._thought) + '</div>') : '') +
+    '<div style="display:flex;align-items:center;gap:7px"><span class="va-tag ' + (cmd.action.includes('write') || cmd.action.includes('edit') ? 'write' : 'shell') + '">' + vaEsc(cmd.action.toUpperCase()) + '</span><b style="font-size:12.5px;word-break:break-all">' + vaEsc(cmd.target) + '</b></div>' +
+    previewHtml +
+    '<div class="va-approve-btns">' +
+      '<button type="button" style="background:var(--acc);color:var(--accTxt)" onclick="resolveVaApproval(\'allow\')">✓ Разрешить</button>' +
+      '<button type="button" style="background:var(--card);color:var(--ok);border:1px solid var(--bdr)" onclick="resolveVaApproval(\'session\')">⚡ Авто в сессии</button>' +
+      '<button type="button" style="background:rgba(242,139,130,.18);color:var(--warn)" onclick="resolveVaApproval(\'deny\')">✕ Отклонить</button>' +
+    '</div>';
+  tl.appendChild(box);
+  vaScroll();
+}
+
+function resolveVaApproval(choice) {
+  const cmd = vaPendingCmd;
+  vaPendingCmd = null;
+  const el = document.getElementById('vaActiveApprove');
+  if (el) el.remove();
+  if (!cmd) return;
+
+  if (choice === 'deny') {
+    vaHistory.push('Шаг ' + vaStep + ' [' + cmd.action + ' ' + cmd.target + ']: Пользователь отклонил действие.');
+    const tl = document.getElementById('vaTimeline');
+    const c = document.createElement('div');
+    c.className = 'va-tool';
+    c.innerHTML = '<div class="va-tool-head"><div class="va-tool-left"><span class="va-tag shell">' + vaEsc(cmd.action.toUpperCase()) + '</span><span class="va-tool-target">' + vaEsc(cmd.target) + '</span></div><span style="color:var(--warn);font-size:11.5px">✕ Отклонено</span></div>';
+    tl.appendChild(c);
+    vaStep++;
+    setTimeout(runVaNextStep, 300);
+    return;
+  }
+  if (choice === 'session') {
+    vaAutoSession = true;
+    showToast('Автоподтверждение включено на эту сессию');
+  }
+  executeVaCommand(cmd);
+}
+
+function executeVaCommand(cmd) {
+  const res = VoltAndroid.executeAgentAction(JSON.stringify(cmd));
+  const tagCls = (cmd.action === 'write_file' || cmd.action === 'edit_file' || cmd.action === 'mkdir') ? 'write'
+    : (cmd.action === 'run_shell' || cmd.action === 'delete_file') ? 'shell' : '';
+
+  const tl = document.getElementById('vaTimeline');
+  const card = vaLiveEl || document.createElement('div');
+  card.className = 'va-tool';
+  vaLiveEl = null;
+
+  const isErr = res.startsWith('Ошибка') || res.includes('не найден') || res.startsWith('Таймаут');
+  let diffHtml = '';
+  if (cmd.action === 'edit_file' && !isErr) {
+    diffHtml = '<div class="va-tool-out"><span class="va-diff-old">- ' + vaEsc(cmd.old.slice(0, 300)) + '</span><span class="va-diff-new">+ ' + vaEsc(cmd.value.slice(0, 300)) + '</span></div>';
+  }
+
+  card.innerHTML =
+    (cmd._thought ? ('<div style="font-size:11.5px;color:var(--sub);margin-bottom:5px">💭 ' + vaEsc(cmd._thought) + '</div>') : '') +
+    '<div class="va-tool-head" onclick="const o=this.nextElementSibling;if(o)o.style.display=(o.style.display===\'none\'?\'block\':\'none\')">' +
+      '<div class="va-tool-left"><span class="va-tag ' + tagCls + '">' + vaEsc(cmd.action.toUpperCase()) + '</span><span class="va-tool-target">' + vaEsc(cmd.target || '.') + '</span></div>' +
+      '<span style="font-size:11.5px;color:' + (isErr ? 'var(--warn)' : 'var(--ok)') + '">' + (isErr ? '⚠️' : '✅') + '</span>' +
+    '</div>' +
+    '<div class="va-tool-out" style="display:' + (cmd.action === 'run_shell' || isErr ? 'block' : 'none') + '">' + vaEsc(res.slice(0, 1500)) + '</div>' +
+    diffHtml;
+
+  if (!card.parentElement) tl.appendChild(card);
+  vaScroll();
+
+  vaHistory.push('Шаг ' + vaStep + ' [' + cmd.action + ' ' + cmd.target + '] -> ' + res.slice(0, 900));
+  if (document.getElementById('vaFilesBox').classList.contains('show')) refreshVaFiles();
+
+  // Если это одноразовая команда телефона (открыть приложение, фонарик, таймер) в режиме Телефон — завершаем сразу
+  if (vaMode === 'device' && ONE_SHOT_ACTIONS.has(cmd.action) && vaGoal.trim().split(/\s+/).length <= 4) {
+    vaAppendFinal(res, false);
+    setVaBusy(false);
+    return;
+  }
+
+  vaStep++;
+  setTimeout(runVaNextStep, vaMode === 'device' ? 1100 : 250);
 }
 
 function closeMsgSheet() {
