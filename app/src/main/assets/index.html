@@ -2330,7 +2330,7 @@ function renderVaEmptyIfNeeded() {
     '<h4>⚡ Volt Agent Studio</h4>' +
     '<div>Автономный ИИ-агент в стиле Claude Code: читает, патчит файлы, запускает shell и управляет устройством по шагам.</div>' +
     '<div class="va-chips">' +
-    chips.map(c => '<button type="button" class="preset-chip" onclick="runVaPreset('' + c.replace(/'/g, "\'") + '')">' + c + '</button>').join('') +
+    chips.map(c => '<button type="button" class="preset-chip" onclick="runVaPreset(this.textContent)">' + vaEsc(c) + '</button>').join('') +
     '</div></div>';
 }
 
