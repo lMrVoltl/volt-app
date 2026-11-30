@@ -246,6 +246,10 @@
 
   .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(20px) scale(.92);background:var(--txt);color:var(--bg);padding:9px 18px;border-radius:22px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;z-index:10000;box-shadow:0 6px 24px rgba(0,0,0,.3);transition:opacity .24s ease,transform .34s var(--spring)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  .upd-banner{display:none;margin:0 12px 6px;padding:9px 13px;border-radius:16px;background:rgba(168,199,250,.15);border:1px solid rgba(168,199,250,.32);color:var(--txt);font-size:12.5px;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;cursor:pointer;animation:msgPopBot .3s var(--spring)}
+  .upd-banner.show{display:flex}
+  .upd-pill{background:var(--acc);color:var(--accTxt);padding:4px 10px;border-radius:10px;font-weight:700;font-size:11.5px;flex-shrink:0}
+  .set-cat-item:nth-child(6){animation-delay:.20s}
 </style>
 </head>
 <body>
@@ -267,6 +271,13 @@
     </button>
   </div>
 </header>
+<div class="upd-banner" id="updBanner" onclick="openUpdateSection()">
+  <span id="updBannerText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🆕 Доступно обновление Volt AI</span>
+  <div style="display:flex;align-items:center;gap:6px">
+    <span class="upd-pill">Обновить</span>
+    <span onclick="event.stopPropagation();document.getElementById('updBanner').classList.remove('show')" style="color:var(--sub);padding:2px 4px;font-size:15px">✕</span>
+  </div>
+</div>
 
 <main id="chat"></main>
 
@@ -542,6 +553,15 @@
         </div>
         <div class="set-cat-chev">›</div>
       </button>
+
+      <button type="button" class="set-cat-item" onclick="openSettingsSection('update', 'Обновление Volt AI')">
+        <div class="set-cat-ico">🔄</div>
+        <div class="set-cat-info">
+          <div class="set-cat-title">Обновление приложения</div>
+          <div class="set-cat-desc" id="updCatDesc">Проверка новых сборок с GitHub</div>
+        </div>
+        <div class="set-cat-chev">›</div>
+      </button>
     </div>
 
     <div id="setSub_api" class="set-subview">
@@ -657,6 +677,33 @@
         </div>
         <div style="margin-top:14px;font-size:12px;color:var(--hero-sub);font-weight:600">Совместимость моделей</div>
         <div id="hwSupported" style="margin-top:4px"></div>
+      </div>
+    </div>
+
+    <div id="setSub_update" class="set-subview">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <div style="font-size:15px;font-weight:700" id="updLocalVer">Volt AI</div>
+            <div class="set-hint" id="updLocalDate">Проверка установленной сборки...</div>
+          </div>
+          <span id="updBadge" style="font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);color:var(--sub)">—</span>
+        </div>
+
+        <div id="updDetailsBox" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr);font-size:13px;line-height:1.45;color:var(--txt)">
+          Нажми «Проверить обновления», чтобы узнать о новых сборках.
+        </div>
+
+        <div id="updProgBox" style="display:none;margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--acc)">
+            <span id="updProgText">Скачивание APK...</span>
+            <b id="updProgPct">0%</b>
+          </div>
+          <div class="prog-wrap"><div class="prog-fill" id="updProgFill"></div></div>
+        </div>
+
+        <button type="button" class="btn" id="updInstallBtn" style="display:none" onclick="startAppUpdateDownload()">⬇ Скачать и установить</button>
+        <button type="button" class="btn sec" id="updCheckBtn" onclick="triggerUpdateCheck(true)">🔄 Проверить обновления</button>
       </div>
     </div>
   </div>
@@ -1196,6 +1243,7 @@ function openSettingsSection(secId, title) {
   document.getElementById('setBackBtn').classList.add('show');
   document.getElementById('setHeaderTitle').innerText = title;
   if (secId === 'api') updateServerUiState();
+  if (secId === 'update') renderUpdateSection();
 }
 
 function fillSettingsUi() {
@@ -1432,6 +1480,14 @@ window.onload = () => {
     const totGb = (ram.total_mb / 1024).toFixed(1);
     document.getElementById('ramChip').innerText = 'Свободно ' + freeGb + ' / ' + totGb + ' ГБ';
     VoltAndroid.fetchCatalog();
+    if (VoltAndroid.getAppVersionJson) {
+      try {
+        const lv = JSON.parse(VoltAndroid.getAppVersionJson());
+        const d = document.getElementById('updCatDesc');
+        if (d) d.innerText = 'Установлена сборка #' + (lv.build || 0) + ' (v' + (lv.version || 'dev') + ')';
+      } catch (_) {}
+    }
+    setTimeout(() => { if (VoltAndroid.checkAppUpdate) VoltAndroid.checkAppUpdate(); }, 2500);
   }
 };
 

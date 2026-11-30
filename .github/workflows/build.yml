@@ -45,7 +45,8 @@ jobs:
 
           for xml_file in [
               "app/src/main/AndroidManifest.xml",
-              "app/src/main/res/xml/accessibility_service_config.xml"
+              "app/src/main/res/xml/accessibility_service_config.xml",
+              "app/src/main/res/xml/file_paths.xml"
           ]:
               assert os.path.exists(xml_file), f"Missing {xml_file}"
               ET.parse(xml_file)
@@ -83,7 +84,6 @@ jobs:
           cp -r /tmp/Vulkan-Hpp/Vulkan-Headers/include/vulkan/* "$SYSROOT_INC/vulkan/"
           cp -r /tmp/Vulkan-Hpp/Vulkan-Headers/include/vk_video "$SYSROOT_INC/"
           cp /tmp/Vulkan-Hpp/vulkan/*.hpp "$SYSROOT_INC/vulkan/"
-          grep -E '^#define VK_HEADER_VERSION ' "$SYSROOT_INC/vulkan/vulkan_core.h"
 
           git clone --depth 1 https://github.com/KhronosGroup/SPIRV-Headers.git /tmp/SPIRV-Headers
           cmake -S /tmp/SPIRV-Headers -B /tmp/SPIRV-Headers/build -DCMAKE_INSTALL_PREFIX="$SYSROOT_USR"
@@ -115,6 +115,26 @@ jobs:
           chmod +x app/src/main/jniLibs/arm64-v8a/libvolt_sd.so
           ls -lh app/src/main/jniLibs/arm64-v8a/libvolt_sd.so
 
+      - name: Generate build_info.json
+        run: |
+          python3 - << 'PY'
+          import json, os, datetime, subprocess
+          build_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+          commit = os.environ.get("GITHUB_SHA", "")[:7]
+          date_str = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+          msg = subprocess.check_output(["git", "log", "-1", "--pretty=%s"], text=True).strip()
+          info = {
+              "build": build_num,
+              "version": f"3.0.{build_num}",
+              "date": date_str,
+              "commit": commit,
+              "notes": msg
+          }
+          with open("app/src/main/assets/build_info.json", "w", encoding="utf-8") as f:
+              json.dump(info, f, ensure_ascii=False, indent=2)
+          print("Generated build_info.json:", info)
+          PY
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -128,5 +148,16 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk VoltAI.apk
           unzip -tq VoltAI.apk
+          python3 - << 'PY'
+          import json, os
+          info = json.load(open("app/src/main/assets/build_info.json", encoding="utf-8"))
+          info["size_mb"] = round(os.path.getsize("VoltAI.apk") / (1024 * 1024), 1)
+          info["apk_url"] = "https://github.com/lMrVoltl/volt-app/releases/download/app-latest/VoltAI.apk"
+          with open("version.json", "w", encoding="utf-8") as f:
+              json.dump(info, f, ensure_ascii=False, indent=2)
+          print("Generated version.json:", info)
+          PY
           gh release delete app-latest -y || true
-          gh release create app-latest VoltAI.apk --title "Volt AI APK" --notes "Автосборка Volt AI (LLM + Vulkan GPU SD Studio + Real-ESRGAN 4x)"
+          gh release create app-latest VoltAI.apk version.json \
+            --title "Volt AI v3.0.${{ github.run_number }}" \
+            --notes "Сборка #${{ github.run_number }}: $(git log -1 --pretty=%s)"

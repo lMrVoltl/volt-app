@@ -44,7 +44,9 @@ import java.net.URL
 import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
+import androidx.core.content.FileProvider
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
@@ -53,6 +55,8 @@ class MainActivity : AppCompatActivity() {
         const val CATALOG_URL = "https://raw.githubusercontent.com/lMrVoltl/volt-models/main/models.json"
         const val UPSCALER_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth"
         const val UPSCALER_FILE = "RealESRGAN_x4plus.pth"
+        const val UPDATE_INFO_URL = "https://github.com/lMrVoltl/volt-app/releases/download/app-latest/version.json"
+        const val UPDATE_APK_URL = "https://github.com/lMrVoltl/volt-app/releases/download/app-latest/VoltAI.apk"
     }
 
     private lateinit var webView: WebView
@@ -74,6 +78,7 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile private var sdProcess: Process? = null
     @Volatile private var sdStoppedByUser = false
+    private var pendingUpdateApk: File? = null
 
     private val attachTargetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -248,6 +253,17 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val apk = pendingUpdateApk
+        if (apk != null && apk.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                pendingUpdateApk = null
+                launchApkInstaller(apk)
+            }
         }
     }
 
@@ -966,6 +982,91 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class VoltBridge {
+        @JavascriptInterface
+        fun getAppVersionJson(): String = getLocalBuildInfo().toString()
+
+        @JavascriptInterface
+        fun checkAppUpdate() {
+            thread(name = "VoltUpdateCheck") {
+                val local = getLocalBuildInfo()
+                val localBuild = local.optInt("build", 0)
+                val localVer = local.optString("version", "dev")
+                val localDate = local.optString("date", "")
+                try {
+                    val fastClient = client.newBuilder()
+                        .connectTimeout(6, TimeUnit.SECONDS)
+                        .readTimeout(8, TimeUnit.SECONDS)
+                        .callTimeout(12, TimeUnit.SECONDS)
+                        .build()
+                    val req = Request.Builder()
+                        .url(UPDATE_INFO_URL + "?t=" + System.currentTimeMillis())
+                        .header("User-Agent", "VoltAI/3.0")
+                        .header("Cache-Control", "no-cache")
+                        .build()
+                    val body = fastClient.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
+                        resp.body?.string() ?: throw Exception("Пустой ответ")
+                    }
+                    val remote = JSONObject(body)
+                    val remoteBuild = remote.optInt("build", 0)
+                    val res = JSONObject()
+                        .put("ok", true)
+                        .put("hasUpdate", remoteBuild > localBuild)
+                        .put("localBuild", localBuild)
+                        .put("localVersion", localVer)
+                        .put("localDate", localDate)
+                        .put("remoteBuild", remoteBuild)
+                        .put("remoteVersion", remote.optString("version", "v$remoteBuild"))
+                        .put("date", remote.optString("date", ""))
+                        .put("sizeMb", remote.optDouble("size_mb", 0.0))
+                        .put("notes", remote.optString("notes", ""))
+                        .put("apkUrl", remote.optString("apk_url", UPDATE_APK_URL))
+                    val qRes = JSONObject.quote(res.toString())
+                    runOnUiThread { webView.evaluateJavascript("window.onAppUpdateCheck($qRes)", null) }
+                } catch (e: Exception) {
+                    val res = JSONObject()
+                        .put("ok", false)
+                        .put("hasUpdate", false)
+                        .put("localBuild", localBuild)
+                        .put("localVersion", localVer)
+                        .put("localDate", localDate)
+                        .put("error", e.message ?: "Нет связи с сервером обновлений")
+                    val qRes = JSONObject.quote(res.toString())
+                    runOnUiThread { webView.evaluateJavascript("window.onAppUpdateCheck($qRes)", null) }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun downloadAndInstallUpdate(apkUrl: String) {
+            thread(name = "VoltUpdateDownload") {
+                try {
+                    val url = apkUrl.ifBlank { UPDATE_APK_URL }
+                    val target = File(cacheDir, "VoltAI_update.apk")
+                    val part = File(cacheDir, "VoltAI_update.apk.part")
+                    if (part.exists()) part.delete()
+                    if (target.exists()) target.delete()
+
+                    downloadSingleFile(url, target, 0, 100, "app_update", "window.onAppUpdateProgress")
+
+                    if (!target.exists() || target.length() < 3_000_000L) {
+                        throw Exception("APK скачан не полностью")
+                    }
+                    val validZip = try {
+                        ZipFile(target).use { z -> z.getEntry("AndroidManifest.xml") != null }
+                    } catch (_: Exception) { false }
+                    if (!validZip) {
+                        target.delete()
+                        throw Exception("Повреждённый APK-файл, попробуй ещё раз")
+                    }
+                    runOnUiThread { launchApkInstaller(target) }
+                } catch (e: Exception) {
+                    val qErr = JSONObject.quote(e.message ?: "Ошибка загрузки обновления")
+                    runOnUiThread { webView.evaluateJavascript("window.onAppUpdateError($qErr)", null) }
+                }
+            }
+        }
+
         @JavascriptInterface
         fun getDeviceRamJson(): String {
             val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
