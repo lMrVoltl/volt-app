@@ -296,6 +296,62 @@
   .va-dock{display:flex;align-items:flex-end;gap:6px;background:var(--surf);border:1px solid var(--bdr);border-radius:24px;padding:6px 7px;margin-top:6px;flex-shrink:0}
   .va-dock textarea{flex:1;background:transparent;border:none;color:var(--txt);font-size:14.5px;line-height:20px;resize:none;max-height:96px;outline:none;padding:7px 8px}
 
+
+  /* === POLISHED ANIMATIONS & GLASS VISUALS === */
+  .sheet-bg{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .28s var(--fluid),background .28s var(--fluid)}
+  .sheet{backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%);transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .26s ease}
+  .btn,.icon-btn,.pill,.set-cat-item,.va-pill,.preset-chip{transition:transform .18s cubic-bezier(.22,1,.36,1),background .22s ease,border-color .22s ease,box-shadow .22s ease,opacity .2s ease}
+  .btn:active,.icon-btn:active,.pill:active,.set-cat-item:active,.va-pill:active,.preset-chip:active{transform:scale(.955)}
+  header .pill{box-shadow:0 2px 10px rgba(0,0,0,.14);max-width:54vw}
+  #curModelName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:44vw;vertical-align:bottom}
+  .set-subview.active{animation:subSlideIn .32s cubic-bezier(.22,1,.36,1)}
+  @keyframes subSlideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+  /* === SIMPLIFIED QUICK MODEL SWITCHER === */
+  .qm-head-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .qm-nm-chip{border:1px solid var(--bdr);background:var(--card);color:var(--acc);border-radius:10px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .qm-list{display:flex;flex-direction:column;gap:7px;margin-top:10px;max-height:48dvh;overflow-y:auto;padding:2px 0}
+  .qm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:16px;background:var(--surf);border:1px solid var(--bdr);cursor:pointer;transition:transform .18s cubic-bezier(.22,1,.36,1),border-color .22s ease,background .22s ease}
+  .qm-row:active{transform:scale(.975)}
+  .qm-row.active{border-color:var(--acc);background:linear-gradient(135deg,rgba(168,199,250,.15),rgba(168,199,250,.04));box-shadow:0 4px 18px rgba(168,199,250,.10)}
+  .qm-row-main{min-width:0;flex:1}
+  .qm-row-name{font-size:14px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qm-row-sub{font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qm-dot{width:9px;height:9px;border-radius:50%;background:var(--bdr);flex-shrink:0}
+  .qm-row.active .qm-dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .qm-empty{text-align:center;padding:18px 12px;border-radius:16px;background:var(--surf);border:1px dashed var(--bdr);color:var(--sub);font-size:13px;line-height:1.45}
+
+  /* === NAMING MODE SEGMENTED SWITCH === */
+  .nm-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:4px;margin-bottom:10px}
+  .nm-seg button{border:none;background:transparent;color:var(--sub);padding:8px 6px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;transition:all .24s cubic-bezier(.22,1,.36,1)}
+  .nm-seg button.active{background:var(--acc);color:var(--accTxt);box-shadow:0 3px 12px rgba(168,199,250,.22)}
+
+  /* === ARC CAROUSEL / FISHEYE MODEL SELECTOR === */
+  .arc-stage{position:relative;height:268px;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 8% 50%,rgba(168,199,250,.16),transparent 62%),var(--surf);border:1px solid var(--bdr);margin-bottom:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .arc-rail-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .arc-counter{position:absolute;top:10px;right:12px;z-index:4;font-size:11px;font-weight:700;color:var(--sub);background:var(--card);border:1px solid var(--bdr);padding:3px 8px;border-radius:10px;font-variant-numeric:tabular-nums}
+  .arc-hint{position:absolute;bottom:8px;right:12px;z-index:4;font-size:10.5px;color:var(--sub);opacity:.8;pointer-events:none}
+  .arc-nav-btns{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:6px}
+  .arc-nav-btn{width:30px;height:30px;border-radius:10px;border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+  .arc-nav-btn:active{transform:scale(.9)}
+  .arc-viewport{position:absolute;inset:0;z-index:2;pointer-events:auto}
+  .arc-item{position:absolute;left:0;top:50%;width:calc(100% - 96px);max-width:290px;margin-top:-27px;padding:10px 13px;border-radius:17px;background:var(--card);border:1px solid var(--bdr);box-sizing:border-box;cursor:pointer;will-change:transform,opacity;transform-origin:left center;transition:border-color .22s ease,background .22s ease,box-shadow .22s ease}
+  .arc-item.focused{border-color:var(--acc);background:linear-gradient(135deg,rgba(168,199,250,.22),rgba(168,199,250,.06));box-shadow:0 8px 26px rgba(0,0,0,.22),0 0 0 1px rgba(168,199,250,.22)}
+  .arc-item-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .arc-item-title{font-size:13.5px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .arc-item-sub{font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .arc-state-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--bdr)}
+  .arc-state-dot.dl{background:var(--acc)}
+  .arc-state-dot.act{background:var(--ok);box-shadow:0 0 9px var(--ok)}
+
+  .arc-detail{background:var(--surf);border:1px solid var(--bdr);border-radius:20px;padding:14px;animation:arcCardPop .24s cubic-bezier(.22,1,.36,1)}
+  @keyframes arcCardPop{from{opacity:.55;transform:translateY(5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+  .arc-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .arc-ram-pill{font-size:10.5px;padding:2px 7px;border-radius:6px;font-weight:700;background:rgba(129,201,149,.16);color:var(--ok)}
+  .arc-ram-pill.heavy{background:rgba(242,139,130,.16);color:var(--warn)}
+  .arc-dl-wrap{display:none;margin-top:10px}
+  .arc-dl-wrap.show{display:block}
+
 </style>
 </head>
 <body>
@@ -586,12 +642,15 @@
 <div class="sheet-bg" id="modelSheet" onclick="if(event.target===this)closeSheets()">
   <div class="sheet">
     <div class="sheet-grab"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h3>Модели VOLTAGE</h3>
-      <span id="ramChip" style="font-size:12px;color:var(--sub)"></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3>Быстрый выбор</h3>
+      <div class="qm-head-tools">
+        <button type="button" class="qm-nm-chip" id="quickNmBtn" onclick="toggleModelNamingMode()" title="Переключить стиль названий">⚡ Volt</button>
+        <span id="ramChip" style="font-size:11.5px;color:var(--sub)"></span>
+      </div>
     </div>
-    <div id="modelsList" style="margin-top:8px;color:var(--sub);font-size:14px">Загрузка каталога...</div>
-    <button class="btn sec" style="margin-top:14px" onclick="importLocalModel()">+ Добавить свою модель (.gguf)</button>
+    <div id="modelsList" class="qm-list">Загрузка каталога...</div>
+    <button type="button" class="btn" style="margin-top:12px" onclick="openModelsHub()">✨ Хаб моделей и скачивание →</button>
     <div id="importStatus" style="font-size:12px;color:var(--acc);margin-top:6px;text-align:center"></div>
   </div>
 </div>
@@ -608,6 +667,15 @@
     </div>
 
     <div id="setHomeView" class="set-cat-list">
+      <button type="button" class="set-cat-item" onclick="openSettingsSection('models', 'Хаб моделей ИИ')">
+        <div class="set-cat-ico">🧠</div>
+        <div class="set-cat-info">
+          <div class="set-cat-title">Модели ИИ</div>
+          <div class="set-cat-desc" id="modelsCatDesc">Дуговой селектор, скачивание и стиль названий</div>
+        </div>
+        <div class="set-cat-chev">›</div>
+      </button>
+
       <button type="button" class="set-cat-item" onclick="openSettingsSection('api', 'Telegram и API')">
         <div class="set-cat-ico">✈️</div>
         <div class="set-cat-info">
@@ -787,6 +855,44 @@
         <div style="margin-top:14px;font-size:12px;color:var(--hero-sub);font-weight:600">Совместимость моделей</div>
         <div id="hwSupported" style="margin-top:4px"></div>
       </div>
+    </div>
+
+    <div id="setSub_models" class="set-subview">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12px;color:var(--sub);font-weight:600">Режим названий моделей</span>
+        <span id="arcRamChip" style="font-size:11.5px;color:var(--acc);font-weight:600"></span>
+      </div>
+      <div class="nm-seg">
+        <button type="button" id="nmBtn_volt" class="active" onclick="setModelNamingMode('volt')">⚡ Стандарт (Volt)</button>
+        <button type="button" id="nmBtn_official" onclick="setModelNamingMode('official')">🏷 Официальные (Qwen)</button>
+      </div>
+
+      <div class="arc-stage" id="arcStage">
+        <svg class="arc-rail-svg" viewBox="0 0 360 268" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="arcGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(168,199,250,0.03)"/>
+              <stop offset="50%" stop-color="rgba(168,199,250,0.48)"/>
+              <stop offset="100%" stop-color="rgba(168,199,250,0.03)"/>
+            </linearGradient>
+          </defs>
+          <path d="M -8,8 Q 52,134 -8,260" fill="none" stroke="url(#arcGrad)" stroke-width="2.5"/>
+          <circle cx="22" cy="134" r="5" fill="var(--acc)" opacity="0.9"/>
+          <circle cx="22" cy="134" r="11" fill="var(--acc)" opacity="0.16"/>
+        </svg>
+        <div class="arc-counter" id="arcCounter">0 / 0</div>
+        <div class="arc-nav-btns">
+          <button type="button" class="arc-nav-btn" onclick="arcStep(-1)" title="Предыдущая">▴</button>
+          <button type="button" class="arc-nav-btn" onclick="arcStep(1)" title="Следующая">▾</button>
+        </div>
+        <div class="arc-viewport" id="arcViewport"></div>
+        <div class="arc-hint">↕ Прокрути дугу</div>
+      </div>
+
+      <div class="arc-detail" id="arcDetailCard"></div>
+
+      <button type="button" class="btn sec" style="margin-top:10px" onclick="importLocalModel()">+ Импортировать свою модель (.gguf)</button>
+      <div id="arcImportStatus" style="font-size:12px;color:var(--acc);margin-top:6px;text-align:center"></div>
     </div>
 
     <div id="setSub_update" class="set-subview">
@@ -1274,7 +1380,7 @@ window.addEventListener('focus', () => {
 });
 
 const DEFAULT_CFG = {
-  temp: 0.6, topP: 0.9, maxTokens: 1024, threads: 4, ctx: 2048, showStats: true, lightTheme: false, thinking: false,
+  temp: 0.6, topP: 0.9, maxTokens: 1024, threads: 4, ctx: 2048, showStats: true, lightTheme: false, thinking: false, modelNaming: 'volt',
   sysPrompt: 'Отвечай чётко, структурированно и по делу на русском языке, используя Markdown.'
 };
 let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('volt_cfg') || '{}'));
@@ -1364,6 +1470,7 @@ function openSettingsSection(secId, title) {
   document.getElementById('setHeaderTitle').innerText = title;
   if (secId === 'api') updateServerUiState();
   if (secId === 'update') renderUpdateSection();
+  if (secId === 'models') initArcModelsView();
 }
 
 function fillSettingsUi() {
@@ -1681,97 +1788,33 @@ function deleteModelUi(id, name) {
 
 function renderModels() {
   const box = document.getElementById('modelsList');
-  box.innerHTML = '';
-
-  const famDescMap = {
-    'Volt Nova': 'Сверхтяжёлый флагманский класс 14B для 12 ГБ+ RAM',
-    'Volt Plasma': 'Тяжёлый класс 7B–8B: код, агентный режим, Vision и глубокий диалог',
-    'Volt Neutron': 'Универсальный класс 3B–4B: баланс скорости, Vision и спецверсия без цензуры',
-    'Volt Ion': 'Сбалансированная модель для быстрых повседневных задач без нагрузки',
-    'Volt Photon': 'Сверхлёгкая модель для мгновенных ответов без нагрузки на RAM'
-  };
-
-  const familiesMap = new Map();
-  models.forEach(m => {
-    let fam = m.family;
-    if (!fam) {
-      if (m.name.startsWith('Volt Nova')) fam = 'Volt Nova';
-      else if (m.name.startsWith('Volt Plasma')) fam = 'Volt Plasma';
-      else if (m.name.startsWith('Volt Neutron')) fam = 'Volt Neutron';
-      else if (m.name.startsWith('Volt Ion')) fam = 'Volt Ion';
-      else if (m.name.startsWith('Volt Photon')) fam = 'Volt Photon';
-      else fam = m.name.replace(/\s+v?\d+(\.\d+)?.*$/i, '').trim();
-    }
-    if (!familiesMap.has(fam)) {
-      familiesMap.set(fam, { family: fam, desc: m.family_desc || famDescMap[fam] || m.description, items: [] });
-    }
-    familiesMap.get(fam).items.push(m);
-  });
-
-  familiesMap.forEach((group, fam) => {
-    const items = group.items;
-    const activeInFam = items.find(x => x.id === activeId);
-    const downloadedItems = items.filter(x => x.downloaded);
-    const primary = activeInFam || downloadedItems[downloadedItems.length - 1] || items[items.length - 1];
-    const isOpen = !!expandedFamilies[fam];
-    const safeKey = fam.replace(/[^a-zA-Z0-9]/g, '_');
-
-    const card = document.createElement('div');
-    card.className = 'fam-card';
-
-    const arrowHtml = items.length > 1
-      ? '<button type="button" class="fam-arrow" id="arrow-' + safeKey + '" data-cnt="' + items.length + '" onclick="toggleFamilyDrawer(\'' + fam.replace(/'/g, "\\'") + '\')">Версии (' + items.length + ') ' + (isOpen ? '▴' : '⌄') + '</button>'
-      : '';
-
-    const statusBadge = activeInFam
-      ? '<span style="font-size:11px;background:rgba(129,201,149,.18);color:var(--ok);padding:2px 7px;border-radius:6px">● ' + (activeInFam.version || activeInFam.params) + '</span>'
-      : (downloadedItems.length ? '<span style="font-size:11px;color:var(--acc)">Скачано: ' + downloadedItems.length + '</span>' : '');
-
-    let primaryBtnHtml = '';
-    if (primary.downloaded) {
-      primaryBtnHtml = '<div style="display:flex;gap:8px;margin-top:10px">' +
-        '<button class="btn ' + (activeId === primary.id ? 'sec' : '') + '" style="flex:1;margin-top:0" onclick="activateModel(\'' + primary.id + '\')">' +
-        (activeId === primary.id ? ('Активна (' + (primary.version || primary.params) + ')') : ('Запустить ' + (primary.version || primary.name))) + '</button>' +
-        '<button type="button" class="btn-del" onclick="deleteModelUi(\'' + primary.id + '\',\'' + primary.name + '\')">🗑</button>' +
-        '</div>';
+  if (box) {
+    box.innerHTML = '';
+    const downloaded = models.filter(m => m.downloaded);
+    if (!downloaded.length) {
+      box.innerHTML = '<div class="qm-empty">Пока нет скачанных моделей.<br>Нажми кнопку ниже, чтобы выбрать и скачать модель в дуговом хабе.</div>';
     } else {
-      primaryBtnHtml = '<div id="act-' + primary.id + '" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' +
-        '<button class="btn" style="flex:1;min-width:140px;margin-top:0" onclick="startDownload(\'' + primary.id + '\',\'' + primary.download_url + '\',\'' + (primary.mmproj_url || '') + '\')">⬇ Скачать (' + primary.size_mb + ' МБ)</button>' +
-        '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:10px 12px" onclick="downloadViaBrowser(\'' + primary.id + '\',\'' + primary.download_url + '\',\'' + (primary.mmproj_url || '') + '\')">🌐 Браузер</button>' +
-        '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:10px 12px" onclick="attachLocalFileToModel(\'' + primary.id + '\')">📂 Файл</button>' +
-        '</div>';
+      downloaded.forEach(m => {
+        const isAct = (m.id === activeId);
+        const row = document.createElement('div');
+        row.className = 'qm-row' + (isAct ? ' active' : '');
+        const icons = (m.vision ? ' 👁' : '') + (m.uncensored ? ' 🔓' : '') + (m.coder ? ' 🤖' : '');
+        row.innerHTML =
+          '<div class="qm-row-main">' +
+            '<div class="qm-row-name">' + vaEsc(getModelDisplayName(m)) + icons + '</div>' +
+            '<div class="qm-row-sub">' + vaEsc(getModelSubName(m)) + ' • ' + m.size_mb + ' МБ</div>' +
+          '</div>' +
+          '<div class="qm-dot"></div>';
+        row.onclick = () => {
+          activateModel(m.id);
+          closeSheets();
+        };
+        box.appendChild(row);
+      });
     }
-
-    let drawerHtml = '<div class="ver-drawer ' + (isOpen ? 'open' : '') + '" id="drawer-' + safeKey + '"><div>';
-    items.forEach(v => {
-      const vAct = activeId === v.id;
-      drawerHtml += '<div class="ver-item">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>' + v.name + (v.uncensored ? ' <span class="m-badge unc">🔓 Без цензуры</span>' : '') + (v.coder ? ' <span class="m-badge code">🤖 Агент</span>' : '') + (v.vision ? ' <span class="m-badge vis">👁 Vision</span>' : '') + '</b><span style="font-size:11.5px;color:var(--sub)">' + v.params + ' • ' + v.size_mb + ' МБ</span></div>' +
-        '<div style="font-size:11.5px;color:var(--acc);margin-top:2px">' + (v.base_model || '') + '</div>' +
-        '<div style="font-size:12px;color:var(--sub);margin-top:3px">' + v.description + '</div>' +
-        '<div id="act-ver-' + v.id + '" style="margin-top:8px">' +
-        (v.downloaded
-          ? '<div style="display:flex;gap:8px">' +
-              '<button class="btn ' + (vAct ? 'sec' : '') + '" style="flex:1;margin-top:0;padding:8px" onclick="activateModel(\'' + v.id + '\')">' + (vAct ? '✓ Активна' : 'Выбрать и запустить') + '</button>' +
-              '<button type="button" class="btn-del" onclick="deleteModelUi(\'' + v.id + '\',\'' + v.name + '\')">🗑 Удалить</button>' +
-            '</div>'
-          : '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button class="btn" style="flex:1;min-width:120px;margin-top:0;padding:8px" onclick="startDownload(\'' + v.id + '\',\'' + v.download_url + '\',\'' + (v.mmproj_url || '') + '\')">⬇ Скачать (' + v.size_mb + ' МБ)</button>' +
-              '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:8px 10px" onclick="downloadViaBrowser(\'' + v.id + '\',\'' + v.download_url + '\',\'' + (v.mmproj_url || '') + '\')">🌐 Браузер</button>' +
-              '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:8px 10px" onclick="attachLocalFileToModel(\'' + v.id + '\')">📂 Файл</button>' +
-            '</div>') +
-        '</div></div>';
-    });
-    drawerHtml += '</div></div>';
-
-    card.innerHTML =
-      '<div class="fam-head"><div class="fam-title">' + fam + ' ' + statusBadge + '</div>' + arrowHtml + '</div>' +
-      '<div class="fam-desc">' + group.desc + '</div>' +
-      primaryBtnHtml +
-      drawerHtml;
-
-    box.appendChild(card);
-  });
+  }
+  syncModelNamesUi();
+  renderArcModels();
 }
 
 function downloadViaBrowser(id, url, mmUrl) {
@@ -2221,7 +2264,7 @@ function vaEsc(s) {
 function openAgentStudio() {
   const am = models.find(x => x.id === activeId);
   const badge = document.getElementById('vaModelBadge');
-  if (badge) badge.innerText = am ? am.name : '⚠️ Модель не выбрана';
+  if (badge) badge.innerText = am ? getModelDisplayName(am) : '⚠️ Модель не выбрана';
   const hasAcc = (window.VoltAndroid && VoltAndroid.isAgentAccessibilityEnabled) ? VoltAndroid.isAgentAccessibilityEnabled() : false;
   const accBtn = document.getElementById('vaAccBtn');
   if (accBtn) accBtn.style.display = (vaMode !== 'code' && !hasAcc) ? 'inline-block' : 'none';
@@ -2768,6 +2811,402 @@ function msgSheetAction(act) {
     if (inp) { inp.value = 'Продолжи свой предыдущий ответ с того места, где остановился.'; send(); }
   }
 }
+
+/* ================= 🧠 MODEL NAMING MODES & ARC CAROUSEL (FISHEYE) ================= */
+const VOLT_CFG_KEY = 'volt_cfg';
+
+function getModelDisplayName(m) {
+  if (!m) return 'Выбрать модель';
+  if (cfg && cfg.modelNaming === 'official') {
+    return String(m.base_model || m.name || 'Модель').trim();
+  }
+  return String(m.name || m.base_model || 'Модель').trim();
+}
+
+function getModelSubName(m) {
+  if (!m) return '';
+  if (cfg && cfg.modelNaming === 'official') {
+    return (m.name && m.base_model && m.name !== m.base_model) ? ('Volt: ' + m.name) : (m.params || '');
+  }
+  return m.base_model || m.params || '';
+}
+
+function persistCfgQuick() {
+  try { localStorage.setItem(VOLT_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+}
+
+function setModelNamingMode(mode) {
+  if (!cfg) return;
+  cfg.modelNaming = (mode === 'official') ? 'official' : 'volt';
+  persistCfgQuick();
+  renderModels();
+  showToast(cfg.modelNaming === 'official' ? 'Названия: официальные (Qwen и др.)' : 'Названия: стандартные (Volt)');
+}
+
+function toggleModelNamingMode() {
+  setModelNamingMode((cfg && cfg.modelNaming === 'official') ? 'volt' : 'official');
+}
+
+function syncModelNamesUi() {
+  const isOff = !!(cfg && cfg.modelNaming === 'official');
+  const bVolt = document.getElementById('nmBtn_volt');
+  const bOff = document.getElementById('nmBtn_official');
+  if (bVolt) bVolt.classList.toggle('active', !isOff);
+  if (bOff) bOff.classList.toggle('active', isOff);
+  const qBtn = document.getElementById('quickNmBtn');
+  if (qBtn) qBtn.innerText = isOff ? '🏷 Офиц.' : '⚡ Volt';
+
+  const am = models.find(x => x.id === activeId);
+  const curEl = document.getElementById('curModelName');
+  if (curEl && am) curEl.innerText = getModelDisplayName(am);
+
+  const vaEl = document.getElementById('vaModelBadge');
+  if (vaEl) vaEl.innerText = am ? getModelDisplayName(am) : '⚠️ Модель не выбрана';
+
+  const catDesc = document.getElementById('modelsCatDesc');
+  if (catDesc) {
+    const dlCnt = models.filter(x => x.downloaded).length;
+    catDesc.innerText = am
+      ? ('Активна: ' + getModelDisplayName(am) + ' • скачано ' + dlCnt)
+      : ('Скачано моделей: ' + dlCnt + ' • дуговой селектор');
+  }
+  const ramSrc = document.getElementById('ramChip');
+  const ramDst = document.getElementById('arcRamChip');
+  if (ramSrc && ramDst && ramSrc.innerText) ramDst.innerText = ramSrc.innerText;
+}
+
+function openModelsHub() {
+  closeSheets();
+  openSettings();
+  openSettingsSection('models', 'Хаб моделей ИИ');
+}
+
+// --- Arc Carousel State & Physics ---
+let arcPos = 0;
+let arcTarget = 0;
+let arcVel = 0;
+let arcFocusedIdx = 0;
+let arcDragging = false;
+let arcStartY = 0;
+let arcLastY = 0;
+let arcLastTs = 0;
+let arcMoved = false;
+let arcRaf = 0;
+let arcEventsBound = false;
+let arcDlState = {}; // id -> pct
+
+function initArcModelsView() {
+  bindArcInputEvents();
+  if (models.length) {
+    const actIdx = models.findIndex(x => x.id === activeId);
+    const dlIdx = models.findIndex(x => x.downloaded);
+    const initial = actIdx >= 0 ? actIdx : (dlIdx >= 0 ? dlIdx : 0);
+    arcPos = initial;
+    arcTarget = initial;
+    arcFocusedIdx = initial;
+    arcVel = 0;
+  }
+  syncModelNamesUi();
+  renderArcModels();
+}
+
+function renderArcModels() {
+  const vp = document.getElementById('arcViewport');
+  const det = document.getElementById('arcDetailCard');
+  if (!vp || !det) return;
+
+  vp.innerHTML = '';
+  if (!models.length) {
+    det.innerHTML = '<div style="font-size:13px;color:var(--sub);text-align:center">Загрузка каталога моделей...</div>';
+    document.getElementById('arcCounter').innerText = '0 / 0';
+    return;
+  }
+
+  if (arcPos > models.length - 1) arcPos = models.length - 1;
+  if (arcPos < 0) arcPos = 0;
+  arcTarget = Math.max(0, Math.min(models.length - 1, Math.round(arcTarget)));
+  arcFocusedIdx = Math.max(0, Math.min(models.length - 1, Math.round(arcPos)));
+
+  models.forEach((m, idx) => {
+    const el = document.createElement('div');
+    el.className = 'arc-item';
+    el.dataset.idx = String(idx);
+    const dotCls = (m.id === activeId) ? 'act' : (m.downloaded ? 'dl' : '');
+    const icons = (m.vision ? ' 👁' : '') + (m.uncensored ? ' 🔓' : '') + (m.coder ? ' 🤖' : '');
+    el.innerHTML =
+      '<div class="arc-item-top">' +
+        '<div class="arc-item-title">' + vaEsc(getModelDisplayName(m)) + icons + '</div>' +
+        '<span class="arc-state-dot ' + dotCls + '"></span>' +
+      '</div>' +
+      '<div class="arc-item-sub">' + vaEsc(m.params || '') + ' • ' + m.size_mb + ' МБ' + (m.downloaded ? ' • Скачана' : '') + '</div>';
+    el.addEventListener('click', () => {
+      if (arcMoved) return;
+      arcSnapTo(idx);
+    });
+    vp.appendChild(el);
+  });
+
+  updateArcTransforms(true);
+}
+
+function updateArcTransforms(forceDetail) {
+  const vp = document.getElementById('arcViewport');
+  if (!vp || !models.length) return;
+  const items = vp.children;
+  const nearest = Math.max(0, Math.min(models.length - 1, Math.round(arcPos)));
+
+  for (let i = 0; i < items.length; i++) {
+    const el = items[i];
+    const d = i - arcPos;
+    const ad = Math.abs(d);
+    if (ad > 3.15) {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      continue;
+    }
+    // Кривая дуги (Fisheye / Curved List): центр выдвигается вперёд, края уходят влево по дуге
+    const y = d * 58;
+    const x = Math.max(4, 46 - (d * d * 11.5));
+    const scale = Math.max(0.74, 1.07 - ad * 0.135);
+    const rot = d * -4.2;
+    const op = Math.max(0.16, 1 - ad * 0.29);
+
+    el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + scale.toFixed(3) + ') rotate(' + rot.toFixed(2) + 'deg)';
+    el.style.opacity = op.toFixed(3);
+    el.style.zIndex = String(100 - Math.round(ad * 20));
+    el.style.pointerEvents = ad < 2.4 ? 'auto' : 'none';
+    el.classList.toggle('focused', i === nearest && ad < 0.48);
+  }
+
+  const cnt = document.getElementById('arcCounter');
+  if (cnt) cnt.innerText = (nearest + 1) + ' / ' + models.length;
+
+  if (forceDetail || nearest !== arcFocusedIdx) {
+    arcFocusedIdx = nearest;
+    renderArcDetail(nearest);
+  }
+}
+
+function renderArcDetail(idx) {
+  const det = document.getElementById('arcDetailCard');
+  const m = models[idx];
+  if (!det || !m) return;
+
+  const isAct = (m.id === activeId);
+  const dlPct = arcDlState[m.id];
+  const isDownloading = (typeof dlPct === 'number' && dlPct >= 0 && dlPct < 100);
+  const freeRamNum = parseInt((document.getElementById('ramChip')?.innerText || '').replace(/[^\d]/g, ''), 10) || 0;
+  const ramHeavy = (freeRamNum > 0 && m.min_free_ram_mb && freeRamNum < m.min_free_ram_mb);
+
+  let badges = '';
+  if (isAct) badges += '<span class="m-badge code">● Активна</span>';
+  else if (m.downloaded) badges += '<span class="m-badge vis">✓ Скачана</span>';
+  if (m.vision) badges += '<span class="m-badge vis">👁 Vision</span>';
+  if (m.uncensored) badges += '<span class="m-badge unc">🔓 Без цензуры</span>';
+  if (m.coder) badges += '<span class="m-badge code">🤖 Агент / Код</span>';
+  if (m.thinking) badges += '<span class="m-badge vis">🧠 Thinking</span>';
+  if (m.min_free_ram_mb) {
+    badges += '<span class="arc-ram-pill ' + (ramHeavy ? 'heavy' : '') + '">' +
+      (ramHeavy ? ('⚠️ Нужно ≥ ' + m.min_free_ram_mb + ' МБ RAM') : ('✓ RAM ≥ ' + m.min_free_ram_mb + ' МБ')) + '</span>';
+  }
+
+  let actionsHtml = '';
+  if (m.downloaded) {
+    actionsHtml =
+      '<div style="display:flex;gap:8px;margin-top:12px">' +
+        '<button type="button" class="btn ' + (isAct ? 'sec' : '') + '" style="flex:1;margin-top:0" onclick="arcAction(\'activate\',' + idx + ')">' +
+          (isAct ? '✓ Модель активна' : '▶ Запустить модель') +
+        '</button>' +
+        '<button type="button" class="btn-del" onclick="arcAction(\'delete\',' + idx + ')">🗑</button>' +
+      '</div>';
+  } else {
+    actionsHtml =
+      '<div class="arc-dl-wrap ' + (isDownloading ? 'show' : '') + '" id="arcDlWrap">' +
+        '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--acc)">' +
+          '<span id="arcDlText">Скачивание...</span><b id="arcDlPct">' + (isDownloading ? dlPct : 0) + '%</b>' +
+        '</div>' +
+        '<div class="prog-wrap"><div class="prog-fill" id="arcDlFill" style="width:' + (isDownloading ? dlPct : 0) + '%"></div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">' +
+        '<button type="button" class="btn" style="flex:1;min-width:130px;margin-top:0" onclick="arcAction(\'download\',' + idx + ')">⬇ Скачать (' + m.size_mb + ' МБ)</button>' +
+        '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:10px 12px" onclick="arcAction(\'browser\',' + idx + ')">🌐</button>' +
+        '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:10px 12px" onclick="arcAction(\'attach\',' + idx + ')">📂</button>' +
+      '</div>';
+  }
+
+  det.style.animation = 'none';
+  void det.offsetWidth;
+  det.style.animation = '';
+  det.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+      '<div style="min-width:0">' +
+        '<div style="font-size:16px;font-weight:800;color:var(--txt);line-height:1.25">' + vaEsc(getModelDisplayName(m)) + '</div>' +
+        '<div style="font-size:12px;color:var(--acc);margin-top:2px">' + vaEsc(getModelSubName(m)) + '</div>' +
+      '</div>' +
+      '<span style="font-size:11.5px;color:var(--sub);flex-shrink:0;font-weight:600">' + m.size_mb + ' МБ</span>' +
+    '</div>' +
+    '<div class="arc-badges">' + badges + '</div>' +
+    '<div style="margin-top:9px;font-size:12.5px;line-height:1.45;color:var(--sub)">' + vaEsc(m.description || m.family_desc || '') + '</div>' +
+    actionsHtml;
+}
+
+function arcAction(kind, idx) {
+  const m = models[idx];
+  if (!m) return;
+  if (kind === 'activate') {
+    activateModel(m.id);
+  } else if (kind === 'delete') {
+    deleteModelUi(m.id, getModelDisplayName(m));
+  } else if (kind === 'download') {
+    arcDlState[m.id] = 1;
+    renderArcDetail(idx);
+    startDownload(m.id, m.download_url, m.mmproj_url || '');
+  } else if (kind === 'browser') {
+    downloadViaBrowser(m.id, m.download_url, m.mmproj_url || '');
+  } else if (kind === 'attach') {
+    attachLocalFileToModel(m.id);
+  }
+}
+
+function arcSnapTo(idx) {
+  if (!models.length) return;
+  arcTarget = Math.max(0, Math.min(models.length - 1, idx));
+  arcVel = 0;
+  startArcLoop();
+}
+
+function arcStep(delta) {
+  arcSnapTo(Math.round(arcPos) + delta);
+}
+
+function startArcLoop() {
+  if (arcRaf) return;
+  const tick = () => {
+    arcRaf = 0;
+    if (arcDragging) return;
+    if (Math.abs(arcVel) > 0.004) {
+      arcPos += arcVel;
+      arcVel *= 0.89;
+      if (arcPos < 0) { arcPos = 0; arcVel = 0; }
+      if (arcPos > models.length - 1) { arcPos = models.length - 1; arcVel = 0; }
+      arcTarget = Math.max(0, Math.min(models.length - 1, Math.round(arcPos)));
+      updateArcTransforms(false);
+      arcRaf = requestAnimationFrame(tick);
+      return;
+    }
+    const diff = arcTarget - arcPos;
+    if (Math.abs(diff) > 0.003) {
+      arcPos += diff * 0.22;
+      updateArcTransforms(false);
+      arcRaf = requestAnimationFrame(tick);
+    } else {
+      arcPos = arcTarget;
+      updateArcTransforms(false);
+    }
+  };
+  arcRaf = requestAnimationFrame(tick);
+}
+
+function bindArcInputEvents() {
+  if (arcEventsBound) return;
+  const stage = document.getElementById('arcStage');
+  if (!stage) return;
+  arcEventsBound = true;
+
+  const onDown = (y) => {
+    arcDragging = true;
+    arcMoved = false;
+    arcStartY = y;
+    arcLastY = y;
+    arcLastTs = performance.now();
+    arcVel = 0;
+    if (arcRaf) { cancelAnimationFrame(arcRaf); arcRaf = 0; }
+  };
+
+  const onMove = (y) => {
+    if (!arcDragging || !models.length) return;
+    const dy = y - arcLastY;
+    if (Math.abs(y - arcStartY) > 6) arcMoved = true;
+    const now = performance.now();
+    const dt = Math.max(8, now - arcLastTs);
+    const stepDelta = -dy / 58;
+    arcPos += stepDelta;
+    if (arcPos < -0.35) arcPos = -0.35;
+    if (arcPos > models.length - 0.65) arcPos = models.length - 0.65;
+    arcVel = (stepDelta / dt) * 16.6;
+    arcLastY = y;
+    arcLastTs = now;
+    updateArcTransforms(false);
+  };
+
+  const onUp = () => {
+    if (!arcDragging) return;
+    arcDragging = false;
+    arcTarget = Math.max(0, Math.min(models.length - 1, Math.round(arcPos + arcVel * 4.5)));
+    startArcLoop();
+  };
+
+  stage.addEventListener('touchstart', (e) => {
+    if (e.target.closest('.arc-nav-btn')) return;
+    onDown(e.touches[0].clientY);
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (!arcDragging) return;
+    e.preventDefault();
+    onMove(e.touches[0].clientY);
+  }, { passive: false });
+
+  stage.addEventListener('touchend', onUp, { passive: true });
+  stage.addEventListener('touchcancel', onUp, { passive: true });
+
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    arcStep(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+}
+
+// Безопасные хуки на загрузку/прогресс/выбор моделей для синхронизации Arc Hub и режима названий
+(function hookModelCallbacks() {
+  const origProg = window.onDownloadProgress;
+  window.onDownloadProgress = (id, pct) => {
+    if (origProg) try { origProg(id, pct); } catch (_) {}
+    arcDlState[id] = pct;
+    const cur = models[arcFocusedIdx];
+    if (cur && cur.id === id) {
+      const w = document.getElementById('arcDlWrap');
+      const f = document.getElementById('arcDlFill');
+      const p = document.getElementById('arcDlPct');
+      const t = document.getElementById('arcDlText');
+      if (w) w.classList.add('show');
+      if (f) f.style.width = pct + '%';
+      if (p) p.innerText = pct + '%';
+      if (t) t.innerText = pct >= 100 ? 'Завершение...' : ('Скачивание... ' + pct + '%');
+    }
+  };
+
+  const origDone = window.onDownloadDone;
+  window.onDownloadDone = (id) => {
+    delete arcDlState[id];
+    if (origDone) origDone(id);
+    renderArcModels();
+  };
+
+  const origErr = window.onDownloadError;
+  window.onDownloadError = (id, err) => {
+    delete arcDlState[id];
+    if (origErr) origErr(id, err);
+    renderArcDetail(arcFocusedIdx);
+  };
+
+  const origLoaded = window.onModelLoaded;
+  window.onModelLoaded = (id, ok) => {
+    if (origLoaded) origLoaded(id, ok);
+    syncModelNamesUi();
+    renderArcModels();
+  };
+})();
+
 </script>
 
 <div class="msg-act-sheet" id="msgActionSheet" onclick="if(event.target===this)closeMsgSheet()">
