@@ -71,6 +71,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var activeSseOut: OutputStream? = null
     @Volatile private var activeSseId: String = ""
     @Volatile private var activeSseModel: String = "volt-local"
+    @Volatile private var apiBindAll: Boolean = false
+    @Volatile private var apiModelId: String = "volt-local"
+    @Volatile private var apiRequiredKey: String = ""
     @Volatile private var activeSseCreated: Long = 0L
     private var ttsEngine: TextToSpeech? = null
     @Volatile private var promptStartTimeMs: Long = 0L
@@ -750,7 +753,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val srv = ServerSocket()
                 srv.reuseAddress = true
-                srv.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 16)
+                srv.bind(InetSocketAddress(InetAddress.getByName(if (apiBindAll) "0.0.0.0" else "127.0.0.1"), port), 16)
                 localApiServer = srv
                 while (isApiServerRunning) {
                     val client = try { srv.accept() } catch (_: Exception) { break }
@@ -893,7 +896,7 @@ class MainActivity : AppCompatActivity() {
                 val modelsJson = JSONObject().apply {
                     put("object", "list")
                     put("data", JSONArray().put(JSONObject().apply {
-                        put("id", "volt-local")
+                        put("id", apiModelId)
                         put("object", "model")
                         put("created", System.currentTimeMillis() / 1000)
                         put("owned_by", "VOLTAGE")
@@ -1564,6 +1567,35 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isLocalServerRunning(): Boolean = isApiServerRunning
+
+        @JavascriptInterface
+        fun configureLocalApiServer(bindAll: Boolean, apiKey: String, modelId: String) {
+            apiBindAll = bindAll
+            apiRequiredKey = apiKey.trim()
+            apiModelId = modelId.trim().ifEmpty { "volt-local" }
+            activeSseModel = apiModelId
+        }
+
+        @JavascriptInterface
+        fun getLocalIpAddress(): String {
+            return try {
+                val ifaces = java.net.NetworkInterface.getNetworkInterfaces()
+                while (ifaces.hasMoreElements()) {
+                    val ni = ifaces.nextElement()
+                    if (!ni.isUp || ni.isLoopback) continue
+                    val addrs = ni.inetAddresses
+                    while (addrs.hasMoreElements()) {
+                        val a = addrs.nextElement()
+                        if (!a.isLoopbackAddress && a is java.net.Inet4Address) {
+                            return a.hostAddress ?: "127.0.0.1"
+                        }
+                    }
+                }
+                "127.0.0.1"
+            } catch (_: Exception) {
+                "127.0.0.1"
+            }
+        }
 
         @JavascriptInterface
         fun toggleLocalApiServer(enable: Boolean, port: Int): String {
