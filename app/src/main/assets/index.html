@@ -352,9 +352,267 @@
   .arc-dl-wrap{display:none;margin-top:10px}
   .arc-dl-wrap.show{display:block}
 
+
+  /* === VOLT MOTION & CUSTOMIZATION ENGINE (560ms) === */
+  :root{
+    --anim-dur:560ms;
+    --anim-fast:320ms;
+    --anim-ease:cubic-bezier(.22,1,.36,1);
+    --chat-fs:15px;
+    --rad-k:1;
+    --acc-rgb:168,199,250;
+  }
+  body.light-theme{
+    --acc-rgb:37,99,235;
+  }
+
+  /* Акцентные палитры */
+  body[data-accent="orange"]{--acc:#ff9e5e;--accTxt:#2b1100;--acc-rgb:255,158,94}
+  body.light-theme[data-accent="orange"]{--acc:#ea580c;--accTxt:#ffffff;--acc-rgb:234,88,12}
+  body[data-accent="emerald"]{--acc:#6ee7b7;--accTxt:#022c22;--acc-rgb:110,231,183}
+  body.light-theme[data-accent="emerald"]{--acc:#059669;--accTxt:#ffffff;--acc-rgb:5,150,105}
+  body[data-accent="coral"]{--acc:#fda4af;--accTxt:#3b0712;--acc-rgb:253,164,175}
+  body.light-theme[data-accent="coral"]{--acc:#e11d48;--accTxt:#ffffff;--acc-rgb:225,29,72}
+  body[data-accent="amber"]{--acc:#fcd34d;--accTxt:#2e1d00;--acc-rgb:252,211,77}
+  body.light-theme[data-accent="amber"]{--acc:#d97706;--accTxt:#ffffff;--acc-rgb:217,119,6}
+  body[data-accent="mono"]{--acc:#e5e7eb;--accTxt:#111315;--acc-rgb:229,231,235}
+  body.light-theme[data-accent="mono"]{--acc:#18181b;--accTxt:#ffffff;--acc-rgb:24,24,27}
+
+  /* Единая плавность 500-600мс по всему интерфейсу */
+  .sheet-bg{transition:opacity var(--anim-dur) var(--anim-ease),background var(--anim-dur) var(--anim-ease)!important}
+  .sheet{transition:transform var(--anim-dur) var(--anim-ease),opacity calc(var(--anim-dur) * .75) ease!important}
+  .drawer,.drawer-bg{transition:all var(--anim-dur) var(--anim-ease)!important}
+  .set-subview.active{animation:vuSubIn var(--anim-dur) var(--anim-ease) both!important}
+  @keyframes vuSubIn{from{opacity:0;transform:translateX(22px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+  .prog-fill{transition:width var(--anim-dur) var(--anim-ease)!important}
+  .msg,.bubble,.card,.set-cat-item,.qm-row,.va-tool,.va-final,.arc-detail{
+    border-radius:calc(18px * var(--rad-k));
+  }
+  #chat{font-size:var(--chat-fs)}
+  #chat .msg,#chat .bubble{font-size:var(--chat-fs)}
+
+  /* Живое свечение строки ввода при фокусе */
+  .dock:focus-within,.va-dock:focus-within,.input-wrap:focus-within{
+    border-color:rgba(var(--acc-rgb),.55)!important;
+    box-shadow:0 0 0 3px rgba(var(--acc-rgb),.12),0 8px 28px rgba(var(--acc-rgb),.12)!important;
+    transition:border-color var(--anim-fast) ease,box-shadow var(--anim-dur) var(--anim-ease)!important;
+  }
+
+  /* === ЖИВОЙ ПЕРЕЛИВАЮЩИЙСЯ ГРАДИЕНТ ФОНА ЧАТА === */
+  .vu-ambient{
+    position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
+    opacity:1;transition:opacity var(--anim-dur) ease;
+  }
+  .vu-ambient.off{opacity:0}
+  .vu-blob{
+    position:absolute;border-radius:50%;will-change:transform,opacity;
+    mix-blend-mode:screen;opacity:.22;
+  }
+  body.light-theme .vu-blob{mix-blend-mode:multiply;opacity:.14}
+  .vu-b1{width:88vw;height:88vw;left:-24vw;top:-16vw;animation:vuFloat1 19s ease-in-out infinite alternate}
+  .vu-b2{width:82vw;height:82vw;right:-26vw;top:24vh;animation:vuFloat2 23s ease-in-out infinite alternate}
+  .vu-b3{width:92vw;height:92vw;left:10vw;bottom:-28vw;animation:vuFloat3 27s ease-in-out infinite alternate}
+
+  .vu-ambient[data-grad="gemini"] .vu-b1{background:radial-gradient(circle,rgba(96,165,250,.72) 0%,transparent 68%)}
+  .vu-ambient[data-grad="gemini"] .vu-b2{background:radial-gradient(circle,rgba(56,189,248,.62) 0%,transparent 68%)}
+  .vu-ambient[data-grad="gemini"] .vu-b3{background:radial-gradient(circle,rgba(var(--acc-rgb),.65) 0%,transparent 70%)}
+
+  .vu-ambient[data-grad="aurora"] .vu-b1{background:radial-gradient(circle,rgba(52,211,153,.65) 0%,transparent 68%)}
+  .vu-ambient[data-grad="aurora"] .vu-b2{background:radial-gradient(circle,rgba(34,211,238,.60) 0%,transparent 68%)}
+  .vu-ambient[data-grad="aurora"] .vu-b3{background:radial-gradient(circle,rgba(59,130,246,.62) 0%,transparent 70%)}
+
+  .vu-ambient[data-grad="sunset"] .vu-b1{background:radial-gradient(circle,rgba(251,146,60,.68) 0%,transparent 68%)}
+  .vu-ambient[data-grad="sunset"] .vu-b2{background:radial-gradient(circle,rgba(251,113,133,.58) 0%,transparent 68%)}
+  .vu-ambient[data-grad="sunset"] .vu-b3{background:radial-gradient(circle,rgba(250,204,21,.50) 0%,transparent 70%)}
+
+  @keyframes vuFloat1{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(18vw,14vh,0) scale(1.18)}}
+  @keyframes vuFloat2{0%{transform:translate3d(0,0,0) scale(1.06)}100%{transform:translate3d(-16vw,-12vh,0) scale(.92)}}
+  @keyframes vuFloat3{0%{transform:translate3d(0,0,0) scale(.96)}100%{transform:translate3d(-10vw,-16vh,0) scale(1.15)}}
+
+  header,#chat,.dock,.upd-banner{position:relative;z-index:1}
+
+  /* === КАСКАДНАЯ ВОЛНА СНИЗУ ВВЕРХ ПО БЛОКАМ === */
+  @keyframes vuBottomUp{
+    0%{opacity:0;transform:translate3d(0,28px,0) scale(.965)}
+    100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  }
+  .vu-wave-go{
+    animation-name:vuBottomUp!important;
+    animation-duration:var(--anim-dur)!important;
+    animation-timing-function:var(--anim-ease)!important;
+    animation-fill-mode:both!important;
+    will-change:transform,opacity;
+  }
+
+  /* === ПЛАВАЮЩИЕ УВЕДОМЛЕНИЯ СВЕРХУ (560ms) === */
+  .vu-notify-stack{
+    position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;
+    z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;
+    max-width:440px;margin:0 auto;
+  }
+  .vu-notif{
+    pointer-events:auto;display:flex;align-items:center;gap:11px;
+    padding:11px 13px;border-radius:20px;
+    background:rgba(24,26,30,.92);color:var(--txt);
+    border:1px solid rgba(var(--acc-rgb),.34);
+    box-shadow:0 14px 36px rgba(0,0,0,.38),0 0 0 1px rgba(255,255,255,.04) inset;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    transform:translate3d(0,-130%,0) scale(.92);opacity:0;
+    transition:transform var(--anim-dur) var(--anim-ease),opacity calc(var(--anim-dur) * .72) ease;
+    position:relative;overflow:hidden;
+  }
+  body.light-theme .vu-notif{
+    background:rgba(255,255,255,.94);
+    box-shadow:0 14px 34px rgba(15,23,42,.16);
+  }
+  .vu-notif.show{transform:translate3d(0,0,0) scale(1);opacity:1}
+  .vu-notif.hide{transform:translate3d(0,-135%,0) scale(.9);opacity:0}
+  .vu-notif-ico{
+    width:38px;height:38px;border-radius:13px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+    background:rgba(var(--acc-rgb),.16);color:var(--acc);overflow:hidden;
+  }
+  .vu-notif-ico img{width:100%;height:100%;object-fit:cover;display:block}
+  .vu-notif-body{min-width:0;flex:1}
+  .vu-notif-title{font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vu-notif-sub{font-size:11.5px;color:var(--sub);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .vu-notif-btn{
+    border:none;background:var(--acc);color:var(--accTxt);
+    padding:7px 11px;border-radius:12px;font-size:11.5px;font-weight:700;
+    cursor:pointer;flex-shrink:0;
+  }
+  .vu-notif-bar{
+    position:absolute;left:0;bottom:0;height:2.5px;width:100%;
+    background:linear-gradient(90deg,var(--acc),rgba(var(--acc-rgb),.25));
+    transform-origin:left center;animation:vuNotifTimer 5.4s linear forwards;
+  }
+  @keyframes vuNotifTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+  /* === ГЛУБОКАЯ ВОЛНА ПРОЯВЛЕНИЯ ФОТО === */
+  .vu-reveal-host{position:relative!important;overflow:hidden!important}
+  .vu-reveal-img{
+    animation:vuImgClarify 1.15s var(--anim-ease) both!important;
+  }
+  @keyframes vuImgClarify{
+    0%{filter:blur(18px) brightness(1.32) saturate(1.22);transform:scale(1.055);opacity:.65}
+    45%{filter:blur(6px) brightness(1.12) saturate(1.1);transform:scale(1.018);opacity:.94}
+    100%{filter:blur(0) brightness(1) saturate(1);transform:scale(1);opacity:1}
+  }
+  .vu-reveal-wave{
+    position:absolute;left:-15%;right:-15%;top:-42%;height:48%;
+    pointer-events:none;z-index:8;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 62%,rgba(255,255,255,.78) 0%,rgba(var(--acc-rgb),.56) 36%,rgba(var(--acc-rgb),.14) 64%,transparent 80%);
+    filter:blur(10px);mix-blend-mode:screen;
+    animation:vuWaveDrop 1.18s cubic-bezier(.18,.84,.32,1) forwards;
+  }
+  .vu-reveal-crest{
+    position:absolute;left:0;right:0;top:-8%;height:4px;
+    pointer-events:none;z-index:9;
+    background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.92) 50%,transparent 100%);
+    box-shadow:0 0 22px 6px rgba(var(--acc-rgb),.75);
+    animation:vuCrestDrop 1.12s cubic-bezier(.18,.84,.32,1) forwards;
+  }
+  @keyframes vuWaveDrop{
+    0%{transform:translate3d(0,0,0) scaleX(.92);opacity:0}
+    16%{opacity:1}
+    78%{opacity:.78}
+    100%{transform:translate3d(0,320%,0) scaleX(1.16);opacity:0}
+  }
+  @keyframes vuCrestDrop{
+    0%{top:-6%;opacity:0}
+    14%{opacity:.95}
+    82%{opacity:.55}
+    100%{top:112%;opacity:0}
+  }
+
+  /* === ОБНОВЛЁННЫЙ ЭКРАН «ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ» === */
+  .upd-hero{
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    padding:22px 16px 18px;border-radius:24px;
+    background:radial-gradient(circle at 50% 0%,rgba(var(--acc-rgb),.16),transparent 68%),var(--surf);
+    border:1px solid var(--bdr);margin-bottom:10px;
+  }
+  .upd-ring-wrap{
+    position:relative;width:108px;height:108px;
+    display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+  }
+  .upd-ring-halo{
+    position:absolute;inset:-8px;border-radius:50%;
+    background:radial-gradient(circle,rgba(var(--acc-rgb),.26),transparent 68%);
+    opacity:.65;transition:opacity var(--anim-dur) ease,transform var(--anim-dur) ease;
+  }
+  .upd-ring-wrap.checking .upd-ring-halo,
+  .upd-ring-wrap.downloading .upd-ring-halo{animation:vuHaloPulse 1.8s ease-in-out infinite}
+  .upd-ring-wrap.available .upd-ring-halo{animation:vuHaloPulse 2.4s ease-in-out infinite;background:radial-gradient(circle,rgba(129,201,149,.30),transparent 68%)}
+  @keyframes vuHaloPulse{0%,100%{transform:scale(.94);opacity:.45}50%{transform:scale(1.08);opacity:.95}}
+  .upd-ring-svg{width:108px;height:108px;transform:rotate(-90deg)}
+  .upd-ring-bg{fill:none;stroke:var(--bdr);stroke-width:6}
+  .upd-ring-fg{
+    fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;
+    stroke-dasharray:289;stroke-dashoffset:289;
+    transition:stroke-dashoffset var(--anim-dur) var(--anim-ease),stroke var(--anim-fast) ease;
+  }
+  .upd-ring-wrap.checking .upd-ring-svg{animation:vuSpinRing 1.3s linear infinite}
+  .upd-ring-wrap.checking .upd-ring-fg{stroke-dashoffset:190}
+  .upd-ring-wrap.ok .upd-ring-fg{stroke:var(--ok);stroke-dashoffset:0}
+  .upd-ring-wrap.available .upd-ring-fg{stroke:var(--acc);stroke-dashoffset:40}
+  .upd-ring-wrap.err .upd-ring-fg{stroke:var(--warn);stroke-dashoffset:70}
+  @keyframes vuSpinRing{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+  .upd-ring-center{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;font-size:28px;font-weight:800;color:var(--txt);
+  }
+  .upd-ring-pct{font-size:20px;font-variant-numeric:tabular-nums;color:var(--acc)}
+  .upd-ver-pill{
+    display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+    padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;
+    background:var(--card);border:1px solid var(--bdr);color:var(--acc);
+  }
+  .upd-wave-bar{
+    position:relative;height:8px;border-radius:999px;overflow:hidden;
+    background:var(--card);border:1px solid var(--bdr);margin-top:8px;
+  }
+  .upd-wave-fill{
+    height:100%;width:0%;border-radius:999px;position:relative;
+    background:linear-gradient(90deg,var(--acc),rgba(var(--acc-rgb),.65),var(--acc));
+    background-size:200% 100%;
+    animation:vuShimmer 1.6s linear infinite;
+    transition:width var(--anim-dur) var(--anim-ease);
+  }
+  @keyframes vuShimmer{0%{background-position:0% 0}100%{background-position:200% 0}}
+  .upd-info-card{
+    background:var(--surf);border:1px solid var(--bdr);border-radius:20px;
+    padding:13px 14px;margin-bottom:10px;
+  }
+  .upd-info-title{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);margin-bottom:6px}
+
+  /* === ПАНЕЛЬ КАСТОМИЗАЦИИ ОФОРМЛЕНИЯ === */
+  .cust-swatches{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px}
+  .cust-sw{
+    width:32px;height:32px;border-radius:50%;border:2px solid transparent;
+    cursor:pointer;position:relative;
+    transition:transform var(--anim-fast) var(--anim-ease),box-shadow var(--anim-fast) ease;
+  }
+  .cust-sw:active{transform:scale(.88)}
+  .cust-sw.active{border-color:var(--txt);transform:scale(1.12);box-shadow:0 0 0 3px rgba(var(--acc-rgb),.28)}
+  .cust-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .cust-chip{
+    border:1px solid var(--bdr);background:var(--card);color:var(--sub);
+    padding:7px 11px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;
+    transition:all var(--anim-fast) var(--anim-ease);
+  }
+  .cust-chip.active{background:var(--acc);color:var(--accTxt);border-color:var(--acc)}
+
 </style>
 </head>
 <body>
+<div class="vu-ambient" id="voltAmbientBg" data-grad="gemini" aria-hidden="true">
+  <div class="vu-blob vu-b1"></div>
+  <div class="vu-blob vu-b2"></div>
+  <div class="vu-blob vu-b3"></div>
+</div>
+<div class="vu-notify-stack" id="voltNotifyStack"></div>
+
 <header>
   <button class="icon-btn" onclick="openDrawer()">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
@@ -801,7 +1059,85 @@
       </div>
       <button class="btn" onclick="saveSettings()">Сохранить</button>
       <button class="btn sec" onclick="resetSettings()">Сбросить по умолчанию</button>
-    </div>
+    
+      <div class="card" id="vuCustCard" style="margin-top:10px">
+        <div style="font-size:15px;font-weight:800;margin-bottom:4px">✨ Оформление и анимации</div>
+        <div class="set-hint">Тонкая настройка цвета, живого градиента, темпа 500–600 мс и каскадных эффектов</div>
+
+        <div class="set-row" style="margin-top:12px">
+          <div style="font-size:13px;font-weight:600">Акцентный цвет</div>
+          <div class="cust-swatches" id="vuAccentSwatches">
+            <button type="button" class="cust-sw" data-acc="volt" style="background:#60a5fa" title="Синий Volt" onclick="setVuOption('accent','volt')"></button>
+            <button type="button" class="cust-sw" data-acc="orange" style="background:#f97316" title="Оранжевый VOLTAGE" onclick="setVuOption('accent','orange')"></button>
+            <button type="button" class="cust-sw" data-acc="emerald" style="background:#10b981" title="Изумрудный" onclick="setVuOption('accent','emerald')"></button>
+            <button type="button" class="cust-sw" data-acc="coral" style="background:#f43f5e" title="Коралловый" onclick="setVuOption('accent','coral')"></button>
+            <button type="button" class="cust-sw" data-acc="amber" style="background:#f59e0b" title="Янтарный" onclick="setVuOption('accent','amber')"></button>
+            <button type="button" class="cust-sw" data-acc="mono" style="background:linear-gradient(135deg,#e5e7eb,#52525b)" title="Монохром" onclick="setVuOption('accent','mono')"></button>
+          </div>
+        </div>
+
+        <div class="set-row" style="margin-top:12px">
+          <div style="font-size:13px;font-weight:600">Темп анимаций</div>
+          <div class="cust-chips" id="vuSpeedChips">
+            <button type="button" class="cust-chip" data-val="560" onclick="setVuOption('animSpeed',560)">Плавные (560 мс)</button>
+            <button type="button" class="cust-chip" data-val="340" onclick="setVuOption('animSpeed',340)">Быстрые (340 мс)</button>
+            <button type="button" class="cust-chip" data-val="660" onclick="setVuOption('animSpeed',660)">Глубокие (660 мс)</button>
+            <button type="button" class="cust-chip" data-val="160" onclick="setVuOption('animSpeed',160)">Минимум</button>
+          </div>
+        </div>
+
+        <div class="set-row" style="margin-top:12px">
+          <div style="font-size:13px;font-weight:600">Переливающийся фон чата</div>
+          <div class="cust-chips" id="vuGradChips">
+            <button type="button" class="cust-chip" data-val="gemini" onclick="setVuOption('chatGrad','gemini')">✨ Сияние</button>
+            <button type="button" class="cust-chip" data-val="aurora" onclick="setVuOption('chatGrad','aurora')">🌌 Аврора</button>
+            <button type="button" class="cust-chip" data-val="sunset" onclick="setVuOption('chatGrad','sunset')">🌅 Закат</button>
+            <button type="button" class="cust-chip" data-val="off" onclick="setVuOption('chatGrad','off')">Выкл</button>
+          </div>
+        </div>
+
+        <div class="set-row" style="margin-top:12px">
+          <div style="font-size:13px;font-weight:600">Скругление блоков</div>
+          <div class="cust-chips" id="vuRadChips">
+            <button type="button" class="cust-chip" data-val="0.7" onclick="setVuOption('cardRadius',0.7)">Строгое</button>
+            <button type="button" class="cust-chip" data-val="1" onclick="setVuOption('cardRadius',1)">Стандарт</button>
+            <button type="button" class="cust-chip" data-val="1.35" onclick="setVuOption('cardRadius',1.35)">Мягкое</button>
+          </div>
+        </div>
+
+        <div class="set-row" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600">
+            <span>Размер текста чата</span>
+            <span id="vuFsLabel" style="color:var(--acc)">15 px</span>
+          </div>
+          <input type="range" id="vuFsRange" min="13" max="18" step="1" value="15" style="width:100%;margin-top:6px" oninput="setVuOption('chatFontSize', Number(this.value))">
+        </div>
+
+        <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px">
+          <div>
+            <div style="font-size:13.5px;font-weight:600">Каскадная волна блоков</div>
+            <div class="set-hint">Плавное появление снизу вверх в чате, меню и настройках</div>
+          </div>
+          <label class="volt-switch">
+            <input type="checkbox" id="vuWaveToggle" checked onchange="setVuOption('cascadeWave', this.checked)">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+
+        <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">
+          <div>
+            <div style="font-size:13.5px;font-weight:600">Волна проявления фото</div>
+            <div class="set-hint">Световой эффект проявления сверху вниз после генерации</div>
+          </div>
+          <label class="volt-switch">
+            <input type="checkbox" id="vuRevealToggle" checked onchange="setVuOption('revealWave', this.checked)">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+
+        <button type="button" class="btn sec" style="margin-top:12px" onclick="showVoltNotify({icon:'✨',title:'Плавные уведомления активны',body:'Так будут приходить оповещения от Студии, агента и обновлений',actionLabel:'Класс'})">🔔 Проверить уведомление</button>
+      </div>
+</div>
 
     <div id="setSub_gen" class="set-subview">
       <div class="card">
@@ -896,29 +1232,47 @@
     </div>
 
     <div id="setSub_update" class="set-subview">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <div>
-            <div style="font-size:15px;font-weight:700" id="updLocalVer">Volt AI</div>
-            <div class="set-hint" id="updLocalDate">Проверка установленной сборки...</div>
-          </div>
-          <span id="updBadge" style="font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);color:var(--sub)">—</span>
+      <div class="upd-hero">
+        <div class="upd-ring-wrap ok" id="updRingWrap">
+          <div class="upd-ring-halo"></div>
+          <svg class="upd-ring-svg" viewBox="0 0 108 108">
+            <circle class="upd-ring-bg" cx="54" cy="54" r="46"></circle>
+            <circle class="upd-ring-fg" id="updRingFg" cx="54" cy="54" r="46"></circle>
+          </svg>
+          <div class="upd-ring-center" id="updRingCenter">✓</div>
+        </div>
+        <div style="font-size:17px;font-weight:800;color:var(--txt)" id="updHeroTitle">Volt AI</div>
+        <div style="font-size:12.5px;color:var(--sub);margin-top:3px" id="updLocalDate">Проверка установленной сборки...</div>
+        <div class="upd-ver-pill">
+          <span id="updLocalVer">Volt AI</span>
+          <span>•</span>
+          <span id="updBadge">Ожидание</span>
         </div>
 
-        <div id="updDetailsBox" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr);font-size:13px;line-height:1.45;color:var(--txt)">
-          Нажми «Проверить обновления», чтобы узнать о новых сборках.
-        </div>
-
-        <div id="updProgBox" style="display:none;margin-top:12px">
+        <div id="updProgBox" style="display:none;width:100%;margin-top:14px;text-align:left">
           <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--acc)">
-            <span id="updProgText">Скачивание APK...</span>
+            <span id="updProgText">Загрузка VoltAI.apk...</span>
             <b id="updProgPct">0%</b>
           </div>
-          <div class="prog-wrap"><div class="prog-fill" id="updProgFill"></div></div>
+          <div class="upd-wave-bar"><div class="upd-wave-fill" id="updProgFill"></div></div>
         </div>
 
-        <button type="button" class="btn" id="updInstallBtn" style="display:none" onclick="startAppUpdateDownload()">⬇ Скачать и установить</button>
-        <button type="button" class="btn sec" id="updCheckBtn" onclick="triggerUpdateCheck(true)">🔄 Проверить обновления</button>
+        <button type="button" class="btn" id="updInstallBtn" style="display:none;width:100%;margin-top:14px" onclick="startAppUpdateDownload()">⬇ Скачать и установить</button>
+        <button type="button" class="btn sec" id="updCheckBtn" style="width:100%;margin-top:8px" onclick="triggerUpdateCheck(true)">🔄 Проверить обновления</button>
+      </div>
+
+      <div class="upd-info-card">
+        <div class="upd-info-title">Что нового в сборке</div>
+        <div id="updDetailsBox" style="font-size:13px;line-height:1.5;color:var(--txt)">Нажми «Проверить обновления», чтобы сверить версию с GitHub.</div>
+      </div>
+
+      <div class="upd-info-card">
+        <div class="upd-info-title">Канал сборок</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px">
+          <span style="color:var(--txt);font-weight:600">VOLTAGE • GitHub Releases</span>
+          <span style="color:var(--ok);font-weight:700">app-latest</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--sub);margin-top:4px">Проверка целостности APK и автоматический запуск системного установщика.</div>
       </div>
     </div>
   </div>
@@ -3205,6 +3559,471 @@ function bindArcInputEvents() {
     syncModelNamesUi();
     renderArcModels();
   };
+})();
+
+
+/* ================= ✨ VOLT MOTION, CUSTOMIZATION, NOTIFICATIONS & UPDATER UI ================= */
+const VU_STYLE_KEY = 'volt_visual_prefs_v1';
+const VU_DEFAULT_PREFS = {
+  accent: 'volt',
+  animSpeed: 560,
+  chatGrad: 'gemini',
+  cardRadius: 1,
+  chatFontSize: 15,
+  cascadeWave: true,
+  revealWave: true
+};
+
+let vuPrefs = Object.assign({}, VU_DEFAULT_PREFS);
+try {
+  const saved = JSON.parse(localStorage.getItem(VU_STYLE_KEY) || '{}');
+  vuPrefs = Object.assign({}, VU_DEFAULT_PREFS, saved || {});
+} catch (_) {}
+
+function saveVuPrefs() {
+  try { localStorage.setItem(VU_STYLE_KEY, JSON.stringify(vuPrefs)); } catch (_) {}
+}
+
+function setVuOption(key, val) {
+  vuPrefs[key] = val;
+  saveVuPrefs();
+  applyVuCustomization();
+}
+
+function applyVuCustomization() {
+  const root = document.documentElement;
+  const body = document.body;
+  const dur = Math.max(120, Math.min(800, Number(vuPrefs.animSpeed) || 560));
+  root.style.setProperty('--anim-dur', dur + 'ms');
+  root.style.setProperty('--anim-fast', Math.round(dur * 0.56) + 'ms');
+  root.style.setProperty('--chat-fs', (Number(vuPrefs.chatFontSize) || 15) + 'px');
+  root.style.setProperty('--rad-k', String(Number(vuPrefs.cardRadius) || 1));
+
+  if (vuPrefs.accent && vuPrefs.accent !== 'volt') body.setAttribute('data-accent', vuPrefs.accent);
+  else body.removeAttribute('data-accent');
+
+  const amb = document.getElementById('voltAmbientBg');
+  if (amb) {
+    if (vuPrefs.chatGrad === 'off') {
+      amb.classList.add('off');
+    } else {
+      amb.classList.remove('off');
+      amb.setAttribute('data-grad', vuPrefs.chatGrad || 'gemini');
+    }
+  }
+
+  // Синхронизируем контролы в Настройках
+  document.querySelectorAll('#vuAccentSwatches .cust-sw').forEach(el => {
+    el.classList.toggle('active', el.dataset.acc === (vuPrefs.accent || 'volt'));
+  });
+  document.querySelectorAll('#vuSpeedChips .cust-chip').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.val) === dur);
+  });
+  document.querySelectorAll('#vuGradChips .cust-chip').forEach(el => {
+    el.classList.toggle('active', el.dataset.val === (vuPrefs.chatGrad || 'gemini'));
+  });
+  document.querySelectorAll('#vuRadChips .cust-chip').forEach(el => {
+    el.classList.toggle('active', Math.abs(Number(el.dataset.val) - (Number(vuPrefs.cardRadius) || 1)) < 0.05);
+  });
+  const fsR = document.getElementById('vuFsRange');
+  const fsL = document.getElementById('vuFsLabel');
+  if (fsR) fsR.value = String(vuPrefs.chatFontSize || 15);
+  if (fsL) fsL.innerText = (vuPrefs.chatFontSize || 15) + ' px';
+  const wT = document.getElementById('vuWaveToggle');
+  if (wT) wT.checked = vuPrefs.cascadeWave !== false;
+  const rT = document.getElementById('vuRevealToggle');
+  if (rT) rT.checked = vuPrefs.revealWave !== false;
+}
+
+/* --- КАСКАДНАЯ ВОЛНА СНИЗУ ВВЕРХ --- */
+function playBottomUpWave(container, selector, maxItems) {
+  if (!container || vuPrefs.cascadeWave === false) return;
+  const all = Array.from(selector ? container.querySelectorAll(selector) : container.children)
+    .filter(el => el && el.offsetParent !== null);
+  if (!all.length) return;
+
+  const limit = maxItems || 14;
+  const slice = all.length > limit ? all.slice(all.length - limit) : all;
+  const dur = Number(vuPrefs.animSpeed) || 560;
+  const stepMs = Math.max(26, Math.min(58, Math.round(dur * 0.085)));
+
+  // Сначала сбрасываем предыдущую анимацию
+  slice.forEach(el => {
+    el.classList.remove('vu-wave-go');
+    el.style.animationDelay = '';
+  });
+  void container.offsetWidth;
+
+  // Запускаем снизу вверх: нижний элемент стартует первым (0ms), верхние следом
+  const total = slice.length;
+  for (let i = total - 1; i >= 0; i--) {
+    const el = slice[i];
+    const orderFromBottom = (total - 1) - i;
+    el.style.animationDelay = (orderFromBottom * stepMs) + 'ms';
+    el.classList.add('vu-wave-go');
+    const clearAfter = dur + orderFromBottom * stepMs + 140;
+    setTimeout(() => {
+      el.classList.remove('vu-wave-go');
+      el.style.animationDelay = '';
+    }, clearAfter);
+  }
+}
+
+/* --- ПЛАВАЮЩИЕ УВЕДОМЛЕНИЯ СВЕРХУ --- */
+let vuLastNotifKey = '';
+let vuLastNotifTs = 0;
+
+function showVoltNotify(opts) {
+  const stack = document.getElementById('voltNotifyStack');
+  if (!stack || !opts) return;
+  const key = (opts.kind || '') + '|' + (opts.title || '');
+  const now = Date.now();
+  if (opts.dedupe && key === vuLastNotifKey && now - vuLastNotifTs < 2500) return;
+  vuLastNotifKey = key;
+  vuLastNotifTs = now;
+
+  // Максимум 2 уведомления одновременно
+  while (stack.children.length >= 2) stack.firstElementChild.remove();
+
+  const card = document.createElement('div');
+  card.className = 'vu-notif';
+  const icoHtml = opts.thumb
+    ? '<img src="' + opts.thumb + '" alt="">'
+    : (opts.icon || '⚡');
+
+  card.innerHTML =
+    '<div class="vu-notif-ico">' + icoHtml + '</div>' +
+    '<div class="vu-notif-body">' +
+      '<div class="vu-notif-title">' + vaEsc(opts.title || 'Volt AI') + '</div>' +
+      (opts.body ? ('<div class="vu-notif-sub">' + vaEsc(opts.body) + '</div>') : '') +
+    '</div>' +
+    (opts.actionLabel ? ('<button type="button" class="vu-notif-btn">' + vaEsc(opts.actionLabel) + '</button>') : '') +
+    '<div class="vu-notif-bar"></div>';
+
+  let closed = false;
+  const dismiss = () => {
+    if (closed) return;
+    closed = true;
+    card.classList.remove('show');
+    card.classList.add('hide');
+    setTimeout(() => card.remove(), 580);
+  };
+
+  const actBtn = card.querySelector('.vu-notif-btn');
+  if (actBtn) {
+    actBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismiss();
+      if (typeof opts.onAction === 'function') opts.onAction();
+    });
+  }
+  card.addEventListener('click', () => {
+    dismiss();
+    if (typeof opts.onAction === 'function') opts.onAction();
+  });
+
+  // Свайп вверх для закрытия
+  let sy = 0;
+  card.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
+  card.addEventListener('touchmove', e => {
+    if (sy - e.touches[0].clientY > 24) dismiss();
+  }, { passive: true });
+
+  stack.appendChild(card);
+  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('show')));
+  setTimeout(dismiss, opts.duration || 5400);
+}
+
+/* --- ГЛУБОКАЯ ВОЛНА ПРОЯВЛЕНИЯ ФОТО --- */
+function playImageRevealWave(imgEl) {
+  if (!imgEl || vuPrefs.revealWave === false) return;
+  const host = imgEl.parentElement;
+  if (!host) return;
+  host.classList.add('vu-reveal-host');
+  host.querySelectorAll('.vu-reveal-wave,.vu-reveal-crest').forEach(n => n.remove());
+
+  imgEl.classList.remove('vu-reveal-img');
+  void imgEl.offsetWidth;
+  imgEl.classList.add('vu-reveal-img');
+
+  const wave = document.createElement('div');
+  wave.className = 'vu-reveal-wave';
+  const crest = document.createElement('div');
+  crest.className = 'vu-reveal-crest';
+  host.appendChild(wave);
+  host.appendChild(crest);
+
+  setTimeout(() => {
+    wave.remove();
+    crest.remove();
+    imgEl.classList.remove('vu-reveal-img');
+  }, 1280);
+}
+
+function attachStudioImageObserver() {
+  const studio = document.getElementById('studioSheet');
+  if (!studio || studio._vuObserved) return;
+  studio._vuObserved = true;
+  let lastSrc = '';
+
+  const handleImg = (img) => {
+    if (!img || img.tagName !== 'IMG') return;
+    const src = img.getAttribute('src') || '';
+    const idName = (img.id || '') + ' ' + (img.className || '');
+    if (!src || src === lastSrc) return;
+    if (/(mask|input|source|init|brush)/i.test(idName)) return;
+    if (!/^(data:image|file:|content:|blob:|http)/i.test(src)) return;
+    lastSrc = src;
+
+    requestAnimationFrame(() => {
+      playImageRevealWave(img);
+      showVoltNotify({
+        kind: 'studio',
+        dedupe: true,
+        thumb: src,
+        icon: '🎨',
+        title: 'Изображение сгенерировано',
+        body: 'Готово в Volt Студии • сохранено в галерею',
+        actionLabel: 'Открыть',
+        onAction: () => { if (typeof openStudio === 'function') openStudio(); }
+      });
+    });
+  };
+
+  const obs = new MutationObserver((muts) => {
+    for (const m of muts) {
+      if (m.type === 'attributes' && m.target.tagName === 'IMG') {
+        handleImg(m.target);
+      } else if (m.type === 'childList') {
+        m.addedNodes.forEach(n => {
+          if (n.nodeType !== 1) return;
+          if (n.tagName === 'IMG') handleImg(n);
+          else n.querySelectorAll && n.querySelectorAll('img').forEach(handleImg);
+        });
+      }
+    }
+  });
+  obs.observe(studio, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+}
+
+/* --- КРАСИВЫЙ ЭКРАН ОБНОВЛЕНИЯ С КОЛЬЦОМ И АНИМАЦИЯМИ --- */
+function setUpdRingState(state, pct, iconText) {
+  const wrap = document.getElementById('updRingWrap');
+  const fg = document.getElementById('updRingFg');
+  const center = document.getElementById('updRingCenter');
+  if (!wrap || !fg || !center) return;
+
+  wrap.className = 'upd-ring-wrap ' + state;
+  const C = 289;
+  if (state === 'downloading') {
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    fg.style.strokeDashoffset = String(C - (C * p / 100));
+    center.innerHTML = '<span class="upd-ring-pct">' + Math.round(p) + '%</span>';
+  } else {
+    fg.style.strokeDashoffset = '';
+    center.innerText = iconText || (state === 'ok' ? '✓' : state === 'checking' ? '↻' : state === 'available' ? '⬇' : '!');
+  }
+}
+
+window.renderUpdateSection = function() {
+  let local = { build: 0, version: 'dev', date: '' };
+  if (window.VoltAndroid && VoltAndroid.getAppVersionJson) {
+    try { local = JSON.parse(VoltAndroid.getAppVersionJson()); } catch (_) {}
+  }
+  const lvEl = document.getElementById('updLocalVer');
+  const ldEl = document.getElementById('updLocalDate');
+  const htEl = document.getElementById('updHeroTitle');
+  const badge = document.getElementById('updBadge');
+  const box = document.getElementById('updDetailsBox');
+  const instBtn = document.getElementById('updInstallBtn');
+
+  if (lvEl) lvEl.innerText = 'v' + (local.version || 'dev') + ' (#' + (local.build || 0) + ')';
+  if (ldEl) ldEl.innerText = local.date ? ('Собрано: ' + local.date) : 'Локальная сборка';
+
+  if (appUpdateDownloading) return;
+
+  if (!appUpdateState) {
+    if (htEl) htEl.innerText = 'Проверка обновлений';
+    if (badge) { badge.innerText = 'Ожидание'; badge.style.color = 'var(--sub)'; }
+    setUpdRingState('ok', 100, '⚡');
+    if (instBtn) instBtn.style.display = 'none';
+    return;
+  }
+  if (!appUpdateState.ok) {
+    if (htEl) htEl.innerText = 'Нет связи с GitHub';
+    if (badge) { badge.innerText = 'Ошибка сети'; badge.style.color = 'var(--warn)'; }
+    if (box) box.innerText = 'Не удалось проверить обновления: ' + (appUpdateState.error || 'проверь интернет');
+    setUpdRingState('err', 0, '!');
+    if (instBtn) instBtn.style.display = 'none';
+    return;
+  }
+  if (appUpdateState.hasUpdate) {
+    if (htEl) htEl.innerText = 'Доступна версия v' + appUpdateState.remoteVersion;
+    if (badge) { badge.innerText = 'Новая #' + appUpdateState.remoteBuild; badge.style.color = 'var(--ok)'; }
+    setUpdRingState('available', 85, '⬇');
+    const notes = vaEsc(appUpdateState.notes || 'Новые улучшения, оптимизации и исправления');
+    const sz = appUpdateState.sizeMb ? (' • ' + appUpdateState.sizeMb + ' МБ') : '';
+    if (box) {
+      box.innerHTML = '<b>Сборка #' + appUpdateState.remoteBuild + '</b>' + sz +
+        (appUpdateState.date ? ('<div style="font-size:11.5px;color:var(--sub);margin-top:2px">' + vaEsc(appUpdateState.date) + '</div>') : '') +
+        '<div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--bdr)">' + notes + '</div>';
+    }
+    if (instBtn) {
+      instBtn.style.display = 'block';
+      instBtn.innerText = '⬇ Скачать и установить (v' + appUpdateState.remoteVersion + ')';
+    }
+  } else {
+    if (htEl) htEl.innerText = 'Установлена свежая версия';
+    if (badge) { badge.innerText = 'Актуально'; badge.style.color = 'var(--ok)'; }
+    setUpdRingState('ok', 100, '✓');
+    if (box) box.innerText = 'У тебя уже стоит последняя сборка #' + appUpdateState.localBuild + '. Всё работает на актуальной версии.';
+    if (instBtn) instBtn.style.display = 'none';
+  }
+};
+
+window.triggerUpdateCheck = function(manual) {
+  if (!window.VoltAndroid || !VoltAndroid.checkAppUpdate) return;
+  appUpdateManual = !!manual;
+  const btn = document.getElementById('updCheckBtn');
+  if (btn) btn.innerText = '⏳ Проверяем GitHub...';
+  const ht = document.getElementById('updHeroTitle');
+  if (ht) ht.innerText = 'Поиск новой сборки...';
+  setUpdRingState('checking', 35, '↻');
+  VoltAndroid.checkAppUpdate();
+};
+
+const _origUpdCheck = window.onAppUpdateCheck;
+window.onAppUpdateCheck = function(rawJson) {
+  if (typeof _origUpdCheck === 'function') _origUpdCheck(rawJson);
+  if (appUpdateState && appUpdateState.ok && appUpdateState.hasUpdate) {
+    showVoltNotify({
+      kind: 'update',
+      dedupe: true,
+      icon: '🔄',
+      title: 'Доступно обновление Volt AI v' + appUpdateState.remoteVersion,
+      body: appUpdateState.notes || ('Сборка #' + appUpdateState.remoteBuild + ' готова к установке'),
+      actionLabel: 'Обновить',
+      onAction: () => openUpdateSection()
+    });
+  }
+};
+
+const _origStartUpdDl = window.startAppUpdateDownload;
+window.startAppUpdateDownload = function() {
+  if (typeof _origStartUpdDl === 'function') _origStartUpdDl();
+  const ht = document.getElementById('updHeroTitle');
+  if (ht) ht.innerText = 'Загрузка обновления...';
+  setUpdRingState('downloading', 2);
+};
+
+const _origUpdProg = window.onAppUpdateProgress;
+window.onAppUpdateProgress = function(id, pct) {
+  if (typeof _origUpdProg === 'function') _origUpdProg(id, pct);
+  setUpdRingState('downloading', pct);
+};
+
+const _origUpdReady = window.onAppUpdateReady;
+window.onAppUpdateReady = function() {
+  if (typeof _origUpdReady === 'function') _origUpdReady();
+  setUpdRingState('ok', 100, '✓');
+  const ht = document.getElementById('updHeroTitle');
+  if (ht) ht.innerText = 'Готово к установке';
+};
+
+const _origUpdErr = window.onAppUpdateError;
+window.onAppUpdateError = function(err) {
+  if (typeof _origUpdErr === 'function') _origUpdErr(err);
+  setUpdRingState('err', 0, '!');
+  const ht = document.getElementById('updHeroTitle');
+  if (ht) ht.innerText = 'Ошибка загрузки';
+};
+
+/* --- ХУКИ КАСКАДНОЙ ВОЛНЫ И СОБЫТИЙ АГЕНТА --- */
+(function initVoltMotionHooks() {
+  applyVuCustomization();
+  attachStudioImageObserver();
+
+  if (typeof window.switchChat === 'function') {
+    const _origSwitch = window.switchChat;
+    window.switchChat = function() {
+      const res = _origSwitch.apply(this, arguments);
+      requestAnimationFrame(() => playBottomUpWave(document.getElementById('chat'), ':scope > *', 14));
+      return res;
+    };
+  }
+
+  if (typeof window.showSettingsHome === 'function') {
+    const _origSetHome = window.showSettingsHome;
+    window.showSettingsHome = function() {
+      const res = _origSetHome.apply(this, arguments);
+      requestAnimationFrame(() => playBottomUpWave(document.getElementById('setHomeView'), '.set-cat-item', 12));
+      return res;
+    };
+  }
+
+  if (typeof window.openSettingsSection === 'function') {
+    const _origSetSec = window.openSettingsSection;
+    window.openSettingsSection = function(secId, title) {
+      const res = _origSetSec.apply(this, arguments);
+      if (secId === 'ui') applyVuCustomization();
+      requestAnimationFrame(() => {
+        const sub = document.getElementById('setSub_' + secId);
+        if (sub && secId !== 'models') playBottomUpWave(sub, ':scope > *', 10);
+      });
+      return res;
+    };
+  }
+
+  if (typeof window.openDrawer === 'function') {
+    const _origDrw = window.openDrawer;
+    window.openDrawer = function() {
+      const res = _origDrw.apply(this, arguments);
+      requestAnimationFrame(() => playBottomUpWave(document.getElementById('chatList'), '.chat-item', 14));
+      return res;
+    };
+  }
+
+  if (typeof window.openSheet === 'function') {
+    const _origSheet = window.openSheet;
+    window.openSheet = function(id) {
+      const res = _origSheet.apply(this, arguments);
+      requestAnimationFrame(() => {
+        if (id === 'modelSheet') playBottomUpWave(document.getElementById('modelsList'), '.qm-row', 10);
+        else if (id === 'agentStudioSheet') playBottomUpWave(document.getElementById('vaTimeline'), ':scope > *', 10);
+        else if (id === 'studioSheet') {
+          const sh = document.querySelector('#studioSheet .sheet');
+          if (sh) playBottomUpWave(sh, '.card', 8);
+        }
+      });
+      return res;
+    };
+  }
+
+  if (typeof window.vaAppendFinal === 'function') {
+    const _origVaFinal = window.vaAppendFinal;
+    window.vaAppendFinal = function(text, isNote) {
+      const res = _origVaFinal.apply(this, arguments);
+      if (!isNote && text) {
+        const clean = String(text).replace(/<[^>]+>/g, '').trim().slice(0, 100);
+        showVoltNotify({
+          kind: 'agent',
+          dedupe: true,
+          icon: '🤖',
+          title: 'Volt Agent завершил задачу',
+          body: clean || 'Готово — нажми, чтобы посмотреть шаги',
+          actionLabel: 'Открыть',
+          onAction: () => openAgentStudio()
+        });
+      }
+      return res;
+    };
+  }
+
+  // Первая волна при запуске приложения
+  setTimeout(() => {
+    applyVuCustomization();
+    playBottomUpWave(document.getElementById('chat'), ':scope > *', 12);
+  }, 180);
 })();
 
 </script>
