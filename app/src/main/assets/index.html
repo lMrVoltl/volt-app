@@ -775,6 +775,146 @@
     padding:4px 0 6px;flex-shrink:0;border-top:1px solid var(--bdr);
   }
 
+
+  /* === UNIFIED MATERIAL YOU SYSTEM & VECTOR ICONOGRAPHY === */
+  .v-ico{display:inline-block;vertical-align:-3px;flex-shrink:0}
+  .btn,.qm-nm-chip,.va-pill,.cust-chip,.pc-seg button,.nm-seg button,.va-tabs button,.srv-seg button{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn{border-radius:20px!important;font-weight:600;letter-spacing:.01em}
+  .card,.upd-info-card,.arc-detail,.fam-card{
+    border-radius:calc(22px * var(--rad-k))!important;
+    background:var(--surf);
+    border:1px solid var(--bdr);
+  }
+  .set-cat-item{
+    border-radius:calc(20px * var(--rad-k))!important;
+    padding:12px 14px!important;
+    background:var(--surf)!important;
+    border:1px solid var(--bdr)!important;
+  }
+  .set-cat-ico{
+    width:42px!important;height:42px!important;min-width:42px!important;
+    border-radius:14px!important;
+    background:rgba(var(--acc-rgb),.14)!important;
+    color:var(--acc)!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    font-size:18px!important;
+  }
+  .grad-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+  .grad-dot.g-gem{background:linear-gradient(135deg,#60a5fa,#38bdf8)}
+  .grad-dot.g-aur{background:linear-gradient(135deg,#34d399,#22d3ee)}
+  .grad-dot.g-sun{background:linear-gradient(135deg,#fb923c,#fb7185)}
+
+  /* Единый стиль ВСЕХ слайдеров в приложении (Material You) */
+  input[type="range"]:not(.m3-range){
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:32px;background:transparent;outline:none;cursor:pointer;
+    --val-pct:50%;
+  }
+  input[type="range"]:not(.m3-range)::-webkit-slider-runnable-track{
+    height:14px;border-radius:999px;
+    border:1px solid var(--bdr);
+    background:linear-gradient(90deg,var(--acc) 0%,var(--acc) var(--val-pct),var(--surf2) var(--val-pct),var(--surf2) 100%);
+  }
+  input[type="range"]:not(.m3-range)::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:7px;height:26px;margin-top:-7px;border-radius:999px;
+    background:var(--acc);
+    box-shadow:0 0 0 3.5px var(--surf),0 3px 10px rgba(0,0,0,.28);
+    transition:transform .18s var(--anim-ease),width .18s ease;
+  }
+  input[type="range"]:not(.m3-range):active::-webkit-slider-thumb{
+    width:5px;transform:scaleY(1.12);
+  }
+
+  /* Чистые и плавные переходы шторок и меню (без ломающего transition:all) */
+  .drawer-bg{
+    transition:opacity var(--anim-dur) var(--anim-ease),visibility var(--anim-dur),backdrop-filter var(--anim-dur) var(--anim-ease)!important;
+  }
+  .drawer{
+    transition:transform var(--anim-dur) var(--anim-ease)!important;
+  }
+  .sheet-bg{
+    transition:opacity var(--anim-dur) var(--anim-ease),visibility var(--anim-dur),backdrop-filter var(--anim-dur) var(--anim-ease)!important;
+  }
+  .sheet{
+    border-radius:28px 28px 0 0!important;
+    transition:transform var(--anim-dur) var(--anim-ease),opacity calc(var(--anim-dur) * .72) ease!important;
+  }
+
+  /* Выразительная каскадная волна снизу вверх */
+  @keyframes vuBottomUp{
+    0%{opacity:0;transform:translate3d(0,36px,0) scale(.945)}
+    55%{opacity:1}
+    100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  }
+  .vu-wave-go{
+    animation-name:vuBottomUp!important;
+    animation-duration:var(--anim-dur)!important;
+    animation-timing-function:var(--anim-ease)!important;
+    animation-fill-mode:both!important;
+    will-change:transform,opacity;
+  }
+
+  /* === ГОРИЗОНТАЛЬНЫЙ PC-РЕЖИМ С GPU-СВАЙПОМ СЛЕВА НАПРАВО === */
+  body.pc-mode{
+    padding-left:0!important;padding-right:0!important;
+    overflow:hidden!important;
+  }
+  body.pc-mode .pc-sidebar{
+    display:flex!important;
+    left:0!important;right:auto!important;
+    border-right:1px solid var(--bdr);border-left:1px solid transparent;
+    transition:transform var(--anim-dur) var(--anim-ease),box-shadow var(--anim-dur) ease,opacity var(--anim-dur) ease!important;
+    will-change:transform;
+  }
+  body.pc-mode.pc-side-right .pc-sidebar{
+    border-right:1px solid transparent;border-left:1px solid var(--bdr);
+    box-shadow:-8px 0 32px rgba(0,0,0,.22);
+  }
+  body.pc-mode .pc-sidebar.pc-swapping{
+    transition:none!important;
+    box-shadow:0 16px 48px rgba(0,0,0,.42)!important;
+    z-index:26!important;
+  }
+  body.pc-mode .pc-main-el{
+    width:calc(100vw - var(--pc-side-w))!important;
+    max-width:none!important;
+    margin-left:0!important;margin-right:0!important;
+    transition:transform var(--anim-dur) var(--anim-ease),width var(--anim-dur) var(--anim-ease)!important;
+    will-change:transform;
+  }
+  body.pc-mode .pc-main-el.pc-swapping{
+    transition:none!important;
+  }
+  body.pc-mode.pc-collapsed .pc-main-el{
+    width:100vw!important;
+    transform:translate3d(0,0,0)!important;
+  }
+  .pc-icon-btn{
+    width:34px;height:34px;border-radius:12px;border:1px solid var(--bdr);
+    background:var(--surf);color:var(--txt);cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+    transition:transform .18s var(--anim-ease),background .2s ease,color .2s ease;
+  }
+  .pc-icon-btn:active{transform:scale(.9)}
+  .pc-edge-grip{
+    position:absolute;top:50%;right:-2px;transform:translateY(-50%);
+    width:12px;height:56px;display:flex;align-items:center;justify-content:center;
+    cursor:grab;z-index:10;opacity:.7;
+  }
+  body.pc-mode.pc-side-right .pc-edge-grip{right:auto;left:-2px}
+  .pc-edge-grip span{
+    width:4px;height:34px;border-radius:999px;background:var(--acc);opacity:.65;
+    transition:height .2s ease,opacity .2s ease;
+  }
+  .pc-sidebar.pc-swapping .pc-edge-grip span{height:48px;opacity:1}
+  .upd-ring-center svg{width:34px;height:34px;stroke-width:2.2}
+  .upd-ring-wrap.ok .upd-ring-center{color:var(--ok)}
+  .upd-ring-wrap.available .upd-ring-center{color:var(--acc)}
+  .upd-ring-wrap.err .upd-ring-center{color:var(--warn)}
+
 </style>
 </head>
 <body>
@@ -785,13 +925,14 @@
 </div>
 <div class="vu-notify-stack" id="voltNotifyStack"></div>
 <aside class="pc-sidebar" id="pcSidebar" aria-label="Боковая панель">
-  <div class="pc-side-top">
+  <div class="pc-side-top" id="pcDragHandle">
     <div class="pc-seg seg-sliding" id="pcSeg">
       <div class="seg-thumb"></div>
-      <button type="button" id="pcTabChats" class="active" onclick="setPcPane(0)">💬 Чаты</button>
-      <button type="button" id="pcTabSettings" onclick="setPcPane(1)">⚙ Настройки</button>
+      <button type="button" id="pcTabChats" class="active" onclick="setPcPane(0)"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span>Чаты</span></button>
+      <button type="button" id="pcTabSettings" onclick="setPcPane(1)"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span>Настройки</span></button>
     </div>
-    <button type="button" class="pc-collapse-btn" onclick="togglePcCollapse()" title="Свернуть панель">⇤</button>
+    <button type="button" class="pc-icon-btn" id="pcSwapBtn" onclick="togglePcSide()" title="Переместить панель влево / вправо"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16 3 12l4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg></button>
+    <button type="button" class="pc-icon-btn" onclick="togglePcCollapse()" title="Свернуть панель"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="9" y1="4" x2="9" y2="20"/></svg></button>
   </div>
   <div class="pc-pager" id="pcPager">
     <div class="pc-track" id="pcTrack">
@@ -799,7 +940,8 @@
       <div class="pc-pane" id="pcPaneSettings"></div>
     </div>
   </div>
-  <div class="pc-swipe-hint" id="pcSwipeHint">⇄ Свайп влево/вправо: Чаты ↔ Настройки</div>
+  <div class="pc-edge-grip" id="pcEdgeGrip" title="Потяни, чтобы поменять местами с чатом"><span></span></div>
+  <div class="pc-swipe-hint" id="pcSwipeHint">Свайп в сторону чата — поменять панели местами</div>
 </aside>
 
 
@@ -812,8 +954,8 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
   </button>
   <div style="display:flex;gap:2px">
-    <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()">🤖</button>
-    <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()">🎨</button>
+    <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
+    <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
     <button class="icon-btn" onclick="createNewChat()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
@@ -823,7 +965,7 @@
   </div>
 </header>
 <div class="upd-banner" id="updBanner" onclick="openUpdateSection()">
-  <span id="updBannerText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🆕 Доступно обновление Volt AI</span>
+  <span id="updBannerText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> <span>Доступно обновление Volt AI</span></span>
   <div style="display:flex;align-items:center;gap:6px">
     <span class="upd-pill">Обновить</span>
     <span onclick="event.stopPropagation();document.getElementById('updBanner').classList.remove('show')" style="color:var(--sub);padding:2px 4px;font-size:15px">✕</span>
@@ -860,7 +1002,7 @@
     <button class="attach-btn" title="Прикрепить" onclick="document.getElementById('fileInp').click()">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <button class="agent-btn" id="agentToggleBtn" title="Открыть ⚡ Volt Agent" onclick="openAgentStudio()">🤖</button>
+    <button class="agent-btn" id="agentToggleBtn" title="Открыть ⚡ Volt Agent" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
     <textarea class="inp" id="inp" rows="1" placeholder="Спросите Volt..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
     <button class="send" id="sendBtn" onclick="send()">
       <svg id="sendIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -870,12 +1012,12 @@
 
 <div class="drawer-bg" id="drawerBg" onclick="if(event.target===this)closeDrawer()">
   <div class="drawer">
-    <button class="btn" style="margin-top:0" onclick="createNewChat();closeDrawer()">+ Новый чат</button>
-    <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openStudio()">🎨 Студия изображений</button>
-    <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openAgentStudio()">⚡ Volt Agent (Агентная студия)</button>
+    <button class="btn" style="margin-top:0" onclick="createNewChat();closeDrawer()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> <span>Новый чат</span></button>
+    <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg> <span>Студия изображений</span></button>
+    <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg> <span>Volt Agent</span></button>
     <div style="font-size:12px;color:var(--sub);margin-top:8px">Недавние чаты</div>
     <div id="chatList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
-    <button class="btn sec pc-hide-in-side" onclick="closeDrawer();openSettings()">⚙ Настройки</button>
+    <button class="btn sec pc-hide-in-side" onclick="closeDrawer();openSettings()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span>Настройки</span></button>
   </div>
 </div>
 
@@ -896,19 +1038,19 @@
 
     <div class="va-tabs seg-sliding" id="vaTabsSeg">
       <div class="seg-thumb"></div>
-      <button type="button" class="va-tab active" id="vaTab_code" onclick="setVaMode('code')">💻 Код</button>
-      <button type="button" class="va-tab" id="vaTab_device" onclick="setVaMode('device')">📱 Телефон</button>
-      <button type="button" class="va-tab" id="vaTab_hybrid" onclick="setVaMode('hybrid')">⚡ Гибрид</button>
+      <button type="button" class="va-tab active" id="vaTab_code" onclick="setVaMode('code')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> <span>Код</span></button>
+      <button type="button" class="va-tab" id="vaTab_device" onclick="setVaMode('device')"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg> <span>Телефон</span></button>
+      <button type="button" class="va-tab" id="vaTab_hybrid" onclick="setVaMode('hybrid')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> <span>Гибрид</span></button>
     </div>
 
     <div class="va-bar">
       <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-        <button type="button" class="va-pill" id="vaCwdBtn" onclick="changeVaCwd()">📁 .</button>
-        <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()">📄 Файлы</button>
-        <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()">🛡 Спросить</button>
-        <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()">🔓 Доступ</button>
+        <button type="button" class="va-pill" id="vaCwdBtn" onclick="changeVaCwd()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg> <span>.</span></button>
+        <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg> <span>Файлы</span></button>
+        <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> <span>Спросить</span></button>
+        <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span>Доступ</span></button>
       </div>
-      <button type="button" class="va-pill" onclick="resetVaSession()">🗑 Сброс</button>
+      <button type="button" class="va-pill" onclick="resetVaSession()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> <span>Сброс</span></button>
     </div>
 
     <div class="va-files-box" id="vaFilesBox">
@@ -1094,12 +1236,12 @@
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <h3>Быстрый выбор</h3>
       <div class="qm-head-tools">
-        <button type="button" class="qm-nm-chip" id="quickNmBtn" onclick="toggleModelNamingMode()" title="Переключить стиль названий">⚡ Volt</button>
+        <button type="button" class="qm-nm-chip" id="quickNmBtn" onclick="toggleModelNamingMode()" title="Переключить стиль названий"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> <span>Volt</span></button>
         <span id="ramChip" style="font-size:11.5px;color:var(--sub)"></span>
       </div>
     </div>
     <div id="modelsList" class="qm-list">Загрузка каталога...</div>
-    <button type="button" class="btn" style="margin-top:12px" onclick="openModelsHub()">✨ Хаб моделей и скачивание →</button>
+    <button type="button" class="btn" style="margin-top:12px" onclick="openModelsHub()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg> <span>Хаб моделей и скачивание</span> <svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <div id="importStatus" style="font-size:12px;color:var(--acc);margin-top:6px;text-align:center"></div>
   </div>
 </div>
@@ -1117,7 +1259,7 @@
 
     <div id="setHomeView" class="set-cat-list">
       <button type="button" class="set-cat-item" onclick="openSettingsSection('models', 'Хаб моделей ИИ')">
-        <div class="set-cat-ico">🧠</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Модели ИИ</div>
           <div class="set-cat-desc" id="modelsCatDesc">Дуговой селектор, скачивание и стиль названий</div>
@@ -1126,7 +1268,7 @@
       </button>
 
       <button type="button" class="set-cat-item" onclick="openSettingsSection('api', 'Telegram и API')">
-        <div class="set-cat-ico">✈️</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r=".8" fill="currentColor"/><circle cx="7" cy="17" r=".8" fill="currentColor"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Подключение к Telegram</div>
           <div class="set-cat-desc">Локальный API-сервер :8080 (провайдер «Свой»)</div>
@@ -1135,7 +1277,7 @@
       </button>
 
       <button type="button" class="set-cat-item" onclick="openSettingsSection('ui', 'Внешний вид и ИИ')">
-        <div class="set-cat-ico">🎨</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Внешний вид и ИИ</div>
           <div class="set-cat-desc">Светлая тема, статистика, системный стиль</div>
@@ -1144,7 +1286,7 @@
       </button>
 
       <button type="button" class="set-cat-item" onclick="openSettingsSection('gen', 'Генерация')">
-        <div class="set-cat-ico">✨</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Генерация</div>
           <div class="set-cat-desc">Температура, Top-P, максимальная длина ответа</div>
@@ -1153,7 +1295,7 @@
       </button>
 
       <button type="button" class="set-cat-item" onclick="openSettingsSection('perf', 'Память и процессор')">
-        <div class="set-cat-ico">⚡</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Память и процессор</div>
           <div class="set-cat-desc">Потоки CPU и размер окна контекста</div>
@@ -1162,7 +1304,7 @@
       </button>
 
       <button type="button" class="set-cat-item" onclick="openSettingsSection('hw', 'Оборудование')">
-        <div class="set-cat-ico">📱</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Оборудование</div>
           <div class="set-cat-desc">Характеристики чипа, RAM и совместимые модели</div>
@@ -1171,7 +1313,7 @@
       </button>
 
       <button type="button" class="set-cat-item" onclick="openSettingsSection('update', 'Обновление Volt AI')">
-        <div class="set-cat-ico">🔄</div>
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div>
         <div class="set-cat-info">
           <div class="set-cat-title">Обновление приложения</div>
           <div class="set-cat-desc" id="updCatDesc">Проверка новых сборок с GitHub</div>
@@ -1192,8 +1334,8 @@
           <div class="srv-lbl">Доступность сервера</div>
           <div class="srv-seg seg-sliding" id="srvBindSeg">
             <div class="seg-thumb"></div>
-            <button type="button" id="srvBindLocal" class="active" onclick="setSrvBind(false)">🔒 Только телефон</button>
-            <button type="button" id="srvBindLan" onclick="setSrvBind(true)">🌐 Wi-Fi сеть (LAN)</button>
+            <button type="button" id="srvBindLocal" class="active" onclick="setSrvBind(false)"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span>Только телефон</span></button>
+            <button type="button" id="srvBindLan" onclick="setSrvBind(true)"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg> <span>Wi-Fi сеть</span></button>
           </div>
 
           <div class="srv-grid">
@@ -1223,7 +1365,7 @@
             </label>
           </div>
 
-          <button type="button" id="srvApplyBtn" class="btn sec" style="display:none;margin-top:10px" onclick="applyAndRestartServer()">↻ Применить и перезапустить сервер</button>
+          <button type="button" id="srvApplyBtn" class="btn sec" style="display:none;margin-top:10px" onclick="applyAndRestartServer()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> <span>Применить и перезапустить</span></button>
         </div>
 
         <div class="set-row" style="margin-top:12px">
@@ -1290,7 +1432,7 @@
       <button class="btn sec" onclick="resetSettings()">Сбросить по умолчанию</button>
     
       <div class="card" id="vuCustCard" style="margin-top:10px">
-        <div style="font-size:15px;font-weight:800;margin-bottom:4px">✨ Оформление и анимации</div>
+        <div style="font-size:15px;font-weight:800;margin-bottom:4px"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg> <span>Оформление и анимации</span></div>
         <div class="set-hint">Тонкая настройка цвета, живого градиента, темпа 500–600 мс и каскадных эффектов</div>
 
         <div class="set-row" style="margin-top:12px">
@@ -1307,7 +1449,7 @@
 
         <div class="set-row" style="margin-top:12px">
           <div class="m3-head">
-            <span style="font-size:13px;font-weight:600">Шкала анимаций (Material You)</span>
+            <span style="font-size:13px;font-weight:600">Масштаб анимаций</span>
             <span class="m3-badge" id="vuScaleBadge">1x • 560 мс</span>
           </div>
           <div class="m3-slider-wrap" id="vuScaleWrap">
@@ -1328,9 +1470,9 @@
         <div class="set-row" style="margin-top:12px">
           <div style="font-size:13px;font-weight:600">Переливающийся фон чата</div>
           <div class="cust-chips" id="vuGradChips">
-            <button type="button" class="cust-chip" data-val="gemini" onclick="setVuOption('chatGrad','gemini')">✨ Сияние</button>
-            <button type="button" class="cust-chip" data-val="aurora" onclick="setVuOption('chatGrad','aurora')">🌌 Аврора</button>
-            <button type="button" class="cust-chip" data-val="sunset" onclick="setVuOption('chatGrad','sunset')">🌅 Закат</button>
+            <button type="button" class="cust-chip" data-val="gemini" onclick="setVuOption('chatGrad','gemini')"><span class="grad-dot g-gem"></span>Сияние</button>
+            <button type="button" class="cust-chip" data-val="aurora" onclick="setVuOption('chatGrad','aurora')"><span class="grad-dot g-aur"></span>Аврора</button>
+            <button type="button" class="cust-chip" data-val="sunset" onclick="setVuOption('chatGrad','sunset')"><span class="grad-dot g-sun"></span>Закат</button>
             <button type="button" class="cust-chip" data-val="off" onclick="setVuOption('chatGrad','off')">Выкл</button>
           </div>
         </div>
@@ -1385,7 +1527,7 @@
           </label>
         </div>
 
-        <button type="button" class="btn sec" style="margin-top:12px" onclick="showVoltNotify({icon:'✨',title:'Плавные уведомления активны',body:'Так будут приходить оповещения от Студии, агента и обновлений',actionLabel:'Класс'})">🔔 Проверить уведомление</button>
+        <button type="button" class="btn sec" style="margin-top:12px" onclick="showVoltNotify({icon:'✨',title:'Плавные уведомления активны',body:'Так будут приходить оповещения от Студии, агента и обновлений',actionLabel:'Класс'})"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> <span>Проверить уведомление</span></button>
       </div>
 </div>
 
@@ -1450,8 +1592,8 @@
       </div>
       <div class="nm-seg seg-sliding" id="nmSeg">
         <div class="seg-thumb"></div>
-        <button type="button" id="nmBtn_volt" class="active" onclick="setModelNamingMode('volt')">⚡ Стандарт (Volt)</button>
-        <button type="button" id="nmBtn_official" onclick="setModelNamingMode('official')">🏷 Официальные (Qwen)</button>
+        <button type="button" id="nmBtn_volt" class="active" onclick="setModelNamingMode('volt')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> <span>Стандарт (Volt)</span></button>
+        <button type="button" id="nmBtn_official" onclick="setModelNamingMode('official')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg> <span>Официальные (Qwen)</span></button>
       </div>
 
       <div class="arc-stage" id="arcStage">
@@ -1469,11 +1611,11 @@
         </svg>
         <div class="arc-counter" id="arcCounter">0 / 0</div>
         <div class="arc-nav-btns">
-          <button type="button" class="arc-nav-btn" onclick="arcStep(-1)" title="Предыдущая">▴</button>
-          <button type="button" class="arc-nav-btn" onclick="arcStep(1)" title="Следующая">▾</button>
+          <button type="button" class="arc-nav-btn" onclick="arcStep(-1)" title="Предыдущая"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button>
+          <button type="button" class="arc-nav-btn" onclick="arcStep(1)" title="Следующая"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
         <div class="arc-viewport" id="arcViewport"></div>
-        <div class="arc-hint">↕ Прокрути дугу</div>
+        <div class="arc-hint">Прокрути дугу</div>
       </div>
 
       <div class="arc-detail" id="arcDetailCard"></div>
@@ -1508,8 +1650,8 @@
           <div class="upd-wave-bar"><div class="upd-wave-fill" id="updProgFill"></div></div>
         </div>
 
-        <button type="button" class="btn" id="updInstallBtn" style="display:none;width:100%;margin-top:14px" onclick="startAppUpdateDownload()">⬇ Скачать и установить</button>
-        <button type="button" class="btn sec" id="updCheckBtn" style="width:100%;margin-top:8px" onclick="triggerUpdateCheck(true)">🔄 Проверить обновления</button>
+        <button type="button" class="btn" id="updInstallBtn" style="display:none;width:100%;margin-top:14px" onclick="startAppUpdateDownload()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> <span>Скачать и установить</span></button>
+        <button type="button" class="btn sec" id="updCheckBtn" style="width:100%;margin-top:8px" onclick="triggerUpdateCheck(true)"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> <span>Проверить обновления</span></button>
       </div>
 
       <div class="upd-info-card">
@@ -4518,24 +4660,587 @@ window.applyAndRestartServer = function() {
   }, 220);
 };
 
-/* --- ГОРИЗОНТАЛЬНЫЙ PC-РЕЖИМ (ЧАТ СПРАВА, ЧАТЫ ↔ НАСТРОЙКИ СЛЕВА ПО СВАЙПУ) --- */
-let pcModeActive = false;
-let pcPaneIdx = 0; // 0 = Чаты, 1 = Настройки
-let pcDragActive = false;
-let pcDragDecided = false;
-let pcDragHorizontal = false;
-let pcStartX = 0;
-let pcStartY = 0;
-let pcLastDx = 0;
-let pcSwipeBound = false;
 
-function isLandscapePcEligible() {
-  if (vuPrefs.pcLandscape === false) return false;
-  return window.innerWidth >= 640 && window.innerWidth > window.innerHeight * 1.05;
+
+/* ================= ⚡ VOLT V2: UNIFIED M3, FIXED UPDATER, LUSH WAVE & SWIPE-SWAP PC MODE ================= */
+const V2_SVG = {
+  bolt: '<svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>',
+  tag: '<svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>',
+  eye: '<svg class="v-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  unlock: '<svg class="v-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>',
+  code: '<svg class="v-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  brain: '<svg class="v-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/></svg>',
+  check: '<svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  refresh: '<svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+  download: '<svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
+  alert: '<svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  trash: '<svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+  play: '<svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+  globe: '<svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  folder: '<svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>',
+  shield: '<svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>',
+  studio: '<svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg>',
+  bot: '<svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg>',
+  bell: '<svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+};
+
+function v2NotifIcon(raw) {
+  if (!raw) return V2_SVG.bolt;
+  if (raw.includes('<svg')) return raw;
+  if (raw === '🎨' || raw === 'studio') return V2_SVG.studio;
+  if (raw === '🤖' || raw === 'agent') return V2_SVG.bot;
+  if (raw === '🔄' || raw === 'update') return V2_SVG.refresh;
+  if (raw === '✨' || raw === 'bell') return V2_SVG.bell;
+  return V2_SVG.bolt;
 }
 
-function setPcPane(idx, instant) {
-  pcPaneIdx = idx ? 1 : 0;
+/* --- 1. СИНХРОНИЗАЦИЯ ВСЕХ M3-СЛАЙДЕРОВ В ПРИЛОЖЕНИИ --- */
+function v2PaintSlider(el) {
+  if (!el || el.classList.contains('m3-range')) return;
+  const min = parseFloat(el.min || '0');
+  const max = parseFloat(el.max || '100');
+  const val = parseFloat(el.value || '0');
+  const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  el.style.setProperty('--val-pct', Math.max(0, Math.min(100, pct)).toFixed(1) + '%');
+}
+
+function v2SyncAllRangeSliders() {
+  document.querySelectorAll('input[type="range"]:not(.m3-range)').forEach(el => {
+    v2PaintSlider(el);
+    if (!el._v2M3) {
+      el._v2M3 = true;
+      el.addEventListener('input', () => v2PaintSlider(el));
+      el.addEventListener('change', () => v2PaintSlider(el));
+    }
+  });
+}
+
+/* --- 2. ОБНОВЛЕНИЕ БЕЗ ЭМОДЗИ ДЛЯ КАРТОЧЕК МОДЕЛЕЙ, УВЕДОМЛЕНИЙ И АГЕНТА --- */
+window.syncModelNamesUi = function() {
+  const isOff = !!(cfg && cfg.modelNaming === 'official');
+  const bVolt = document.getElementById('nmBtn_volt');
+  const bOff = document.getElementById('nmBtn_official');
+  if (bVolt) bVolt.classList.toggle('active', !isOff);
+  if (bOff) bOff.classList.toggle('active', isOff);
+  const qBtn = document.getElementById('quickNmBtn');
+  if (qBtn) qBtn.innerHTML = isOff ? (V2_SVG.tag + ' <span>Офиц.</span>') : (V2_SVG.bolt + ' <span>Volt</span>');
+
+  const am = models.find(x => x.id === activeId);
+  const curEl = document.getElementById('curModelName');
+  if (curEl && am) curEl.innerText = getModelDisplayName(am);
+
+  const vaEl = document.getElementById('vaModelBadge');
+  if (vaEl) vaEl.innerText = am ? getModelDisplayName(am) : 'Модель не выбрана';
+
+  const catDesc = document.getElementById('modelsCatDesc');
+  if (catDesc) {
+    const dlCnt = models.filter(x => x.downloaded).length;
+    catDesc.innerText = am
+      ? ('Активна: ' + getModelDisplayName(am) + ' • скачано ' + dlCnt)
+      : ('Скачано моделей: ' + dlCnt + ' • дуговой селектор');
+  }
+  const ramSrc = document.getElementById('ramChip');
+  const ramDst = document.getElementById('arcRamChip');
+  if (ramSrc && ramDst && ramSrc.innerText) ramDst.innerText = ramSrc.innerText;
+  requestAnimationFrame(() => syncSegThumb(document.getElementById('nmSeg')));
+};
+
+window.renderArcDetail = function(idx) {
+  const det = document.getElementById('arcDetailCard');
+  const m = models[idx];
+  if (!det || !m) return;
+
+  const isAct = (m.id === activeId);
+  const dlPct = arcDlState[m.id];
+  const isDownloading = (typeof dlPct === 'number' && dlPct >= 0 && dlPct < 100);
+  const freeRamNum = parseInt((document.getElementById('ramChip')?.innerText || '').replace(/[^\d]/g, ''), 10) || 0;
+  const ramHeavy = (freeRamNum > 0 && m.min_free_ram_mb && freeRamNum < m.min_free_ram_mb);
+
+  let badges = '';
+  if (isAct) badges += '<span class="m-badge code">● Активна</span>';
+  else if (m.downloaded) badges += '<span class="m-badge vis">' + V2_SVG.check + ' Скачана</span>';
+  if (m.vision) badges += '<span class="m-badge vis">' + V2_SVG.eye + ' Vision</span>';
+  if (m.uncensored) badges += '<span class="m-badge unc">' + V2_SVG.unlock + ' Без цензуры</span>';
+  if (m.coder) badges += '<span class="m-badge code">' + V2_SVG.code + ' Агент / Код</span>';
+  if (m.thinking) badges += '<span class="m-badge vis">' + V2_SVG.brain + ' Thinking</span>';
+  if (m.min_free_ram_mb) {
+    badges += '<span class="arc-ram-pill ' + (ramHeavy ? 'heavy' : '') + '">' +
+      (ramHeavy ? ('Нужно ≥ ' + m.min_free_ram_mb + ' МБ RAM') : ('RAM ≥ ' + m.min_free_ram_mb + ' МБ')) + '</span>';
+  }
+
+  let actionsHtml = '';
+  if (m.downloaded) {
+    actionsHtml =
+      '<div style="display:flex;gap:8px;margin-top:12px">' +
+        '<button type="button" class="btn ' + (isAct ? 'sec' : '') + '" style="flex:1;margin-top:0" onclick="arcAction(\'activate\',' + idx + ')">' +
+          (isAct ? (V2_SVG.check + ' <span>Модель активна</span>') : (V2_SVG.play + ' <span>Запустить модель</span>')) +
+        '</button>' +
+        '<button type="button" class="btn-del" onclick="arcAction(\'delete\',' + idx + ')">' + V2_SVG.trash + '</button>' +
+      '</div>';
+  } else {
+    actionsHtml =
+      '<div class="arc-dl-wrap ' + (isDownloading ? 'show' : '') + '" id="arcDlWrap">' +
+        '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--acc)">' +
+          '<span id="arcDlText">Скачивание...</span><b id="arcDlPct">' + (isDownloading ? dlPct : 0) + '%</b>' +
+        '</div>' +
+        '<div class="prog-wrap"><div class="prog-fill" id="arcDlFill" style="width:' + (isDownloading ? dlPct : 0) + '%"></div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">' +
+        '<button type="button" class="btn" style="flex:1;min-width:130px;margin-top:0" onclick="arcAction(\'download\',' + idx + ')">' + V2_SVG.download + ' <span>Скачать (' + m.size_mb + ' МБ)</span></button>' +
+        '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:10px 12px" onclick="arcAction(\'browser\',' + idx + ')" title="Браузер">' + V2_SVG.globe + '</button>' +
+        '<button type="button" class="btn sec" style="width:auto;margin-top:0;padding:10px 12px" onclick="arcAction(\'attach\',' + idx + ')" title="Прикрепить файл">' + V2_SVG.folder + '</button>' +
+      '</div>';
+  }
+
+  det.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+      '<div style="min-width:0">' +
+        '<div style="font-size:16px;font-weight:800;color:var(--txt);line-height:1.25">' + vaEsc(getModelDisplayName(m)) + '</div>' +
+        '<div style="font-size:12px;color:var(--acc);margin-top:2px">' + vaEsc(getModelSubName(m)) + '</div>' +
+      '</div>' +
+      '<span style="font-size:11.5px;color:var(--sub);flex-shrink:0;font-weight:600">' + m.size_mb + ' МБ</span>' +
+    '</div>' +
+    '<div class="arc-badges">' + badges + '</div>' +
+    '<div style="margin-top:9px;font-size:12.5px;line-height:1.45;color:var(--sub)">' + vaEsc(m.description || m.family_desc || '') + '</div>' +
+    actionsHtml;
+};
+
+window.toggleVaPermMode = function() {
+  vaPermMode = (vaPermMode === 'ask') ? 'auto' : 'ask';
+  vaAutoSession = false;
+  const btn = document.getElementById('vaPermBtn');
+  if (!btn) return;
+  if (vaPermMode === 'ask') {
+    btn.innerHTML = V2_SVG.shield + ' <span>Спросить</span>';
+    btn.classList.add('on');
+  } else {
+    btn.innerHTML = V2_SVG.bolt + ' <span>Автопилот</span>';
+    btn.classList.remove('on');
+  }
+};
+
+// Переопределяем showVoltNotify чтобы все уведомления использовали единые SVG-иконки
+window.showVoltNotify = function(opts) {
+  const stack = document.getElementById('voltNotifyStack');
+  if (!stack || !opts) return;
+  const key = (opts.kind || '') + '|' + (opts.title || '');
+  const now = Date.now();
+  if (opts.dedupe && key === vuLastNotifKey && now - vuLastNotifTs < 2500) return;
+  vuLastNotifKey = key;
+  vuLastNotifTs = now;
+
+  while (stack.children.length >= 2) stack.firstElementChild.remove();
+
+  const card = document.createElement('div');
+  card.className = 'vu-notif';
+  const icoHtml = opts.thumb ? '<img src="' + opts.thumb + '" alt="">' : v2NotifIcon(opts.icon || opts.kind);
+
+  card.innerHTML =
+    '<div class="vu-notif-ico">' + icoHtml + '</div>' +
+    '<div class="vu-notif-body">' +
+      '<div class="vu-notif-title">' + vaEsc(opts.title || 'Volt AI') + '</div>' +
+      (opts.body ? ('<div class="vu-notif-sub">' + vaEsc(opts.body) + '</div>') : '') +
+    '</div>' +
+    (opts.actionLabel ? ('<button type="button" class="vu-notif-btn">' + vaEsc(opts.actionLabel) + '</button>') : '') +
+    '<div class="vu-notif-bar"></div>';
+
+  let closed = false;
+  const dismiss = () => {
+    if (closed) return;
+    closed = true;
+    card.classList.remove('show');
+    card.classList.add('hide');
+    setTimeout(() => card.remove(), 580);
+  };
+  const actBtn = card.querySelector('.vu-notif-btn');
+  if (actBtn) {
+    actBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismiss();
+      if (typeof opts.onAction === 'function') opts.onAction();
+    });
+  }
+  card.addEventListener('click', () => {
+    dismiss();
+    if (typeof opts.onAction === 'function') opts.onAction();
+  });
+  let sy = 0;
+  card.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
+  card.addEventListener('touchmove', e => { if (sy - e.touches[0].clientY > 24) dismiss(); }, { passive: true });
+
+  stack.appendChild(card);
+  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('show')));
+  setTimeout(dismiss, opts.duration || 5400);
+};
+
+/* --- 3. ПОЛНОСТЬЮ АВТОНОМНОЕ И ИСПРАВЛЕННОЕ АВТООБНОВЛЕНИЕ ПРИЛОЖЕНИЯ --- */
+const V2_UPD = {
+  state: null,
+  manual: false,
+  checking: false,
+  downloading: false,
+  checkTimer: 0
+};
+
+function v2SetRing(state, pct) {
+  const wrap = document.getElementById('updRingWrap');
+  const fg = document.getElementById('updRingFg');
+  const center = document.getElementById('updRingCenter');
+  if (!wrap || !fg || !center) return;
+
+  wrap.className = 'upd-ring-wrap ' + state;
+  const C = 289;
+  if (state === 'downloading') {
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    fg.style.strokeDashoffset = String(C - (C * p / 100));
+    center.innerHTML = '<span class="upd-ring-pct">' + Math.round(p) + '%</span>';
+  } else {
+    fg.style.strokeDashoffset = '';
+    const svgMap = { ok: V2_SVG.check, checking: V2_SVG.refresh, available: V2_SVG.download, err: V2_SVG.alert };
+    center.innerHTML = svgMap[state] || V2_SVG.bolt;
+  }
+}
+
+window.openUpdateSection = function() {
+  openSettings();
+  openSettingsSection('update', 'Обновление Volt AI');
+  if (!V2_UPD.state && !V2_UPD.checking) window.triggerUpdateCheck(false);
+};
+
+window.renderUpdateSection = function() {
+  let local = { build: 0, version: 'dev', date: '' };
+  if (window.VoltAndroid && VoltAndroid.getAppVersionJson) {
+    try { local = JSON.parse(VoltAndroid.getAppVersionJson()); } catch (_) {}
+  }
+  const lvEl = document.getElementById('updLocalVer');
+  const ldEl = document.getElementById('updLocalDate');
+  const htEl = document.getElementById('updHeroTitle');
+  const badge = document.getElementById('updBadge');
+  const box = document.getElementById('updDetailsBox');
+  const instBtn = document.getElementById('updInstallBtn');
+  const chkBtn = document.getElementById('updCheckBtn');
+
+  if (lvEl) lvEl.innerText = 'v' + (local.version || 'dev') + ' (#' + (local.build || 0) + ')';
+  if (ldEl) ldEl.innerText = local.date ? ('Собрано: ' + local.date) : 'Локальная сборка';
+
+  if (V2_UPD.downloading) return;
+  if (V2_UPD.checking) {
+    if (htEl) htEl.innerText = 'Поиск новой сборки...';
+    if (badge) { badge.innerText = 'Проверка'; badge.style.color = 'var(--acc)'; }
+    if (chkBtn) chkBtn.innerHTML = V2_SVG.refresh + ' <span>Проверяем GitHub...</span>';
+    v2SetRing('checking', 35);
+    return;
+  }
+
+  if (chkBtn) chkBtn.innerHTML = V2_SVG.refresh + ' <span>Проверить обновления</span>';
+
+  const st = V2_UPD.state;
+  if (!st) {
+    if (htEl) htEl.innerText = 'Проверка обновлений';
+    if (badge) { badge.innerText = 'Готово'; badge.style.color = 'var(--sub)'; }
+    v2SetRing('ok', 100);
+    if (instBtn) instBtn.style.display = 'none';
+    return;
+  }
+  if (!st.ok) {
+    if (htEl) htEl.innerText = 'Нет связи с GitHub';
+    if (badge) { badge.innerText = 'Ошибка сети'; badge.style.color = 'var(--warn)'; }
+    if (box) box.innerText = 'Не удалось проверить обновления: ' + (st.error || 'проверь интернет или VPN');
+    v2SetRing('err', 0);
+    if (instBtn) instBtn.style.display = 'none';
+    return;
+  }
+  if (st.hasUpdate) {
+    if (htEl) htEl.innerText = 'Доступна версия v' + st.remoteVersion;
+    if (badge) { badge.innerText = 'Новая #' + st.remoteBuild; badge.style.color = 'var(--ok)'; }
+    v2SetRing('available', 85);
+    const notes = vaEsc(st.notes || 'Новые улучшения, оптимизации и исправления');
+    const sz = st.sizeMb ? (' • ' + st.sizeMb + ' МБ') : '';
+    if (box) {
+      box.innerHTML = '<b>Сборка #' + st.remoteBuild + '</b>' + sz +
+        (st.date ? ('<div style="font-size:11.5px;color:var(--sub);margin-top:2px">' + vaEsc(st.date) + '</div>') : '') +
+        '<div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--bdr)">' + notes + '</div>';
+    }
+    if (instBtn) {
+      instBtn.style.display = 'inline-flex';
+      instBtn.disabled = false;
+      instBtn.style.opacity = '1';
+      instBtn.innerHTML = V2_SVG.download + ' <span>Скачать и установить (v' + st.remoteVersion + ')</span>';
+    }
+  } else {
+    if (htEl) htEl.innerText = 'Установлена свежая версия';
+    if (badge) { badge.innerText = 'Актуально'; badge.style.color = 'var(--ok)'; }
+    v2SetRing('ok', 100);
+    if (box) box.innerText = 'У тебя уже стоит последняя сборка #' + st.localBuild + '. Всё работает на актуальной версии.';
+    if (instBtn) instBtn.style.display = 'none';
+  }
+};
+
+window.triggerUpdateCheck = function(manual) {
+  if (!window.VoltAndroid || !VoltAndroid.checkAppUpdate) {
+    V2_UPD.state = { ok: false, error: 'Модуль обновлений недоступен в этой сборке' };
+    window.renderUpdateSection();
+    return;
+  }
+  V2_UPD.manual = !!manual;
+  V2_UPD.checking = true;
+  clearTimeout(V2_UPD.checkTimer);
+  V2_UPD.checkTimer = setTimeout(() => {
+    if (V2_UPD.checking) {
+      V2_UPD.checking = false;
+      V2_UPD.state = { ok: false, error: 'Таймаут ответа от GitHub (проверь сеть/VPN)' };
+      window.renderUpdateSection();
+    }
+  }, 26000);
+  window.renderUpdateSection();
+  try {
+    VoltAndroid.checkAppUpdate();
+  } catch (e) {
+    V2_UPD.checking = false;
+    V2_UPD.state = { ok: false, error: String(e && e.message || e) };
+    window.renderUpdateSection();
+  }
+};
+
+window.onAppUpdateCheck = function(rawJson) {
+  clearTimeout(V2_UPD.checkTimer);
+  V2_UPD.checking = false;
+  try {
+    V2_UPD.state = JSON.parse(rawJson);
+  } catch (_) {
+    V2_UPD.state = { ok: false, error: 'Некорректный ответ сервера обновлений' };
+  }
+  const st = V2_UPD.state;
+  const catDesc = document.getElementById('updCatDesc');
+  const banner = document.getElementById('updBanner');
+  const bTxt = document.getElementById('updBannerText');
+
+  if (st.ok && st.hasUpdate) {
+    if (catDesc) catDesc.innerText = 'Доступна сборка #' + st.remoteBuild + ' (v' + st.remoteVersion + ')';
+    if (bTxt) bTxt.innerHTML = V2_SVG.download + ' <span>Обновление Volt AI v' + vaEsc(st.remoteVersion) + ' (#' + st.remoteBuild + ')</span>';
+    if (banner) banner.classList.add('show');
+    showVoltNotify({
+      kind: 'update',
+      dedupe: true,
+      icon: 'update',
+      title: 'Доступно обновление Volt AI v' + st.remoteVersion,
+      body: st.notes || ('Сборка #' + st.remoteBuild + ' готова к установке'),
+      actionLabel: 'Обновить',
+      onAction: () => window.openUpdateSection()
+    });
+  } else if (st.ok) {
+    if (catDesc) catDesc.innerText = 'Актуальная версия (сборка #' + st.localBuild + ')';
+    if (banner) banner.classList.remove('show');
+    if (V2_UPD.manual) showToast('Установлена последняя версия');
+  } else if (V2_UPD.manual) {
+    showToast('Ошибка проверки обновлений');
+  }
+  V2_UPD.manual = false;
+  window.renderUpdateSection();
+};
+
+window.startAppUpdateDownload = function() {
+  if (V2_UPD.downloading) return;
+  const st = V2_UPD.state;
+  if (!st || !st.apkUrl || !window.VoltAndroid || !VoltAndroid.downloadAndInstallUpdate) {
+    showToast('Сначала проверь обновления');
+    return;
+  }
+  V2_UPD.downloading = true;
+  const pb = document.getElementById('updProgBox');
+  const pf = document.getElementById('updProgFill');
+  const pp = document.getElementById('updProgPct');
+  const pt = document.getElementById('updProgText');
+  const ht = document.getElementById('updHeroTitle');
+  const instBtn = document.getElementById('updInstallBtn');
+  if (pb) pb.style.display = 'block';
+  if (pf) pf.style.width = '2%';
+  if (pp) pp.innerText = '2%';
+  if (pt) pt.innerText = 'Подключение к GitHub Releases...';
+  if (ht) ht.innerText = 'Загрузка обновления...';
+  if (instBtn) { instBtn.disabled = true; instBtn.style.opacity = '0.55'; }
+  v2SetRing('downloading', 2);
+
+  try {
+    VoltAndroid.downloadAndInstallUpdate(st.apkUrl);
+  } catch (e) {
+    window.onAppUpdateError(String(e && e.message || e));
+  }
+};
+
+window.onAppUpdateProgress = function(_, pct) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  const pb = document.getElementById('updProgBox');
+  const pf = document.getElementById('updProgFill');
+  const pp = document.getElementById('updProgPct');
+  const pt = document.getElementById('updProgText');
+  if (pb) pb.style.display = 'block';
+  if (pf) pf.style.width = p + '%';
+  if (pp) pp.innerText = p + '%';
+  if (pt) pt.innerText = p >= 100 ? 'Проверка целостности APK...' : ('Загрузка VoltAI.apk... ' + p + '%');
+  v2SetRing('downloading', p);
+};
+
+window.onAppUpdateNeedPerm = function() {
+  V2_UPD.downloading = false;
+  const pt = document.getElementById('updProgText');
+  const ht = document.getElementById('updHeroTitle');
+  const instBtn = document.getElementById('updInstallBtn');
+  if (pt) pt.innerText = 'Включи разрешение установки и вернись в Volt AI';
+  if (ht) ht.innerText = 'Нужно разрешение установки';
+  if (instBtn) { instBtn.disabled = false; instBtn.style.opacity = '1'; }
+  v2SetRing('available', 100);
+  showToast('Разреши установку APK для Volt AI');
+};
+
+window.onAppUpdateReady = function() {
+  V2_UPD.downloading = false;
+  const pt = document.getElementById('updProgText');
+  const ht = document.getElementById('updHeroTitle');
+  const instBtn = document.getElementById('updInstallBtn');
+  if (pt) pt.innerText = 'Системный установщик открыт';
+  if (ht) ht.innerText = 'Готово к установке';
+  if (instBtn) { instBtn.disabled = false; instBtn.style.opacity = '1'; }
+  v2SetRing('ok', 100);
+};
+
+window.onAppUpdateError = function(err) {
+  V2_UPD.downloading = false;
+  const pb = document.getElementById('updProgBox');
+  const ht = document.getElementById('updHeroTitle');
+  const instBtn = document.getElementById('updInstallBtn');
+  if (pb) pb.style.display = 'none';
+  if (ht) ht.innerText = 'Ошибка загрузки';
+  if (instBtn) { instBtn.disabled = false; instBtn.style.opacity = '1'; }
+  v2SetRing('err', 0);
+  showVoltNotify({ kind: 'update', icon: 'alert', title: 'Ошибка обновления', body: String(err || 'Попробуй ещё раз') });
+};
+
+/* --- 4. НАДЁЖНАЯ КАСКАДНАЯ ВОЛНА СНИЗУ ВВЕРХ (БЕЗ ПРОПУСКОВ СКРЫТЫХ БЛОКОВ) --- */
+window.playBottomUpWave = function(container, selector, maxItems) {
+  if (!container || vuPrefs.cascadeWave === false || vuPrefs.animScale === 0) return;
+  const raw = Array.from(selector ? container.querySelectorAll(selector) : container.children);
+  const all = raw.filter(el => {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE') return false;
+    return getComputedStyle(el).display !== 'none';
+  });
+  if (!all.length) return;
+
+  const limit = maxItems || 16;
+  const slice = all.length > limit ? all.slice(all.length - limit) : all;
+  const scale = (typeof vuPrefs.animScale === 'number') ? vuPrefs.animScale : 1;
+  const dur = Math.max(120, Math.round(560 * scale));
+  const stepMs = Math.max(24, Math.min(62, Math.round(dur * 0.08)));
+
+  slice.forEach(el => {
+    el.classList.remove('vu-wave-go');
+    el.style.animationDelay = '';
+  });
+  void container.offsetWidth;
+
+  const total = slice.length;
+  for (let i = total - 1; i >= 0; i--) {
+    const el = slice[i];
+    const orderFromBottom = (total - 1) - i;
+    const delay = orderFromBottom * stepMs;
+    el.style.animationDelay = delay + 'ms';
+    el.classList.add('vu-wave-go');
+    setTimeout(() => {
+      el.classList.remove('vu-wave-go');
+      el.style.animationDelay = '';
+    }, dur + delay + 140);
+  }
+};
+
+/* --- 5. ГОРИЗОНТАЛЬНЫЙ PC-РЕЖИМ С ПЛАВНЫМ СВАЙПОМ ПАНЕЛИ ВЛЕВО ↔ ВПРАВО --- */
+const V2_PC = {
+  active: false,
+  pane: 0, // 0 = Чаты, 1 = Настройки
+  side: vuPrefs.pcSide === 'right' ? 'right' : 'left',
+  collapsed: false,
+  bound: false,
+  dragging: false,
+  decided: false,
+  horiz: false,
+  startX: 0,
+  startY: 0,
+  lastDx: 0
+};
+
+function v2PcMainEls() {
+  return Array.from(document.querySelectorAll('.pc-main-el'));
+}
+
+function v2TagMainElements() {
+  Array.from(document.body.children).forEach(el => {
+    if (!el || el.nodeType !== 1) return;
+    const tag = el.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'ASIDE') return;
+    if (el.id === 'voltAmbientBg' || el.id === 'voltNotifyStack' || el.id === 'pcSidebar') return;
+    if (el.classList.contains('sheet-bg') || el.classList.contains('drawer-bg') || el.classList.contains('toast')) return;
+    const pos = getComputedStyle(el).position;
+    if (pos === 'fixed') return;
+    el.classList.add('pc-main-el');
+  });
+}
+
+function v2ApplyPcLayout(progressOverride) {
+  const sideEl = document.getElementById('pcSidebar');
+  if (!V2_PC.active || !sideEl) return;
+  const vw = window.innerWidth;
+  const sw = sideEl.offsetWidth || Math.min(380, Math.max(300, Math.round(vw * 0.34)));
+
+  if (V2_PC.collapsed) {
+    document.body.classList.add('pc-collapsed');
+    const offX = (V2_PC.side === 'right') ? (vw + 24) : -(sw + 24);
+    sideEl.style.transform = 'translate3d(' + offX + 'px, 0, 0)';
+    v2PcMainEls().forEach(el => { el.style.transform = 'translate3d(0, 0, 0)'; });
+    return;
+  }
+
+  document.body.classList.remove('pc-collapsed');
+  const p = (typeof progressOverride === 'number')
+    ? Math.max(0, Math.min(1, progressOverride))
+    : (V2_PC.side === 'right' ? 1 : 0);
+
+  // p = 0 -> панель СЛЕВА (x=0), чат СПРАВА (x=sw)
+  // p = 1 -> панель СПРАВА (x=vw-sw), чат СЛЕВА (x=0)
+  const sideX = p * (vw - sw);
+  const mainX = (1 - p) * sw;
+  sideEl.style.transform = 'translate3d(' + sideX.toFixed(1) + 'px, 0, 0)';
+  v2PcMainEls().forEach(el => {
+    el.style.transform = 'translate3d(' + mainX.toFixed(1) + 'px, 0, 0)';
+  });
+
+  document.body.classList.toggle('pc-side-right', p >= 0.5);
+  const hint = document.getElementById('pcSwipeHint');
+  if (hint) {
+    hint.innerText = p >= 0.5
+      ? 'Свайп влево — вернуть панель на левую сторону'
+      : 'Свайп вправо — переместить панель на правую сторону';
+  }
+}
+
+window.setPcSide = function(side) {
+  V2_PC.side = (side === 'right') ? 'right' : 'left';
+  vuPrefs.pcSide = V2_PC.side;
+  saveVuPrefs();
+  v2ApplyPcLayout();
+};
+
+window.togglePcSide = function() {
+  window.setPcSide(V2_PC.side === 'right' ? 'left' : 'right');
+};
+
+window.togglePcCollapse = function() {
+  V2_PC.collapsed = !V2_PC.collapsed;
+  v2ApplyPcLayout();
+};
+
+window.setPcPane = function(idx, instant) {
+  V2_PC.pane = idx ? 1 : 0;
   const track = document.getElementById('pcTrack');
   const tChats = document.getElementById('pcTabChats');
   const tSet = document.getElementById('pcTabSettings');
@@ -4544,37 +5249,93 @@ function setPcPane(idx, instant) {
   if (!track) return;
 
   if (instant) track.classList.add('dragging');
-  track.style.transform = 'translate3d(' + (pcPaneIdx === 0 ? '0%' : '-50%') + ', 0, 0)';
+  track.style.transform = 'translate3d(' + (V2_PC.pane === 0 ? '0%' : '-50%') + ', 0, 0)';
   if (instant) {
     void track.offsetWidth;
     track.classList.remove('dragging');
   }
-
-  if (tChats) tChats.classList.toggle('active', pcPaneIdx === 0);
-  if (tSet) tSet.classList.toggle('active', pcPaneIdx === 1);
-  if (pChats) {
-    pChats.style.opacity = pcPaneIdx === 0 ? '1' : '0.45';
-    pChats.style.transform = pcPaneIdx === 0 ? 'scale(1)' : 'scale(0.97)';
-  }
-  if (pSet) {
-    pSet.style.opacity = pcPaneIdx === 1 ? '1' : '0.45';
-    pSet.style.transform = pcPaneIdx === 1 ? 'scale(1)' : 'scale(0.97)';
-  }
+  if (tChats) tChats.classList.toggle('active', V2_PC.pane === 0);
+  if (tSet) tSet.classList.toggle('active', V2_PC.pane === 1);
+  if (pChats) pChats.style.opacity = V2_PC.pane === 0 ? '1' : '0.45';
+  if (pSet) pSet.style.opacity = V2_PC.pane === 1 ? '1' : '0.45';
   requestAnimationFrame(() => syncSegThumb(document.getElementById('pcSeg'), instant));
 
-  if (pcPaneIdx === 1 && typeof fillSettingsUi === 'function') {
-    fillSettingsUi();
+  if (V2_PC.pane === 1) {
+    if (typeof fillSettingsUi === 'function') fillSettingsUi();
     applyVuCustomization();
-    syncAllSegThumbs();
+    v2SyncAllRangeSliders();
+    requestAnimationFrame(() => {
+      syncAllSegThumbs();
+      playBottomUpWave(document.getElementById('setHomeView'), '.set-cat-item', 12);
+    });
+  } else if (!instant) {
+    requestAnimationFrame(() => playBottomUpWave(document.getElementById('chatList'), '.chat-item', 14));
   }
-}
-
-window.togglePcCollapse = function() {
-  document.body.classList.toggle('pc-collapsed');
 };
 
-function enterPcMode() {
-  if (pcModeActive) return;
+function v2BindPcSwipeSwap() {
+  if (V2_PC.bound) return;
+  const sideEl = document.getElementById('pcSidebar');
+  if (!sideEl) return;
+  V2_PC.bound = true;
+
+  sideEl.addEventListener('touchstart', (e) => {
+    if (!V2_PC.active || V2_PC.collapsed || e.touches.length !== 1) return;
+    if (e.target.closest('input, textarea, select, .arc-stage, .m3-slider-wrap')) return;
+    V2_PC.dragging = true;
+    V2_PC.decided = false;
+    V2_PC.horiz = false;
+    V2_PC.startX = e.touches[0].clientX;
+    V2_PC.startY = e.touches[0].clientY;
+    V2_PC.lastDx = 0;
+  }, { passive: true });
+
+  sideEl.addEventListener('touchmove', (e) => {
+    if (!V2_PC.dragging || !V2_PC.active) return;
+    const dx = e.touches[0].clientX - V2_PC.startX;
+    const dy = e.touches[0].clientY - V2_PC.startY;
+
+    if (!V2_PC.decided) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      V2_PC.decided = true;
+      V2_PC.horiz = Math.abs(dx) > Math.abs(dy) * 1.15;
+      if (!V2_PC.horiz) { V2_PC.dragging = false; return; }
+      sideEl.classList.add('pc-swapping');
+      v2PcMainEls().forEach(el => el.classList.add('pc-swapping'));
+    }
+
+    e.preventDefault();
+    V2_PC.lastDx = dx;
+    const vw = window.innerWidth;
+    const sw = sideEl.offsetWidth || 320;
+    const travel = Math.max(180, vw - sw);
+    const baseP = (V2_PC.side === 'right') ? 1 : 0;
+    const p = Math.max(0, Math.min(1, baseP + (dx / travel)));
+    v2ApplyPcLayout(p);
+  }, { passive: false });
+
+  const endSwap = () => {
+    if (!V2_PC.dragging) return;
+    V2_PC.dragging = false;
+    sideEl.classList.remove('pc-swapping');
+    v2PcMainEls().forEach(el => el.classList.remove('pc-swapping'));
+    if (!V2_PC.horiz) return;
+
+    const threshold = 75;
+    if (V2_PC.side === 'left' && V2_PC.lastDx > threshold) {
+      window.setPcSide('right');
+    } else if (V2_PC.side === 'right' && V2_PC.lastDx < -threshold) {
+      window.setPcSide('left');
+    } else {
+      v2ApplyPcLayout();
+    }
+  };
+  sideEl.addEventListener('touchend', endSwap, { passive: true });
+  sideEl.addEventListener('touchcancel', endSwap, { passive: true });
+}
+
+function v2EnterPcMode() {
+  if (V2_PC.active) { v2ApplyPcLayout(); return; }
   const drawerEl = document.querySelector('#drawerBg > .drawer');
   const setSheetEl = document.querySelector('#settingsSheet > .sheet');
   const pChats = document.getElementById('pcPaneChats');
@@ -4584,188 +5345,138 @@ function enterPcMode() {
   if (typeof closeDrawer === 'function') closeDrawer();
   if (typeof closeSheets === 'function') closeSheets();
 
+  v2TagMainElements();
   pChats.appendChild(drawerEl);
   pSet.appendChild(setSheetEl);
-  // Помечаем крестик закрытия настроек внутри PC-панели
   const closeX = setSheetEl.querySelector('.sheet-head > button');
   if (closeX) closeX.classList.add('pc-hide-in-side');
 
-  pcModeActive = true;
+  V2_PC.active = true;
+  V2_PC.collapsed = false;
   document.body.classList.add('pc-mode');
-  document.body.classList.remove('pc-collapsed');
 
   if (typeof fillSettingsUi === 'function') fillSettingsUi();
   if (typeof showSettingsHome === 'function') showSettingsHome();
-  bindPcSwipeEvents();
-  setPcPane(pcPaneIdx, true);
-  requestAnimationFrame(() => syncAllSegThumbs(true));
+  v2BindPcSwipeSwap();
+  window.setPcPane(V2_PC.pane, true);
+  v2ApplyPcLayout();
+  requestAnimationFrame(() => { syncAllSegThumbs(true); v2SyncAllRangeSliders(); });
 }
 
-function exitPcMode() {
-  if (!pcModeActive) return;
+function v2ExitPcMode() {
+  if (!V2_PC.active) return;
   const drawerBg = document.getElementById('drawerBg');
   const setSheetBg = document.getElementById('settingsSheet');
   const drawerEl = document.querySelector('#pcPaneChats > .drawer');
   const setSheetEl = document.querySelector('#pcPaneSettings > .sheet');
+  const sideEl = document.getElementById('pcSidebar');
 
   if (drawerEl && drawerBg) drawerBg.appendChild(drawerEl);
   if (setSheetEl && setSheetBg) setSheetBg.appendChild(setSheetEl);
+  if (sideEl) sideEl.style.transform = '';
+  v2PcMainEls().forEach(el => { el.style.transform = ''; });
 
-  pcModeActive = false;
-  document.body.classList.remove('pc-mode', 'pc-collapsed');
+  V2_PC.active = false;
+  V2_PC.collapsed = false;
+  document.body.classList.remove('pc-mode', 'pc-collapsed', 'pc-side-right');
 }
 
-function evaluatePcMode() {
-  if (isLandscapePcEligible()) enterPcMode();
-  else exitPcMode();
-}
+window.evaluatePcMode = function() {
+  const ok = (vuPrefs.pcLandscape !== false) && window.innerWidth >= 640 && window.innerWidth > window.innerHeight * 1.05;
+  if (ok) v2EnterPcMode();
+  else v2ExitPcMode();
+};
 
-function bindPcSwipeEvents() {
-  if (pcSwipeBound) return;
-  const pager = document.getElementById('pcPager');
-  const track = document.getElementById('pcTrack');
-  if (!pager || !track) return;
-  pcSwipeBound = true;
-
-  pager.addEventListener('touchstart', (e) => {
-    if (!pcModeActive || e.touches.length !== 1) return;
-    if (e.target.closest('input, textarea, select, .arc-stage, .m3-slider-wrap')) return;
-    pcDragActive = true;
-    pcDragDecided = false;
-    pcDragHorizontal = false;
-    pcStartX = e.touches[0].clientX;
-    pcStartY = e.touches[0].clientY;
-    pcLastDx = 0;
-  }, { passive: true });
-
-  pager.addEventListener('touchmove', (e) => {
-    if (!pcDragActive || !pcModeActive) return;
-    const dx = e.touches[0].clientX - pcStartX;
-    const dy = e.touches[0].clientY - pcStartY;
-
-    if (!pcDragDecided) {
-      if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
-      pcDragDecided = true;
-      pcDragHorizontal = Math.abs(dx) > Math.abs(dy) * 1.15;
-      if (!pcDragHorizontal) { pcDragActive = false; return; }
-      track.classList.add('dragging');
-    }
-
-    e.preventDefault();
-    pcLastDx = dx;
-    const w = pager.offsetWidth || 320;
-    // progress 0 = Чаты, 1 = Настройки
-    let prog = pcPaneIdx - (dx / w);
-    if (prog < 0) prog = prog * 0.25;
-    if (prog > 1) prog = 1 + (prog - 1) * 0.25;
-    const clamped = Math.max(-0.12, Math.min(1.12, prog));
-    track.style.transform = 'translate3d(' + (-clamped * 50).toFixed(3) + '%, 0, 0)';
-
-    // Плавно двигаем верхнюю пилюлю-индикатор и масштаб панелей вслед за пальцем
-    const seg = document.getElementById('pcSeg');
-    const thumb = seg && seg.querySelector(':scope > .seg-thumb');
-    const b0 = document.getElementById('pcTabChats');
-    const b1 = document.getElementById('pcTabSettings');
-    if (thumb && b0 && b1) {
-      const t = Math.max(0, Math.min(1, prog));
-      const tx = b0.offsetLeft + (b1.offsetLeft - b0.offsetLeft) * t;
-      const tw = b0.offsetWidth + (b1.offsetWidth - b0.offsetWidth) * t;
-      thumb.classList.add('no-tr');
-      thumb.style.width = tw + 'px';
-      thumb.style.transform = 'translate3d(' + tx.toFixed(1) + 'px, 0, 0)';
-    }
-    const pChats = document.getElementById('pcPaneChats');
-    const pSet = document.getElementById('pcPaneSettings');
-    const t = Math.max(0, Math.min(1, prog));
-    if (pChats) {
-      pChats.style.opacity = String((1 - t * 0.55).toFixed(2));
-      pChats.style.transform = 'scale(' + (1 - t * 0.03).toFixed(3) + ')';
-    }
-    if (pSet) {
-      pSet.style.opacity = String((0.45 + t * 0.55).toFixed(2));
-      pSet.style.transform = 'scale(' + (0.97 + t * 0.03).toFixed(3) + ')';
-    }
-  }, { passive: false });
-
-  const endSwipe = () => {
-    if (!pcDragActive) return;
-    pcDragActive = false;
-    track.classList.remove('dragging');
-    const seg = document.getElementById('pcSeg');
-    const thumb = seg && seg.querySelector(':scope > .seg-thumb');
-    if (thumb) thumb.classList.remove('no-tr');
-    if (!pcDragHorizontal) return;
-
-    const w = pager.offsetWidth || 320;
-    const threshold = Math.min(68, w * 0.22);
-    if (pcPaneIdx === 0 && pcLastDx < -threshold) setPcPane(1);
-    else if (pcPaneIdx === 1 && pcLastDx > threshold) setPcPane(0);
-    else setPcPane(pcPaneIdx);
-  };
-
-  pager.addEventListener('touchend', endSwipe, { passive: true });
-  pager.addEventListener('touchcancel', endSwipe, { passive: true });
-}
-
-// В PC-режиме кнопки ☰ и ⚙ в шапке плавно переключают левую панель вместо открытия шторок
-(function hookPcNavAndInit() {
-  const _origOpenDrw = window.openDrawer;
+/* --- 6. ПОДКЛЮЧЕНИЕ НАВИГАЦИИ, ВОЛН И АВТОЗАПУСКА --- */
+(function v2Boot() {
+  const _origDrw = window.openDrawer;
   window.openDrawer = function() {
-    if (pcModeActive) {
-      if (document.body.classList.contains('pc-collapsed')) {
-        document.body.classList.remove('pc-collapsed');
-        setPcPane(0);
-      } else if (pcPaneIdx === 0) {
-        document.body.classList.add('pc-collapsed');
-      } else {
-        setPcPane(0);
-      }
+    if (V2_PC.active) {
+      if (V2_PC.collapsed) { V2_PC.collapsed = false; v2ApplyPcLayout(); window.setPcPane(0); }
+      else if (V2_PC.pane === 0) { V2_PC.collapsed = true; v2ApplyPcLayout(); }
+      else window.setPcPane(0);
       return;
     }
-    if (typeof _origOpenDrw === 'function') _origOpenDrw.apply(this, arguments);
+    if (typeof _origDrw === 'function') _origDrw.apply(this, arguments);
+    setTimeout(() => playBottomUpWave(document.getElementById('chatList'), '.chat-item', 14), 50);
   };
 
-  const _origOpenSet = window.openSettings;
+  const _origSet = window.openSettings;
   window.openSettings = function() {
-    if (pcModeActive) {
-      document.body.classList.remove('pc-collapsed');
+    if (V2_PC.active) {
+      V2_PC.collapsed = false;
+      v2ApplyPcLayout();
       if (typeof fillSettingsUi === 'function') fillSettingsUi();
       if (typeof showSettingsHome === 'function') showSettingsHome();
-      setPcPane(1);
+      window.setPcPane(1);
       return;
     }
-    if (typeof _origOpenSet === 'function') _origOpenSet.apply(this, arguments);
+    if (typeof _origSet === 'function') _origSet.apply(this, arguments);
+    v2SyncAllRangeSliders();
+    setTimeout(() => playBottomUpWave(document.getElementById('setHomeView'), '.set-cat-item', 12), 55);
   };
 
-  const _origOpenSetSec = window.openSettingsSection;
+  const _origSetSec = window.openSettingsSection;
   window.openSettingsSection = function(secId, title) {
-    if (pcModeActive) {
-      document.body.classList.remove('pc-collapsed');
-      setPcPane(1);
+    if (V2_PC.active) {
+      V2_PC.collapsed = false;
+      v2ApplyPcLayout();
+      window.setPcPane(1);
     }
-    if (typeof _origOpenSetSec === 'function') _origOpenSetSec.apply(this, arguments);
-    requestAnimationFrame(() => syncAllSegThumbs());
+    if (typeof _origSetSec === 'function') _origSetSec.apply(this, arguments);
+    if (secId === 'update' && !V2_UPD.state && !V2_UPD.checking) window.triggerUpdateCheck(false);
+    v2SyncAllRangeSliders();
+    setTimeout(() => {
+      syncAllSegThumbs();
+      const sub = document.getElementById('setSub_' + secId);
+      if (sub && secId !== 'models') playBottomUpWave(sub, ':scope > *', 12);
+    }, 45);
   };
 
   const _origOpenAgent = window.openAgentStudio;
   window.openAgentStudio = function() {
     if (typeof _origOpenAgent === 'function') _origOpenAgent.apply(this, arguments);
-    requestAnimationFrame(() => syncSegThumb(document.getElementById('vaTabsSeg'), true));
+    setTimeout(() => {
+      syncSegThumb(document.getElementById('vaTabsSeg'), true);
+      playBottomUpWave(document.getElementById('vaTimeline'), ':scope > *', 12);
+    }, 55);
+  };
+
+  const _origOpenStudio = window.openStudio;
+  window.openStudio = function() {
+    if (typeof _origOpenStudio === 'function') _origOpenStudio.apply(this, arguments);
+    setTimeout(() => v2SyncAllRangeSliders(), 60);
+  };
+
+  const _origFillSet = window.fillSettingsUi;
+  window.fillSettingsUi = function() {
+    if (typeof _origFillSet === 'function') _origFillSet.apply(this, arguments);
+    v2SyncAllRangeSliders();
   };
 
   bindM3ScaleSlider();
   applyVuCustomization();
+  v2SyncAllRangeSliders();
   pushSrvConfigToNative();
   updateServerUiState();
-  evaluatePcMode();
+  window.evaluatePcMode();
   requestAnimationFrame(() => syncAllSegThumbs(true));
 
+  // Синхронизируем версию сборки в описании категории обновлений
+  if (window.VoltAndroid && VoltAndroid.getAppVersionJson) {
+    try {
+      const lv = JSON.parse(VoltAndroid.getAppVersionJson());
+      const d = document.getElementById('updCatDesc');
+      if (d) d.innerText = 'Сборка #' + (lv.build || 0) + ' (v' + (lv.version || 'dev') + ')';
+    } catch (_) {}
+  }
+
   window.addEventListener('resize', () => {
-    evaluatePcMode();
+    window.evaluatePcMode();
+    if (V2_PC.active) v2ApplyPcLayout();
     requestAnimationFrame(() => syncAllSegThumbs(true));
   });
 
-  // Автозапуск локального сервера при старте, если включён в настройках
   if (srvCfg.autoStart) {
     setTimeout(() => {
       if (window.VoltAndroid && VoltAndroid.toggleLocalApiServer && !VoltAndroid.isLocalServerRunning()) {

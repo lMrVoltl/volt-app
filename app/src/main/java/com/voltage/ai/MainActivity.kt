@@ -1070,13 +1070,16 @@ class MainActivity : AppCompatActivity() {
                 val localDate = local.optString("date", "")
                 try {
                     val fastClient = client.newBuilder()
-                        .connectTimeout(6, TimeUnit.SECONDS)
-                        .readTimeout(8, TimeUnit.SECONDS)
-                        .callTimeout(12, TimeUnit.SECONDS)
+                        .connectTimeout(15, TimeUnit.SECONDS)
+                        .readTimeout(20, TimeUnit.SECONDS)
+                        .callTimeout(35, TimeUnit.SECONDS)
+                        .followRedirects(true)
+                        .followSslRedirects(true)
                         .build()
                     val req = Request.Builder()
                         .url(UPDATE_INFO_URL + "?t=" + System.currentTimeMillis())
-                        .header("User-Agent", "VoltAI/3.0")
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) VoltAI/3.0")
+                        .header("Accept", "application/json, */*")
                         .header("Cache-Control", "no-cache")
                         .build()
                     val body = fastClient.newCall(req).execute().use { resp ->
@@ -1123,6 +1126,7 @@ class MainActivity : AppCompatActivity() {
                     if (part.exists()) part.delete()
                     if (target.exists()) target.delete()
 
+                    runOnUiThread { webView.evaluateJavascript("window.onAppUpdateProgress('app_update', 2)", null) }
                     downloadSingleFile(url, target, 0, 100, "app_update", "window.onAppUpdateProgress")
 
                     if (!target.exists() || target.length() < 3_000_000L) {
