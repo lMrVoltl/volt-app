@@ -60,7 +60,6 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     cparams.n_threads_batch = std::max(safeThreads, 6);
     cparams.type_k = GGML_TYPE_Q8_0;
     cparams.type_v = GGML_TYPE_Q8_0;
-    cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
 
     g_ctx = llama_init_from_model(g_model, cparams);
     if (!g_ctx) {

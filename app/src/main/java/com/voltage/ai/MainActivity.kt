@@ -2370,7 +2370,7 @@ class MainActivity : AppCompatActivity() {
                         .url(endpoint)
                         .header("Content-Type", "application/json")
                         .header("Accept", "text/event-stream")
-                        .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json; charset=utf-8"), payload.toString()))
+                        .post(okhttp3.RequestBody.create(okhttp3.MediaType.get("application/json; charset=utf-8"), payload.toString()))
 
                     if (apiKey.isNotBlank()) {
                         reqBuilder.header("Authorization", "Bearer ${apiKey.trim()}")
