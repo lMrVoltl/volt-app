@@ -1055,6 +1055,52 @@
   }
   #promoStudioWave.sweep{top:125%}
 
+
+  /* === SMART CONTEXTUAL PROMO HINTS & PC PREVIEW === */
+  #promoHintPill{
+    position:fixed;left:50%;z-index:10060;
+    transform:translate(-50%,-10px) scale(.94);
+    max-width:min(380px, calc(100vw - 28px));width:max-content;
+    padding:9px 16px;border-radius:18px;text-align:center;
+    background:rgba(14,18,28,.58);
+    backdrop-filter:blur(18px) saturate(150%);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 10px 30px rgba(0,0,0,.28);
+    color:#f8fafc;pointer-events:none;
+    opacity:0;visibility:hidden;
+    transition:opacity .42s cubic-bezier(.22,1,.36,1), transform .48s cubic-bezier(.22,1,.36,1), top .35s ease, visibility .42s;
+  }
+  body.light #promoHintPill{
+    background:rgba(248,250,252,.66);
+    border:1px solid rgba(15,23,42,.12);
+    color:#0f172a;
+    box-shadow:0 10px 28px rgba(15,23,42,.14);
+  }
+  #promoHintPill.pos-top{top:max(10px, env(safe-area-inset-top))}
+  #promoHintPill.pos-chat{top:calc(max(12px, env(safe-area-inset-top)) + 60px)}
+  #promoHintPill.show{
+    opacity:1;visibility:visible;
+    transform:translate(-50%,0) scale(1);
+  }
+  #promoHintTitle{font-size:13px;font-weight:800;letter-spacing:-.01em}
+  #promoHintSub{font-size:11.5px;opacity:.82;margin-top:2px;line-height:1.3}
+
+  /* Принудительный показ PC-режима во время демо даже в вертикальной ориентации */
+  body.promo-pc-demo #pcSidebar{
+    display:flex !important;
+    position:fixed !important;
+    top:max(58px, env(safe-area-inset-top)) !important;
+    bottom:12px !important;
+    width:min(250px, 68vw) !important;
+    z-index:950 !important;
+    border-radius:22px !important;
+    box-shadow:0 18px 46px rgba(0,0,0,.45) !important;
+    transition:left .55s cubic-bezier(.22,1,.36,1), right .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1) !important;
+  }
+  body.promo-pc-demo:not(.pc-right) #pcSidebar{left:10px !important;right:auto !important}
+  body.promo-pc-demo.pc-right #pcSidebar{right:10px !important;left:auto !important}
+
 </style>
 </head>
 <body>
@@ -1064,6 +1110,7 @@
   <div class="vu-blob vu-b3"></div>
 </div>
 <div class="vu-notify-stack" id="voltNotifyStack"></div>
+<div id="promoHintPill" class="pos-top"><div id="promoHintTitle"></div><div id="promoHintSub"></div></div>
 <div class="promo-overlay" id="promoOverlay">
   <div class="promo-hud-top">
     <div class="promo-pill"><span class="promo-dot"></span><span id="promoSpeedTag">SHOWCASE • 1.0x</span></div>
@@ -5965,24 +6012,13 @@ const PROMO_STATE = {
   elapsed: 0,
   cursor: 0,
   events: [],
+  hintHideAt: 0,
   savedChats: null,
   savedChatId: null,
   savedActiveId: '',
   savedLight: false,
   lastTapTs: 0
 };
-
-function syncPromoAnimationsSpeed() {
-  if (!PROMO_STATE.active) return;
-  const sp = PROMO_STATE.speed;
-  try {
-    if (document.getAnimations) {
-      document.getAnimations().forEach(a => {
-        if (Math.abs(a.playbackRate - sp) > 0.01) a.playbackRate = sp;
-      });
-    }
-  } catch (_) {}
-}
 
 window.setPromoSpeed = function(val) {
   const sp = Math.max(0.25, Math.min(2.0, parseFloat(val) || 1.0));
@@ -5994,36 +6030,28 @@ window.setPromoSpeed = function(val) {
   if (lbl) lbl.innerText = sp.toFixed(2).replace(/\.00$/, '.0') + 'x';
   if (rng && Math.abs(parseFloat(rng.value) - sp) > 0.01) rng.value = sp;
   if (PROMO_STATE.active) {
-    applyPromoCssSpeed(sp);
-    syncPromoAnimationsSpeed();
+    document.documentElement.style.setProperty('--anim-dur', Math.round(520 / sp) + 'ms');
   }
 };
 
-function applyPromoCssSpeed(sp) {
-  let st = document.getElementById('promoSpeedStyle');
-  if (!st) {
-    st = document.createElement('style');
-    st.id = 'promoSpeedStyle';
-    document.head.appendChild(st);
-  }
-  const dur = Math.round(520 / sp);
-  const tr = (0.38 / sp).toFixed(3);
-  document.documentElement.style.setProperty('--anim-dur', dur + 'ms');
-  st.textContent = `
-    body.promo-running .sheet,
-    body.promo-running .drawer,
-    body.promo-running .set-subview,
-    body.promo-running .arc-card,
-    body.promo-running .msg,
-    body.promo-running .seg-pill,
-    body.promo-running #promoStudioDemoImg,
-    body.promo-running #promoStudioWave {
-      transition-duration: ${tr}s !important;
-    }
-  `;
+function showPromoHint(title, sub, posMode, showMs) {
+  const pill = document.getElementById('promoHintPill');
+  const t = document.getElementById('promoHintTitle');
+  const s = document.getElementById('promoHintSub');
+  if (!pill) return;
+  pill.classList.remove('pos-top', 'pos-chat');
+  pill.classList.add(posMode === 'chat' ? 'pos-chat' : 'pos-top');
+  if (t) t.innerText = title;
+  if (s) s.innerText = sub || '';
+  pill.classList.add('show');
+  PROMO_STATE.hintHideAt = PROMO_STATE.elapsed + (showMs || 2800);
 }
 
-// Двойной тап по экрану во время промо-ролика останавливает его
+function hidePromoHint() {
+  document.getElementById('promoHintPill')?.classList.remove('show');
+  PROMO_STATE.hintHideAt = 0;
+}
+
 (function bindPromoExit() {
   const ov = document.getElementById('promoOverlay');
   if (!ov || ov.dataset.exitBound) return;
@@ -6042,144 +6070,153 @@ function promoBuildTimeline() {
   const ev = [];
   const at = (ms, fn) => ev.push({ t: ms, fn });
 
-  // Утилита плавного скролла элемента за счёт rAF-таймлайна
-  const smoothScroll = (elGetter, targetTop, startMs, durMs) => {
-    const steps = 18;
+  const smoothScroll = (elGetter, fromY, toY, startMs, durMs) => {
+    const steps = 28;
     for (let i = 1; i <= steps; i++) {
       const k = i / steps;
       const ease = k < 0.5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+      const y = Math.round(fromY + (toY - fromY) * ease);
       at(startMs + Math.round(durMs * k), () => {
         const el = elGetter();
-        if (el) el.scrollTop = Math.round(targetTop * ease);
+        if (el) el.scrollTop = y;
       });
     }
   };
 
-  // === АКТ 1: Дуговой Хаб моделей + Qwen/Volt + Выгрузка RAM (0.0с - 11.5с) ===
-  at(100, () => {
+  // === АКТ 1: Дуговой Хаб моделей + Qwen/Volt + Выгрузка RAM (0.0с - 12.0с) ===
+  at(120, () => {
     openSettings();
     openSettingsSection('models', 'Хаб моделей ИИ');
+    showPromoHint('Дуговой Хаб моделей', 'Локальные модели с плавной дугой и выгрузкой RAM', 'top', 3100);
     VOLT_SFX.play('swoosh');
   });
-  at(1600, () => {
-    const sub = document.getElementById('setSub_models');
-    if (sub) sub.scrollTo({ top: 185, behavior: 'smooth' });
-  });
-  at(2800, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
+  smoothScroll(() => document.getElementById('setSub_models'), 0, 195, 1100, 1100);
+  at(2700, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
   at(4100, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
-  at(5400, () => { if (typeof arcStep === 'function') arcStep(-1); VOLT_SFX.play('tap'); });
-  at(6700, () => { if (typeof setModelNamingMode === 'function') setModelNamingMode('official'); VOLT_SFX.play('tap'); });
-  at(8100, () => { if (typeof setModelNamingMode === 'function') setModelNamingMode('volt'); VOLT_SFX.play('tap'); });
-  at(9100, () => {
-    const sub = document.getElementById('setSub_models');
-    if (sub) sub.scrollTo({ top: 0, behavior: 'smooth' });
+  at(5500, () => { if (typeof arcStep === 'function') arcStep(-1); VOLT_SFX.play('tap'); });
+  at(6700, () => {
+    showPromoHint('Названия моделей', 'Переключение между Volt и официальными Qwen', 'top', 2400);
+    if (typeof setModelNamingMode === 'function') setModelNamingMode('official');
+    VOLT_SFX.play('tap');
   });
+  at(8300, () => {
+    if (typeof setModelNamingMode === 'function') setModelNamingMode('volt');
+    VOLT_SFX.play('tap');
+  });
+  smoothScroll(() => document.getElementById('setSub_models'), 195, 0, 9100, 1000);
   at(10300, () => {
+    showPromoHint('Очистка памяти', 'Выгрузка модели из RAM одним нажатием', 'top', 2200);
     const lbl = document.getElementById('ramActiveLabel');
     if (lbl) lbl.innerText = 'Оперативная память очищена (0 МБ)';
     VOLT_SFX.play('swoosh');
   });
 
-  // === АКТ 2: Облачные провайдеры API (11.6с - 18.0с) ===
-  at(11600, () => {
+  // === АКТ 2: Облачные провайдеры API (12.6с - 19.2с) ===
+  at(12600, () => {
     openSettingsSection('api', 'API и сервер');
+    showPromoHint('Облачные API', 'Подключай Groq, OpenRouter, DeepSeek и Gemini', 'top', 3000);
     VOLT_SFX.play('swoosh');
   });
-  smoothScroll(() => document.getElementById('setSub_api'), 340, 12600, 1200);
-  at(14400, () => { if (typeof applyCloudPreset === 'function') applyCloudPreset('groq'); VOLT_SFX.play('tap'); });
-  at(15700, () => { if (typeof applyCloudPreset === 'function') applyCloudPreset('openrouter'); VOLT_SFX.play('tap'); });
-  at(17000, () => { if (typeof applyCloudPreset === 'function') applyCloudPreset('deepseek'); VOLT_SFX.play('done'); });
+  smoothScroll(() => document.getElementById('setSub_api'), 0, 340, 13400, 1200);
+  at(15200, () => { if (typeof applyCloudPreset === 'function') applyCloudPreset('groq'); VOLT_SFX.play('tap'); });
+  at(16600, () => { if (typeof applyCloudPreset === 'function') applyCloudPreset('openrouter'); VOLT_SFX.play('tap'); });
+  at(18000, () => { if (typeof applyCloudPreset === 'function') applyCloudPreset('deepseek'); VOLT_SFX.play('done'); });
 
-  // === АКТ 3: Оформление и смена темы Светлая <-> Тёмная (18.4с - 24.0с) ===
-  at(18400, () => {
+  // === АКТ 3: Оформление и переключение тем (19.6с - 25.0с) ===
+  at(19600, () => {
     openSettingsSection('ui', 'Оформление');
+    showPromoHint('Оформление Material You', 'Мгновенная смена тёмной и светлой темы', 'top', 2600);
     VOLT_SFX.play('swoosh');
   });
-  at(20000, () => {
-    if (typeof toggleThemeMode === 'function') toggleThemeMode(true);
-    VOLT_SFX.play('tap');
-  });
-  at(22200, () => {
-    if (typeof toggleThemeMode === 'function') toggleThemeMode(false);
-    VOLT_SFX.play('tap');
-  });
+  at(21200, () => { if (typeof toggleThemeMode === 'function') toggleThemeMode(true); VOLT_SFX.play('tap'); });
+  at(23300, () => { if (typeof toggleThemeMode === 'function') toggleThemeMode(false); VOLT_SFX.play('tap'); });
 
-  // === АКТ 4: Живой чат — набор промпта и пословный стрим ответа (24.2с - 36.5с) ===
-  at(24200, () => {
+  // === АКТ 4: Живой чат — набор промпта и плавный стрим ответа (25.2с - 38.0с) ===
+  at(25200, () => {
     closeSheets();
     const demoId = 'promo_demo_chat';
     chats = chats.filter(c => c.id !== demoId);
     chats.unshift({ id: demoId, title: 'Оптимизация Edge AI', messages: [] });
     switchChat(demoId);
+    showPromoHint('Гибридный чат', 'Быстрый ввод и локальная генерация без интернета', 'chat', 2800);
     VOLT_SFX.play('swoosh');
   });
 
   const qText = 'Напиши быстрый GLSL-шейдер размытия для мобильного GPU';
   for (let i = 1; i <= qText.length; i++) {
     const chIdx = i;
-    at(25300 + i * 42, () => {
+    at(26200 + i * 44, () => {
       const inp = document.getElementById('inp');
       if (inp) {
         inp.value = qText.slice(0, chIdx);
         inp.style.height = 'auto';
         inp.style.height = Math.min(120, inp.scrollHeight) + 'px';
       }
-      if (chIdx % 4 === 0) VOLT_SFX.play('tap');
+      if (chIdx % 5 === 0) VOLT_SFX.play('tap');
     });
   }
 
-  at(28100, () => {
+  at(29100, () => {
     const inp = document.getElementById('inp');
     if (inp) { inp.value = ''; inp.style.height = 'auto'; }
     const c = chats.find(x => x.id === 'promo_demo_chat');
     if (c) {
       c.messages.push({ role: 'user', text: qText, llmText: qText });
-      c.messages.push({ role: 'bot', text: '', llmText: '' });
       renderCurrentChat(true);
+    }
+    if (typeof appendBotPlaceholder === 'function') {
+      appendBotPlaceholder('Q8_0 KV-кэш • генерация ответа...');
     }
     setGenerating(true);
     VOLT_SFX.play('tap');
   });
 
   const answerChunks = [
-    'Готово! ', 'Двухпроходный ', '**Kawase Blur** ', 'для мобильного GPU:\n\n',
-    '```glsl\n', 'precision mediump float;\n', 'uniform sampler2D uTex;\n',
-    'varying vec2 vUv;\n', 'void main() {\n',
-    '  vec4 c = texture2D(uTex, vUv + vec2(0.004));\n',
-    '  gl_FragColor = c;\n', '}\n```\n\n',
-    'Работает на **120 FPS** ', 'локально и без нагрева.'
+    'Готово! ', 'Двухпроходный ', '<b>Kawase Blur</b> ', 'для мобильного GPU:<br><br>',
+    '<pre style="background:rgba(0,0,0,.35);padding:10px 12px;border-radius:12px;overflow-x:auto;font-size:12px;line-height:1.45;margin:6px 0"><code>precision mediump float;\n',
+    'uniform sampler2D uTex;\n',
+    'varying vec2 vUv;\n',
+    'void main() {\n',
+    '  gl_FragColor = texture2D(uTex, vUv + vec2(0.004));\n',
+    '}</code></pre>',
+    '<br>Скорость: <b>120 FPS</b> ', 'локально и без нагрева.'
   ];
-  let acc = '';
+  let accHtml = '';
   answerChunks.forEach((chunk, idx) => {
-    acc += chunk;
-    const snap = acc;
-    at(29200 + idx * 380, () => {
-      const c = chats.find(x => x.id === 'promo_demo_chat');
-      if (c && c.messages.length) {
-        c.messages[c.messages.length - 1].text = snap;
-        renderCurrentChat(true);
+    accHtml += chunk;
+    const snap = accHtml;
+    at(30200 + idx * 420, () => {
+      if (activeBotEl) {
+        activeBotEl.innerHTML = snap;
+        const chatEl = document.getElementById('chat');
+        if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+      }
+      if (activeStatsEl) {
+        activeStatsEl.innerText = `⚡ ${12 + idx * 4} tok • ${(28.4 + idx * 0.6).toFixed(1)} tok/s • Q8_0`;
       }
     });
   });
 
-  at(35200, () => {
+  at(36200, () => {
     setGenerating(false);
+    if (activeSparkEl) activeSparkEl.classList.remove('thinking');
     VOLT_SFX.play('done');
   });
 
-  // === АКТ 5: Автономный Volt Agent (36.8с - 45.5с) ===
-  at(36800, () => {
+  // === АКТ 5: Автономный Volt Agent (38.2с - 47.0с) ===
+  at(38200, () => {
     if (typeof openAgentStudio === 'function') openAgentStudio();
+    showPromoHint('Автономный Volt Agent', 'Работа с кодом, файлами и устройством по шагам', 'top', 3000);
     VOLT_SFX.play('swoosh');
   });
-  at(38200, () => { if (typeof setVaMode === 'function') setVaMode('device'); VOLT_SFX.play('tap'); });
-  at(39400, () => { if (typeof setVaMode === 'function') setVaMode('hybrid'); VOLT_SFX.play('tap'); });
-  at(40400, () => {
+  at(39800, () => { if (typeof setVaMode === 'function') setVaMode('device'); VOLT_SFX.play('tap'); });
+  at(41100, () => { if (typeof setVaMode === 'function') setVaMode('hybrid'); VOLT_SFX.play('tap'); });
+  at(42200, () => {
     const vi = document.getElementById('vaInp');
     if (vi) vi.value = 'Оптимизируй KV-кэш Q8_0 и проверь сборку';
     VOLT_SFX.play('tap');
   });
-  at(41400, () => {
+  at(43300, () => {
     const tl = document.getElementById('vaTimeline');
     if (tl) {
       tl.innerHTML =
@@ -6187,7 +6224,7 @@ function promoBuildTimeline() {
     }
     VOLT_SFX.play('tap');
   });
-  at(43000, () => {
+  at(44900, () => {
     const tl = document.getElementById('vaTimeline');
     if (tl) {
       tl.innerHTML +=
@@ -6196,14 +6233,20 @@ function promoBuildTimeline() {
     VOLT_SFX.play('done');
   });
 
-  // === АКТ 6: Volt Студия — генерация и волна проявления (45.8с - 54.0с) ===
-  at(45800, () => {
+  // === АКТ 6: Volt Студия — родное окно + волна проявления (47.4с - 56.5с) ===
+  at(47400, () => {
     closeSheets();
     if (typeof openStudio === 'function') openStudio();
+    showPromoHint('Volt Студия', 'Локальная генерация и редактирование фото', 'top', 2900);
     VOLT_SFX.play('swoosh');
   });
-  at(47200, () => {
-    const sheet = document.getElementById('studioSheet');
+  at(48800, () => {
+    const ta = document.querySelector('#sdPromptCard textarea, #studioSheet textarea');
+    if (ta) ta.value = 'Неоновый ночной мегаполис, киберпанк, мягкий дождь, 4K';
+    VOLT_SFX.play('tap');
+  });
+  at(49900, () => {
+    const sheet = document.querySelector('#studioSheet .sheet');
     if (sheet && !document.getElementById('promoStudioDemoBox')) {
       const box = document.createElement('div');
       box.id = 'promoStudioDemoBox';
@@ -6217,28 +6260,44 @@ function promoBuildTimeline() {
         '<path d="M295 155 L345 155 L312 215 L340 215 L292 285 L312 225 L285 225 Z" fill="#e0f2fe" opacity="0.92"/></svg>'
       );
       box.innerHTML = `<img id="promoStudioDemoImg" src="data:image/svg+xml;utf8,${svgArt}"><div id="promoStudioWave"></div>`;
-      const body = sheet.querySelector('.sheet-body') || sheet;
-      body.insertBefore(box, body.firstChild);
+      const promptCard = document.getElementById('sdPromptCard');
+      if (promptCard && promptCard.parentNode) {
+        promptCard.parentNode.insertBefore(box, promptCard.nextSibling);
+      } else {
+        sheet.appendChild(box);
+      }
+      sheet.scrollTo({ top: 180, behavior: 'smooth' });
     }
     VOLT_SFX.play('swoosh');
   });
-  at(48200, () => {
+  at(50900, () => {
     document.getElementById('promoStudioDemoImg')?.classList.add('clear');
     document.getElementById('promoStudioWave')?.classList.add('sweep');
   });
-  at(50800, () => { VOLT_SFX.play('done'); });
+  at(53600, () => { VOLT_SFX.play('done'); });
 
-  // === АКТ 7: Боковое меню и чистый финал (52.5с - 56.5с) ===
-  at(52500, () => {
+  // === АКТ 7: Горизонтальный PC-режим со свайпом панели (55.2с - 63.5с) ===
+  at(55200, () => {
     closeSheets();
-    if (typeof openDrawer === 'function') openDrawer();
+    document.body.classList.add('promo-pc-demo');
+    showPromoHint('Горизонтальный PC-режим', 'Боковая панель чатов и настроек с переносом по свайпу', 'top', 3100);
     VOLT_SFX.play('swoosh');
   });
-  at(54500, () => {
-    if (typeof closeDrawer === 'function') closeDrawer();
+  at(57400, () => {
+    document.getElementById('pcTabSettings')?.click();
+    VOLT_SFX.play('tap');
+  });
+  at(59300, () => {
+    document.body.classList.add('pc-right');
+    if (typeof togglePcSide === 'function') togglePcSide();
+    VOLT_SFX.play('swoosh');
+  });
+  at(61400, () => {
+    document.getElementById('pcTabChats')?.click();
+    document.body.classList.remove('pc-right');
     VOLT_SFX.play('done');
   });
-  at(56200, () => {
+  at(63400, () => {
     stopPromoShowcase(true);
   });
 
@@ -6249,11 +6308,13 @@ function promoBuildTimeline() {
 function promoTick(ts) {
   if (!PROMO_STATE.active) return;
   if (!PROMO_STATE.lastTs) PROMO_STATE.lastTs = ts;
-  const dt = Math.min(100, ts - PROMO_STATE.lastTs);
+  const dt = Math.min(80, ts - PROMO_STATE.lastTs);
   PROMO_STATE.lastTs = ts;
   PROMO_STATE.elapsed += dt * PROMO_STATE.speed;
 
-  syncPromoAnimationsSpeed();
+  if (PROMO_STATE.hintHideAt && PROMO_STATE.elapsed >= PROMO_STATE.hintHideAt) {
+    hidePromoHint();
+  }
 
   while (PROMO_STATE.cursor < PROMO_STATE.events.length &&
          PROMO_STATE.events[PROMO_STATE.cursor].t <= PROMO_STATE.elapsed) {
@@ -6276,6 +6337,7 @@ window.startPromoShowcase = function() {
   PROMO_STATE.lastTs = 0;
   PROMO_STATE.elapsed = 0;
   PROMO_STATE.cursor = 0;
+  PROMO_STATE.hintHideAt = 0;
   PROMO_STATE.events = promoBuildTimeline();
 
   PROMO_STATE.savedChats = JSON.parse(JSON.stringify(chats));
@@ -6287,7 +6349,7 @@ window.startPromoShowcase = function() {
   if (typeof closeDrawer === 'function') closeDrawer();
 
   document.body.classList.add('promo-running');
-  applyPromoCssSpeed(PROMO_STATE.speed);
+  document.documentElement.style.setProperty('--anim-dur', Math.round(520 / PROMO_STATE.speed) + 'ms');
   document.getElementById('promoOverlay')?.classList.add('active');
 
   PROMO_STATE.rafId = requestAnimationFrame(promoTick);
@@ -6298,9 +6360,9 @@ window.stopPromoShowcase = function(completed) {
   if (PROMO_STATE.rafId) cancelAnimationFrame(PROMO_STATE.rafId);
   PROMO_STATE.rafId = 0;
 
-  document.body.classList.remove('promo-running');
+  hidePromoHint();
+  document.body.classList.remove('promo-running', 'promo-pc-demo', 'pc-right');
   document.getElementById('promoOverlay')?.classList.remove('active');
-  document.getElementById('promoSpeedStyle')?.remove();
   document.getElementById('promoStudioDemoBox')?.remove();
   document.documentElement.style.setProperty('--anim-dur', Math.round(560 * (vuPrefs.animScale || 1)) + 'ms');
 
@@ -6323,7 +6385,6 @@ window.stopPromoShowcase = function(completed) {
   if (tl) tl.innerHTML = '';
 };
 
-// Синхронизируем сохранённую скорость ползунка при загрузке
 setTimeout(() => { setPromoSpeed(PROMO_STATE.speed); }, 100);
 
 /* --- ОНБОРДИНГ ПОСЛЕ ОБНОВЛЕНИЯ И АВТОЗАГРУЗКА МОДЕЛИ --- */

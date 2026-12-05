@@ -5,25 +5,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Необычная разомкнутая орбитальная дуга-скоба -->
-    <path
-        android:pathData="M31,34 A28,28 0 1,0 77,74"
-        android:strokeWidth="3.6"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="26"
-                android:startY="32"
-                android:endX="78"
-                android:endY="76">
-                <item android:color="#FF38BDF8" android:offset="0.0"/>
-                <item android:color="#FF2563EB" android:offset="1.0"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Верхний кристаллический сегмент молнии (ледяной циан) -->
+    <!-- Верхний сегмент молнии -->
     <path android:pathData="M59,24 L37,56 L53,56 L49,64 L64,46 L52,46 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -38,7 +20,7 @@
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Нижний силовой сегмент молнии со смещением (электрик-синий) -->
+    <!-- Нижний сегмент молнии -->
     <path android:pathData="M55,51 L71,51 L49,84 L55,61 L44,61 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -53,8 +35,8 @@
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Нейронная искра-узел в правом верхнем секторе -->
+    <!-- Маленькая звёздочка -->
     <path
-        android:pathData="M74,28 L76.8,33.2 L82,36 L76.8,38.8 L74,44 L71.2,38.8 L66,36 L71.2,33.2 Z"
+        android:pathData="M73,30 L75.1,34.1 L79.2,36.2 L75.1,38.3 L73,42.4 L70.9,38.3 L66.8,36.2 L70.9,34.1 Z"
         android:fillColor="#FF7DD3FC"/>
 </vector>
