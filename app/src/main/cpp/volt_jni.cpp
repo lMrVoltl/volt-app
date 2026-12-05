@@ -56,8 +56,11 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     cparams.n_ctx = safeCtx;
     cparams.n_batch = 512;
     cparams.n_ubatch = 256;
-    cparams.n_threads = safeThreads;
-    cparams.n_threads_batch = safeThreads;
+    cparams.n_threads = std::min(safeThreads, 4);
+    cparams.n_threads_batch = std::max(safeThreads, 6);
+    cparams.type_k = GGML_TYPE_Q8_0;
+    cparams.type_v = GGML_TYPE_Q8_0;
+    cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
 
     g_ctx = llama_init_from_model(g_model, cparams);
     if (!g_ctx) {
@@ -77,6 +80,17 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         env->ReleaseStringUTFChars(jmmproj, mmpath);
     }
     return JNI_TRUE;
+}
+
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_voltage_ai_MainActivity_nativeUnloadModel(JNIEnv*, jobject) {
+    g_stop = true;
+    std::lock_guard<std::mutex> lock(g_llama_mtx);
+    if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
+    if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
+    if (g_model) { llama_model_free(g_model); g_model = nullptr; }
+    g_lastMtmdErr.clear();
 }
 
 extern "C" JNIEXPORT void JNICALL

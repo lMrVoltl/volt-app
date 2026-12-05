@@ -915,6 +915,74 @@
   .upd-ring-wrap.available .upd-ring-center{color:var(--acc)}
   .upd-ring-wrap.err .upd-ring-center{color:var(--warn)}
 
+
+  /* === PROMO VIDEO / ONBOARDING & SOUND DESIGN === */
+  .promo-overlay{
+    position:fixed;inset:0;z-index:10050;
+    pointer-events:none;display:none;flex-direction:column;justify-content:space-between;
+    padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  }
+  .promo-overlay.active{display:flex}
+  .promo-hud-top{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    pointer-events:auto;
+    background:rgba(18,20,24,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid rgba(var(--acc-rgb),.35);border-radius:999px;padding:6px 12px;
+    box-shadow:0 8px 28px rgba(0,0,0,.35);
+    animation:vuBottomUp .45s var(--anim-ease) both;
+  }
+  .promo-pill{font-size:11.5px;font-weight:800;color:var(--acc);display:flex;align-items:center;gap:6px}
+  .promo-dot{width:8px;height:8px;border-radius:50%;background:#ef4444;animation:vuHaloPulse 1.2s infinite}
+  .promo-close{
+    background:rgba(255,255,255,.1);border:none;color:var(--txt);
+    padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;
+  }
+  .promo-caption-wrap{
+    align-self:center;max-width:420px;width:100%;text-align:center;
+    pointer-events:none;margin-bottom:8px;
+  }
+  .promo-caption{
+    display:inline-block;padding:12px 18px;border-radius:22px;
+    background:rgba(15,17,21,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid rgba(var(--acc-rgb),.38);color:#fff;
+    box-shadow:0 14px 36px rgba(0,0,0,.45);
+    transform:translateY(18px) scale(.95);opacity:0;
+    transition:transform .45s var(--anim-ease),opacity .35s ease;
+  }
+  .promo-caption.show{transform:translateY(0) scale(1);opacity:1}
+  .promo-cap-title{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .promo-cap-sub{font-size:12px;color:#cbd5e1;margin-top:3px}
+  .promo-prog-bar{
+    height:3px;width:100%;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden;margin-top:8px;
+  }
+  .promo-prog-fill{height:100%;width:0%;background:var(--acc);transition:width .25s linear}
+
+  /* Приветственное окно после обновления */
+  .onb-modal-bg{
+    position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.62);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    display:none;align-items:center;justify-content:center;padding:18px;
+  }
+  .onb-modal-bg.open{display:flex;animation:fadeIn .35s ease both}
+  .onb-card{
+    max-width:360px;width:100%;background:var(--card);border:1px solid rgba(var(--acc-rgb),.35);
+    border-radius:28px;padding:22px 20px;text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);
+    animation:vuBottomUp .52s var(--anim-ease) both;
+  }
+  .onb-ico{
+    width:56px;height:56px;border-radius:18px;margin:0 auto 12px;
+    background:rgba(var(--acc-rgb),.16);color:var(--acc);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .cloud-preset-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .cloud-chip{
+    border:1px solid var(--bdr);background:var(--card);color:var(--sub);
+    padding:6px 10px;border-radius:11px;font-size:11.5px;font-weight:700;cursor:pointer;
+    transition:all .2s ease;
+  }
+  .cloud-chip.active{background:var(--acc);color:var(--accTxt);border-color:var(--acc)}
+
 </style>
 </head>
 <body>
@@ -924,6 +992,34 @@
   <div class="vu-blob vu-b3"></div>
 </div>
 <div class="vu-notify-stack" id="voltNotifyStack"></div>
+<div class="promo-overlay" id="promoOverlay">
+  <div class="promo-hud-top">
+    <div class="promo-pill"><span class="promo-dot"></span><span id="promoSpeedTag">SHOWCASE • 1.0x</span></div>
+    <button type="button" class="promo-close" onclick="stopPromoShowcase()">✕ Завершить</button>
+  </div>
+  <div class="promo-caption-wrap">
+    <div class="promo-caption" id="promoCaption">
+      <div class="promo-cap-title" id="promoCapTitle">Volt AI</div>
+      <div class="promo-cap-sub" id="promoCapSub">Локальный и облачный интеллект</div>
+      <div class="promo-prog-bar"><div class="promo-prog-fill" id="promoProgFill"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="onb-modal-bg" id="onbModalBg">
+  <div class="onb-card">
+    <div class="onb-ico">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    </div>
+    <div style="font-size:18px;font-weight:800;color:var(--txt)">Добро пожаловать в Volt AI</div>
+    <div style="font-size:13px;color:var(--sub);margin-top:6px;line-height:1.45">
+      Приложение обновилось! Посмотри короткое интерактивное видео-обучение по новым возможностям или сразу переходи к работе.
+    </div>
+    <button type="button" class="btn" style="width:100%;margin-top:16px" onclick="acceptOnboardingPromo()">▶ Посмотреть видео-обучение</button>
+    <button type="button" class="btn sec" style="width:100%;margin-top:8px" onclick="skipOnboardingPromo()">Пропустить</button>
+  </div>
+</div>
+
 <aside class="pc-sidebar" id="pcSidebar" aria-label="Боковая панель">
   <div class="pc-side-top" id="pcDragHandle">
     <div class="pc-seg seg-sliding" id="pcSeg">
@@ -1384,6 +1480,39 @@
           <div class="safe-note" id="srvSafeNote">🔒 <b>Только на устройстве:</b> адрес <code>127.0.0.1</code> виден только приложениям на этом смартфоне.</div>
         </div>
       </div>
+
+      <div class="card" id="cloudApiCard" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="font-size:15px;font-weight:800">☁ Облачные провайдеры API</div>
+          <label class="volt-switch">
+            <input type="checkbox" id="cloudEnabledChk" onchange="saveCloudCfg()">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+        <div class="set-hint" style="margin-top:4px">Подключай внешние мощности (OpenRouter, Groq, DeepSeek, OpenAI, Gemini) напрямую без локальной нагрузки на RAM.</div>
+
+        <div class="cloud-preset-row" id="cloudPresets">
+          <button type="button" class="cloud-chip" data-p="groq" onclick="applyCloudPreset('groq')">Groq</button>
+          <button type="button" class="cloud-chip" data-p="openrouter" onclick="applyCloudPreset('openrouter')">OpenRouter</button>
+          <button type="button" class="cloud-chip" data-p="deepseek" onclick="applyCloudPreset('deepseek')">DeepSeek</button>
+          <button type="button" class="cloud-chip" data-p="openai" onclick="applyCloudPreset('openai')">OpenAI</button>
+          <button type="button" class="cloud-chip" data-p="gemini" onclick="applyCloudPreset('gemini')">Gemini</button>
+        </div>
+
+        <div style="margin-top:10px">
+          <div class="srv-lbl">Base URL (OpenAI-совместимый)</div>
+          <input type="text" id="cloudUrlInp" class="srv-inp" placeholder="https://api.groq.com/openai/v1" oninput="saveCloudCfg()">
+        </div>
+        <div style="margin-top:8px">
+          <div class="srv-lbl">API Key</div>
+          <input type="password" id="cloudKeyInp" class="srv-inp" placeholder="sk-..." oninput="saveCloudCfg()">
+        </div>
+        <div style="margin-top:8px">
+          <div class="srv-lbl">ID модели на сервере</div>
+          <input type="text" id="cloudModelInp" class="srv-inp" placeholder="llama-3.3-70b-versatile" oninput="saveCloudCfg()">
+        </div>
+        <button type="button" class="btn" style="width:100%;margin-top:12px" onclick="activateCloudModel()">⚡ Использовать облачную модель</button>
+      </div>
     </div>
 
     <div id="setSub_ui" class="set-subview">
@@ -1507,6 +1636,17 @@
 
         <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">
           <div>
+            <div style="font-size:13.5px;font-weight:600">Звуковые эффекты интерфейса</div>
+            <div class="set-hint">Мягкие синтезированные клики, переходы и сигналы завершения</div>
+          </div>
+          <label class="volt-switch">
+            <input type="checkbox" id="vuSoundToggle" checked onchange="setVuOption('uiSounds', this.checked)">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+
+        <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">
+          <div>
             <div style="font-size:13.5px;font-weight:600">Волна проявления фото</div>
             <div class="set-hint">Световой эффект проявления сверху вниз после генерации</div>
           </div>
@@ -1586,6 +1726,22 @@
     </div>
 
     <div id="setSub_models" class="set-subview">
+      <div class="card" id="ramUnloadCard" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <div style="font-size:14px;font-weight:700">Память и автозапуск</div>
+            <div class="set-hint" id="ramActiveLabel">Модель не загружена в RAM</div>
+          </div>
+          <button type="button" class="btn sec" style="width:auto;margin-top:0;padding:8px 12px;font-size:12px" onclick="unloadModelFromRam()">🗑 Выгрузить из RAM</button>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
+          <div class="srv-lbl">Модель по умолчанию при старте</div>
+          <select id="defaultModelSel" class="srv-inp" style="font-family:inherit" onchange="saveDefaultModelPref(this.value)">
+            <option value="none">Не загружать автоматически</option>
+            <option value="last">Последняя использованная</option>
+          </select>
+        </div>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <span style="font-size:12px;color:var(--sub);font-weight:600">Режим названий моделей</span>
         <span id="arcRamChip" style="font-size:11.5px;color:var(--acc);font-weight:600"></span>
@@ -1652,6 +1808,24 @@
 
         <button type="button" class="btn" id="updInstallBtn" style="display:none;width:100%;margin-top:14px" onclick="startAppUpdateDownload()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> <span>Скачать и установить</span></button>
         <button type="button" class="btn sec" id="updCheckBtn" style="width:100%;margin-top:8px" onclick="triggerUpdateCheck(true)"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> <span>Проверить обновления</span></button>
+      </div>
+
+      <div class="upd-info-card" id="promoLaunchCard">
+        <div class="upd-info-title">Демонстрация и обучение</div>
+        <div style="font-size:12.5px;color:var(--sub);line-height:1.45;margin-bottom:10px">
+          Интерактивный шоукейс всех функций поверх интерфейса (без траты ресурсов). Удобно для ознакомления и записи видео.
+        </div>
+        <button type="button" class="btn" style="width:100%" onclick="startPromoShowcase()">▶ Видео-обучение (Промо-ролик)</button>
+        <div style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:4px">
+            <span>Скорость видео и звука</span>
+            <span id="promoSpeedVal" style="color:var(--acc)">1.0x</span>
+          </div>
+          <input type="range" id="promoSpeedRange" min="0.25" max="2.0" step="0.05" value="1.0" oninput="setPromoSpeed(this.value)">
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--sub);margin-top:2px">
+            <span>0.25x (Замедленно)</span><span>1.0x</span><span>2.0x (Быстро)</span>
+          </div>
+        </div>
       </div>
 
       <div class="upd-info-card">
@@ -5486,6 +5660,424 @@ window.evaluatePcMode = function() {
       }
     }, 1400);
   }
+})();
+
+
+/* ================= 🔊 WEB AUDIO SOUND DESIGN, CLOUD API, RAM UNLOAD & PROMO SHOWCASE ================= */
+if (typeof vuPrefs.uiSounds !== 'boolean') vuPrefs.uiSounds = true;
+
+const VOLT_SFX = {
+  ctx: null,
+  rate: 1.0,
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+  play(type, rateOverride) {
+    if (vuPrefs.uiSounds === false && !PROMO_STATE.active) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const r = Math.max(0.25, Math.min(2.5, rateOverride || (PROMO_STATE.active ? PROMO_STATE.speed : 1.0)));
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'tap') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520 * r, now);
+      osc.frequency.exponentialRampToValueAtTime(180 * r, now + 0.045 / r);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05 / r);
+      osc.start(now);
+      osc.stop(now + 0.055 / r);
+    } else if (type === 'swoosh') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190 * r, now);
+      osc.frequency.exponentialRampToValueAtTime(460 * r, now + 0.16 / r);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.07, now + 0.06 / r);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18 / r);
+      osc.start(now);
+      osc.stop(now + 0.19 / r);
+    } else if (type === 'done') {
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq * r, now + (idx * 0.06) / r);
+        g.gain.setValueAtTime(0.001, now + (idx * 0.06) / r);
+        g.gain.linearRampToValueAtTime(0.065, now + (idx * 0.06 + 0.02) / r);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (idx * 0.06 + 0.28) / r);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(now + (idx * 0.06) / r);
+        o.stop(now + (idx * 0.06 + 0.3) / r);
+      });
+    }
+  }
+};
+
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, .set-cat-item, .chat-item, .volt-switch, .cust-sw')) {
+    VOLT_SFX.play('tap');
+  }
+}, { passive: true });
+
+/* --- CLOUD API & UNLOAD RAM & DEFAULT MODEL --- */
+const CLOUD_CFG_KEY = 'volt_cloud_api_v1';
+const DEF_MODEL_KEY = 'volt_default_model_v1';
+let cloudCfg = { enabled: false, url: 'https://api.groq.com/openai/v1', key: '', model: 'llama-3.3-70b-versatile' };
+try {
+  cloudCfg = Object.assign(cloudCfg, JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}'));
+} catch (_) {}
+
+const CLOUD_PRESETS = {
+  groq: { url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+  openrouter: { url: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-3.5-sonnet' },
+  deepseek: { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  openai: { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' }
+};
+
+function syncCloudUi() {
+  const chk = document.getElementById('cloudEnabledChk');
+  const u = document.getElementById('cloudUrlInp');
+  const k = document.getElementById('cloudKeyInp');
+  const m = document.getElementById('cloudModelInp');
+  if (chk) chk.checked = !!cloudCfg.enabled;
+  if (u && document.activeElement !== u) u.value = cloudCfg.url || '';
+  if (k && document.activeElement !== k) k.value = cloudCfg.key || '';
+  if (m && document.activeElement !== m) m.value = cloudCfg.model || '';
+}
+
+window.applyCloudPreset = function(pKey) {
+  const p = CLOUD_PRESETS[pKey];
+  if (!p) return;
+  cloudCfg.url = p.url;
+  cloudCfg.model = p.model;
+  cloudCfg.enabled = true;
+  localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+  syncCloudUi();
+  document.querySelectorAll('#cloudPresets .cloud-chip').forEach(el => el.classList.toggle('active', el.dataset.p === pKey));
+  showToast('Пресет ' + pKey.toUpperCase() + ' применён');
+};
+
+window.saveCloudCfg = function() {
+  cloudCfg.enabled = !!document.getElementById('cloudEnabledChk')?.checked;
+  cloudCfg.url = (document.getElementById('cloudUrlInp')?.value || '').trim();
+  cloudCfg.key = (document.getElementById('cloudKeyInp')?.value || '').trim();
+  cloudCfg.model = (document.getElementById('cloudModelInp')?.value || '').trim();
+  localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+};
+
+window.activateCloudModel = function() {
+  saveCloudCfg();
+  if (!cloudCfg.url || !cloudCfg.model) {
+    showToast('Укажи URL и ID модели');
+    return;
+  }
+  cloudCfg.enabled = true;
+  localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+  syncCloudUi();
+  activeId = 'cloud:' + cloudCfg.model;
+  const curEl = document.getElementById('curModelName');
+  if (curEl) curEl.innerText = '☁ ' + cloudCfg.model;
+  VOLT_SFX.play('done');
+  showToast('Активна облачная модель: ' + cloudCfg.model);
+  closeSheets();
+};
+
+window.unloadModelFromRam = function() {
+  if (window.VoltAndroid && VoltAndroid.unloadModel) {
+    VoltAndroid.unloadModel();
+  }
+  if (activeId && !String(activeId).startsWith('cloud:')) {
+    activeId = '';
+    const curEl = document.getElementById('curModelName');
+    if (curEl) curEl.innerText = 'Выбрать модель';
+  }
+  updateRamModelStatus();
+  VOLT_SFX.play('swoosh');
+  showToast('Модель выгружена, RAM очищена');
+};
+
+window.onModelUnloaded = function() {
+  updateRamModelStatus();
+};
+
+function updateRamModelStatus() {
+  const lbl = document.getElementById('ramActiveLabel');
+  if (lbl) {
+    if (!activeId) lbl.innerText = 'Оперативная память свободна';
+    else if (String(activeId).startsWith('cloud:')) lbl.innerText = 'Облачный режим (RAM не занята)';
+    else {
+      const m = models.find(x => x.id === activeId);
+      lbl.innerText = 'В памяти: ' + (m ? getModelDisplayName(m) : activeId);
+    }
+  }
+  const sel = document.getElementById('defaultModelSel');
+  if (sel) {
+    const savedDef = localStorage.getItem(DEF_MODEL_KEY) || 'none';
+    let opts = '<option value="none">Не загружать автоматически</option>' +
+               '<option value="last">Последняя использованная</option>';
+    if (cloudCfg.url && cloudCfg.model) {
+      opts += '<option value="cloud">☁ Облачная (' + vaEsc(cloudCfg.model) + ')</option>';
+    }
+    models.filter(x => x.downloaded).forEach(m => {
+      opts += '<option value="' + vaEsc(m.id) + '">' + vaEsc(getModelDisplayName(m)) + '</option>';
+    });
+    sel.innerHTML = opts;
+    sel.value = savedDef;
+  }
+}
+
+window.saveDefaultModelPref = function(val) {
+  localStorage.setItem(DEF_MODEL_KEY, val);
+  if (val && val !== 'none' && val !== 'last' && val !== 'cloud') {
+    localStorage.setItem('volt_last_model_id', val);
+  }
+  showToast('Настройка автозагрузки сохранена');
+};
+
+// Перехват отправки промпта для облачных моделей
+if (window.VoltAndroid && VoltAndroid.sendPrompt) {
+  const _origSendPrompt = VoltAndroid.sendPrompt.bind(VoltAndroid);
+  VoltAndroid.sendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens) {
+    if (String(activeId).startsWith('cloud:') && cloudCfg.enabled && VoltAndroid.sendCloudPrompt) {
+      const msgs = [];
+      if (sysPrompt) msgs.push({ role: 'system', content: sysPrompt });
+      // Парсим историю формата ChatML в массив OpenAI messages
+      const parts = formattedHistory.split('<|im_start|>');
+      for (const p of parts) {
+        if (p.startsWith('user\n')) {
+          msgs.push({ role: 'user', content: p.slice(5).replace('<|im_end|>', '').trim() });
+        } else if (p.startsWith('assistant\n')) {
+          const txt = p.slice(10).replace('<|im_end|>', '').trim();
+          if (txt) msgs.push({ role: 'assistant', content: txt });
+        }
+      }
+      VoltAndroid.sendCloudPrompt(cloudCfg.url, cloudCfg.key, cloudCfg.model, JSON.stringify(msgs), temp, topP, maxTokens);
+      return;
+    }
+    return _origSendPrompt(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens);
+  };
+}
+
+// Запоминаем последнюю успешную локальную модель
+const _origOnLoaded = window.onModelLoaded;
+window.onModelLoaded = function(id, ok) {
+  if (typeof _origOnLoaded === 'function') _origOnLoaded(id, ok);
+  if (ok && id) {
+    localStorage.setItem('volt_last_model_id', id);
+    VOLT_SFX.play('done');
+  }
+  updateRamModelStatus();
+};
+
+/* --- ИНТЕРАКТИВНОЕ ВИДЕО-ОБУЧЕНИЕ / ПРОМО-ШОУКЕЙС --- */
+const PROMO_STATE = {
+  active: false,
+  speed: 1.0,
+  timers: [],
+  savedChats: null,
+  savedChatId: null
+};
+
+window.setPromoSpeed = function(val) {
+  const sp = Math.max(0.25, Math.min(2.0, parseFloat(val) || 1.0));
+  PROMO_STATE.speed = sp;
+  VOLT_SFX.rate = sp;
+  const lbl = document.getElementById('promoSpeedVal');
+  const tag = document.getElementById('promoSpeedTag');
+  if (lbl) lbl.innerText = sp.toFixed(2).replace(/\.00$/, '.0') + 'x';
+  if (tag) tag.innerText = 'SHOWCASE • ' + sp.toFixed(2).replace(/\.00$/, '.0') + 'x';
+  document.documentElement.style.setProperty('--anim-dur', Math.round(560 / sp) + 'ms');
+};
+
+function promoCaption(title, sub, pct) {
+  const box = document.getElementById('promoCaption');
+  const t = document.getElementById('promoCapTitle');
+  const s = document.getElementById('promoCapSub');
+  const f = document.getElementById('promoProgFill');
+  if (!box) return;
+  box.classList.remove('show');
+  setTimeout(() => {
+    if (t) t.innerText = title;
+    if (s) s.innerText = sub;
+    if (f) f.style.width = pct + '%';
+    box.classList.add('show');
+    VOLT_SFX.play('swoosh');
+  }, 160 / PROMO_STATE.speed);
+}
+
+function promoSchedule(delayMs, fn) {
+  const scaled = Math.round(delayMs / PROMO_STATE.speed);
+  const id = setTimeout(() => {
+    if (PROMO_STATE.active) fn();
+  }, scaled);
+  PROMO_STATE.timers.push(id);
+}
+
+window.startPromoShowcase = function() {
+  if (PROMO_STATE.active) return;
+  PROMO_STATE.active = true;
+  PROMO_STATE.timers.forEach(clearTimeout);
+  PROMO_STATE.timers = [];
+
+  if (typeof closeSheets === 'function') closeSheets();
+  if (typeof closeDrawer === 'function') closeDrawer();
+
+  // Сохраняем текущие чаты, чтобы не засорять историю пользователя
+  PROMO_STATE.savedChats = JSON.parse(JSON.stringify(chats));
+  PROMO_STATE.savedChatId = currentChatId;
+
+  const ov = document.getElementById('promoOverlay');
+  if (ov) ov.classList.add('active');
+  setPromoSpeed(document.getElementById('promoSpeedRange')?.value || 1.0);
+
+  // Акт 1: Дуговой Хаб моделей (0.0с - 4.2с)
+  promoCaption('1. Дуговой Хаб моделей', 'Плавная физика выбора локальных и облачных нейросетей', 22);
+  promoSchedule(300, () => {
+    openSettings();
+    openSettingsSection('models', 'Хаб моделей ИИ');
+  });
+  promoSchedule(1500, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
+  promoSchedule(2200, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
+  promoSchedule(2900, () => {
+    if (typeof setModelNamingMode === 'function') setModelNamingMode('official');
+    VOLT_SFX.play('tap');
+  });
+  promoSchedule(3600, () => {
+    if (typeof setModelNamingMode === 'function') setModelNamingMode('volt');
+  });
+
+  // Акт 2: Мгновенный чат с каскадной волной снизу вверх (4.3с - 9.0с)
+  promoSchedule(4300, () => {
+    closeSheets();
+    promoCaption('2. Мгновенный гибридный чат', 'Каскадная волна сообщений, подсветка кода и живой градиент', 50);
+    const demoId = 'promo_demo_chat';
+    chats = chats.filter(c => c.id !== demoId);
+    chats.unshift({
+      id: demoId,
+      title: 'Демо: Оптимизация Edge AI',
+      messages: [
+        { role: 'user', text: 'Напиши быстрый шейдер размытия на GLSL для мобильного GPU', llmText: '' },
+        { role: 'bot', text: 'Готово! Оптимизированный двухпроходный Kawase Blur для Snapdragon:\n\n```glsl\nprecision mediump float;\nuniform sampler2D uTex;\nvarying vec2 vUv;\nvoid main() {\n  gl_FragColor = texture2D(uTex, vUv);\n}\n```\nСкорость: **120 FPS** без нагрева.', llmText: '' }
+      ]
+    });
+    switchChat(demoId);
+  });
+
+  // Акт 3: Автономный Volt Agent (9.1с - 13.2с)
+  promoSchedule(9100, () => {
+    promoCaption('3. Автономный Volt Agent', 'Управление файлами, кодом и интерфейсом в один клик', 78);
+    if (typeof openAgentStudio === 'function') openAgentStudio();
+  });
+  promoSchedule(10400, () => {
+    if (typeof setVaMode === 'function') setVaMode('hybrid');
+    VOLT_SFX.play('tap');
+  });
+  promoSchedule(11300, () => {
+    if (typeof vaAppendFinal === 'function') {
+      vaAppendFinal('Проект собран: квантизация Q8_0 и Flash Attention активированы.');
+    }
+    VOLT_SFX.play('done');
+  });
+
+  // Акт 4: Финал и завершение (13.3с - 16.0с)
+  promoSchedule(13300, () => {
+    closeSheets();
+    promoCaption('Volt AI — Локальный и Облачный ИИ', 'Быстро. Автономно. Твой полный контроль.', 100);
+    VOLT_SFX.play('done');
+  });
+
+  promoSchedule(16000, () => {
+    stopPromoShowcase(true);
+  });
+};
+
+window.stopPromoShowcase = function(completed) {
+  PROMO_STATE.active = false;
+  PROMO_STATE.timers.forEach(clearTimeout);
+  PROMO_STATE.timers = [];
+  document.documentElement.style.setProperty('--anim-dur', Math.round(560 * (vuPrefs.animScale || 1)) + 'ms');
+
+  const ov = document.getElementById('promoOverlay');
+  if (ov) ov.classList.remove('active');
+  if (typeof closeSheets === 'function') closeSheets();
+
+  if (PROMO_STATE.savedChats) {
+    chats = PROMO_STATE.savedChats;
+    currentChatId = PROMO_STATE.savedChatId;
+    PROMO_STATE.savedChats = null;
+    renderChatList();
+    renderCurrentChat(false);
+  }
+  if (completed) {
+    showVoltNotify({
+      kind: 'update',
+      icon: 'studio',
+      title: 'Обучение завершено',
+      body: 'Выбери модель в Хабе или подключи облачный API для старта'
+    });
+  }
+};
+
+/* --- ОНБОРДИНГ ПОСЛЕ ОБНОВЛЕНИЯ И АВТОЗАГРУЗКА МОДЕЛИ --- */
+window.acceptOnboardingPromo = function() {
+  document.getElementById('onbModalBg')?.classList.remove('open');
+  startPromoShowcase();
+};
+
+window.skipOnboardingPromo = function() {
+  document.getElementById('onbModalBg')?.classList.remove('open');
+  VOLT_SFX.play('tap');
+};
+
+(function initV3Features() {
+  const sT = document.getElementById('vuSoundToggle');
+  if (sT) sT.checked = vuPrefs.uiSounds !== false;
+  syncCloudUi();
+  updateRamModelStatus();
+
+  // Проверка первого запуска новой сборки для показа онбординга
+  setTimeout(() => {
+    let curBuild = 'v3_promo';
+    if (window.VoltAndroid && VoltAndroid.getAppVersionJson) {
+      try {
+        const info = JSON.parse(VoltAndroid.getAppVersionJson());
+        if (info.build) curBuild = 'build_' + info.build;
+      } catch (_) {}
+    }
+    const seenKey = 'volt_onb_seen_' + curBuild;
+    if (!localStorage.getItem(seenKey)) {
+      localStorage.setItem(seenKey, '1');
+      const modal = document.getElementById('onbModalBg');
+      if (modal) modal.classList.add('open');
+    } else {
+      // Автозагрузка модели по умолчанию, если онбординг уже пройден
+      const defPref = localStorage.getItem(DEF_MODEL_KEY) || 'none';
+      if (defPref === 'cloud' && cloudCfg.url && cloudCfg.model) {
+        activateCloudModel();
+      } else if (defPref === 'last') {
+        const lastId = localStorage.getItem('volt_last_model_id');
+        if (lastId && models.some(x => x.id === lastId && x.downloaded)) {
+          activateModel(lastId);
+        }
+      } else if (defPref !== 'none' && models.some(x => x.id === defPref && x.downloaded)) {
+        activateModel(defPref);
+      }
+    }
+  }, 650);
 })();
 
 </script>

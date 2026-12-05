@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var pendingAttachTargetId: String? = null
     @Volatile private var isModelLoaded = false
+    @Volatile private var cloudCall: okhttp3.Call? = null
 
     private var localApiServer: ServerSocket? = null
     @Volatile private var isApiServerRunning = false
@@ -226,6 +227,7 @@ class MainActivity : AppCompatActivity() {
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
+    external fun nativeUnloadModel()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -2325,6 +2327,118 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun stopGeneration() { nativeStop() }
+        fun stopGeneration() { nativeStop(); stopCloudGeneration() }
+
+        @JavascriptInterface
+        fun unloadModel() {
+            thread(name = "VoltUnload") {
+                try {
+                    cloudCall?.cancel()
+                    nativeStop()
+                    nativeUnloadModel()
+                    isModelLoaded = false
+                    System.gc()
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onModelUnloaded && window.onModelUnloaded()", null)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun stopCloudGeneration() {
+            try { cloudCall?.cancel() } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun sendCloudPrompt(baseUrl: String, apiKey: String, modelId: String, messagesJson: String, temp: Float, topP: Float, maxTokens: Int) {
+            thread(name = "VoltCloudGen") {
+                try {
+                    cloudCall?.cancel()
+                    val cleanUrl = baseUrl.trim().trimEnd('/')
+                    val endpoint = if (cleanUrl.endsWith("/chat/completions")) cleanUrl else "$cleanUrl/chat/completions"
+
+                    val payload = JSONObject()
+                        .put("model", modelId.trim())
+                        .put("messages", org.json.JSONArray(messagesJson))
+                        .put("temperature", temp.toDouble())
+                        .put("top_p", topP.toDouble())
+                        .put("max_tokens", maxTokens)
+                        .put("stream", true)
+
+                    val reqBuilder = Request.Builder()
+                        .url(endpoint)
+                        .header("Content-Type", "application/json")
+                        .header("Accept", "text/event-stream")
+                        .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json; charset=utf-8"), payload.toString()))
+
+                    if (apiKey.isNotBlank()) {
+                        reqBuilder.header("Authorization", "Bearer ${apiKey.trim()}")
+                    }
+
+                    val cloudClient = client.newBuilder()
+                        .connectTimeout(20, TimeUnit.SECONDS)
+                        .readTimeout(60, TimeUnit.SECONDS)
+                        .build()
+
+                    val call = cloudClient.newCall(reqBuilder.build())
+                    cloudCall = call
+
+                    val tStart = System.currentTimeMillis()
+                    var firstTokenMs = 0L
+                    var tokenCount = 0
+
+                    call.execute().use { resp ->
+                        if (!resp.isSuccessful) {
+                            val errBody = resp.body?.string()?.take(240) ?: "HTTP ${resp.code}"
+                            throw Exception("API Error ${resp.code}: $errBody")
+                        }
+                        val source = resp.body?.source() ?: throw Exception("Пустой поток ответа")
+                        while (!source.exhausted()) {
+                            if (call.isCanceled()) break
+                            val line = source.readUtf8Line() ?: break
+                            if (!line.startsWith("data:")) continue
+                            val data = line.removePrefix("data:").trim()
+                            if (data == "[DONE]") break
+                            if (data.isEmpty()) continue
+
+                            try {
+                                val obj = JSONObject(data)
+                                val choices = obj.optJSONArray("choices") ?: continue
+                                if (choices.length() == 0) continue
+                                val delta = choices.getJSONObject(0).optJSONObject("delta") ?: continue
+                                val chunk = delta.optString("content", "")
+                                if (chunk.isNotEmpty()) {
+                                    if (firstTokenMs == 0L) firstTokenMs = System.currentTimeMillis()
+                                    tokenCount++
+                                    val qTok = JSONObject.quote(chunk)
+                                    runOnUiThread {
+                                        webView.evaluateJavascript("window.onNativeToken($qTok)", null)
+                                    }
+                                }
+                            } catch (_: Exception) {}
+                        }
+                    }
+
+                    val elapsedSec = maxOf(0.05, (System.currentTimeMillis() - tStart) / 1000.0)
+                    val tps = tokenCount / elapsedSec
+                    val ttft = if (firstTokenMs > tStart) (firstTokenMs - tStart) else 0L
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onNativeStats($tokenCount, $tps, ${elapsedSec}, 0, '')", null)
+                    }
+                } catch (e: Exception) {
+                    if (cloudCall?.isCanceled() != true) {
+                        val qErr = JSONObject.quote(e.message ?: "Ошибка облачного API")
+                        runOnUiThread {
+                            webView.evaluateJavascript("window.onNativeToken('\n⚠️ ' + $qErr)", null)
+                            webView.evaluateJavascript("window.onNativeStats(0, 0.0, 0.0, 0, '')", null)
+                        }
+                    }
+                } finally {
+                    cloudCall = null
+                }
+            }
+        }
+
     }
 }
