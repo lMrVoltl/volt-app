@@ -921,7 +921,45 @@
     position:fixed;inset:0;z-index:10050;
     pointer-events:none;display:none;flex-direction:column;justify-content:space-between;
     padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    transition: background 0.5s ease;
   }
+  .promo-overlay.active{display:flex}
+  .promo-hud-top{
+    display:flex;align-items:center;justify-content:flex-end;gap:10px;
+    pointer-events:auto;
+    border-radius:999px;padding:6px 12px;
+    animation:vuBottomUp .45s var(--anim-ease) both;
+  }
+  .promo-pill{display:none;} /* Убираем надпись SHOWCASE */
+  .promo-dot{display:none;}
+  .promo-close{
+    background:rgba(20,22,26,.88);border:1px solid rgba(var(--acc-rgb),.4);color:var(--txt);
+    padding:8px 16px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    transition: all 0.2s ease;
+  }
+  .promo-close:active{transform:scale(0.95)}
+  .promo-caption-wrap{
+    align-self:center;max-width:440px;width:100%;text-align:center;
+    pointer-events:none;margin-bottom:24px;
+  }
+  .promo-caption{
+    display:inline-block;width:100%;padding:14px 20px;border-radius:24px;
+    background:rgba(12,14,18,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    border:1px solid rgba(var(--acc-rgb),.55);color:#fff;
+    box-shadow:0 16px 48px rgba(0,0,0,.6);
+    transform:translateY(24px) scale(.92);opacity:0;
+    transition:transform .6s cubic-bezier(0.34, 1.56, 0.64, 1),opacity .4s ease;
+  }
+  .promo-caption.show{transform:translateY(0) scale(1);opacity:1}
+  .promo-cap-title{font-size:16px;font-weight:900;letter-spacing:-.015em;color:var(--acc)}
+  .promo-cap-sub{font-size:13px;color:#e2e8f0;margin-top:4px;line-height:1.4}
+  .promo-prog-bar{
+    height:4px;width:100%;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;margin-top:10px;
+  }
+  .promo-prog-fill{height:100%;width:0%;background:var(--acc);transition:width .2s linear}
   .promo-overlay.active{display:flex}
   .promo-hud-top{
     display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -1732,7 +1770,7 @@
             <div style="font-size:14px;font-weight:700">Память и автозапуск</div>
             <div class="set-hint" id="ramActiveLabel">Модель не загружена в RAM</div>
           </div>
-          <button type="button" class="btn sec" style="width:auto;margin-top:0;padding:8px 12px;font-size:12px" onclick="unloadModelFromRam()">🗑 Выгрузить из RAM</button>
+          <button type="button" class="btn sec" style="width:auto;margin-top:0;padding:8px 12px;font-size:12px" onclick="unloadModelFromRam()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px;vertical-align:middle"><path d="M12 2v10M17 7l-5-5-5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Выгрузить RAM</button>
         </div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
           <div class="srv-lbl">Модель по умолчанию при старте</div>
@@ -5889,7 +5927,8 @@ const PROMO_STATE = {
   speed: 1.0,
   timers: [],
   savedChats: null,
-  savedChatId: null
+  savedChatId: null,
+  savedUiState: {}
 };
 
 window.setPromoSpeed = function(val) {
@@ -5897,9 +5936,7 @@ window.setPromoSpeed = function(val) {
   PROMO_STATE.speed = sp;
   VOLT_SFX.rate = sp;
   const lbl = document.getElementById('promoSpeedVal');
-  const tag = document.getElementById('promoSpeedTag');
   if (lbl) lbl.innerText = sp.toFixed(2).replace(/\.00$/, '.0') + 'x';
-  if (tag) tag.innerText = 'SHOWCASE • ' + sp.toFixed(2).replace(/\.00$/, '.0') + 'x';
   document.documentElement.style.setProperty('--anim-dur', Math.round(560 / sp) + 'ms');
 };
 
@@ -5916,7 +5953,7 @@ function promoCaption(title, sub, pct) {
     if (f) f.style.width = pct + '%';
     box.classList.add('show');
     VOLT_SFX.play('swoosh');
-  }, 160 / PROMO_STATE.speed);
+  }, 200 / PROMO_STATE.speed);
 }
 
 function promoSchedule(delayMs, fn) {
@@ -5933,74 +5970,190 @@ window.startPromoShowcase = function() {
   PROMO_STATE.timers.forEach(clearTimeout);
   PROMO_STATE.timers = [];
 
+  // Скрываем все мешающие интерфейсы
   if (typeof closeSheets === 'function') closeSheets();
   if (typeof closeDrawer === 'function') closeDrawer();
 
-  // Сохраняем текущие чаты, чтобы не засорять историю пользователя
+  // Сохраняем состояние
   PROMO_STATE.savedChats = JSON.parse(JSON.stringify(chats));
   PROMO_STATE.savedChatId = currentChatId;
+  PROMO_STATE.savedUiState = {
+    activeId: activeId,
+    theme: document.body.className
+  };
 
   const ov = document.getElementById('promoOverlay');
   if (ov) ov.classList.add('active');
   setPromoSpeed(document.getElementById('promoSpeedRange')?.value || 1.0);
 
-  // Акт 1: Дуговой Хаб моделей (0.0с - 4.2с)
-  promoCaption('1. Дуговой Хаб моделей', 'Плавная физика выбора локальных и облачных нейросетей', 22);
-  promoSchedule(300, () => {
+  // Акт 1: Дуговой Хаб моделей ИИ (0.0с - 7.5с)
+  promoCaption('1. Дуговой Хаб моделей', 'Плавная физика выбора локальных и облачных нейросетей', 15);
+  promoSchedule(400, () => {
     openSettings();
     openSettingsSection('models', 'Хаб моделей ИИ');
   });
-  promoSchedule(1500, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
-  promoSchedule(2200, () => { if (typeof arcStep === 'function') arcStep(1); VOLT_SFX.play('tap'); });
-  promoSchedule(2900, () => {
+  promoSchedule(2200, () => { 
+    if (typeof arcStep === 'function') arcStep(1); 
+    VOLT_SFX.play('tap'); 
+  });
+  promoSchedule(3400, () => { 
+    if (typeof arcStep === 'function') arcStep(-1); 
+    VOLT_SFX.play('tap'); 
+  });
+  promoSchedule(4600, () => {
     if (typeof setModelNamingMode === 'function') setModelNamingMode('official');
     VOLT_SFX.play('tap');
   });
-  promoSchedule(3600, () => {
-    if (typeof setModelNamingMode === 'function') setModelNamingMode('volt');
+  promoSchedule(5800, () => {
+    // Симулируем клик по Qwen3-8B
+    activeId = 'qwen3-8b';
+    updateRamModelStatus();
+    VOLT_SFX.play('done');
   });
 
-  // Акт 2: Мгновенный чат с каскадной волной снизу вверх (4.3с - 9.0с)
-  promoSchedule(4300, () => {
+  // Акт 2: Выгрузка из RAM в реальном времени (7.5с - 13.5с)
+  promoSchedule(7500, () => {
+    promoCaption('2. Полная выгрузка из RAM', 'Освобождение памяти телефона одной кнопкой', 35);
+  });
+  promoSchedule(9000, () => {
+    const btn = document.querySelector('#ramUnloadCard button');
+    if (btn) btn.style.transform = 'scale(0.92)';
+    VOLT_SFX.play('tap');
+  });
+  promoSchedule(9200, () => {
+    const btn = document.querySelector('#ramUnloadCard button');
+    if (btn) btn.style.transform = '';
+    unloadModelFromRam();
+  });
+
+  // Акт 3: Живой диалог и генерация (13.5с - 23.5с)
+  promoSchedule(13500, () => {
     closeSheets();
-    promoCaption('2. Мгновенный гибридный чат', 'Каскадная волна сообщений, подсветка кода и живой градиент', 50);
+    promoCaption('3. Мгновенный диалог', 'Ввод промпта и быстрая генерация ответа', 55);
+    
     const demoId = 'promo_demo_chat';
     chats = chats.filter(c => c.id !== demoId);
     chats.unshift({
       id: demoId,
-      title: 'Демо: Оптимизация Edge AI',
-      messages: [
-        { role: 'user', text: 'Напиши быстрый шейдер размытия на GLSL для мобильного GPU', llmText: '' },
-        { role: 'bot', text: 'Готово! Оптимизированный двухпроходный Kawase Blur для Snapdragon:\n\n```glsl\nprecision mediump float;\nuniform sampler2D uTex;\nvarying vec2 vUv;\nvoid main() {\n  gl_FragColor = texture2D(uTex, vUv);\n}\n```\nСкорость: **120 FPS** без нагрева.', llmText: '' }
-      ]
+      title: 'Демо: Edge AI размытие',
+      messages: []
     });
     switchChat(demoId);
   });
 
-  // Акт 3: Автономный Volt Agent (9.1с - 13.2с)
-  promoSchedule(9100, () => {
-    promoCaption('3. Автономный Volt Agent', 'Управление файлами, кодом и интерфейсом в один клик', 78);
+  // Плавный набор вопроса
+  promoSchedule(15200, () => {
+    const inp = document.getElementById('chatInput');
+    if (inp) inp.value = 'Напиши GLSL-шейдер размытия для Snapdragon';
+    VOLT_SFX.play('tap');
+  });
+
+  // Отправка и генерация
+  promoSchedule(16800, () => {
+    const c = chats.find(x => x.id === 'promo_demo_chat');
+    if (c) {
+      c.messages.push({ role: 'user', text: 'Напиши GLSL-шейдер размытия для Snapdragon', llmText: '' });
+      renderCurrentChat(true);
+    }
+    setGenerating(true);
+    VOLT_SFX.play('tap');
+  });
+
+  // Плавное каскадное появление ответа
+  promoSchedule(18800, () => {
+    const c = chats.find(x => x.id === 'promo_demo_chat');
+    if (c) {
+      c.messages.push({
+        role: 'bot',
+        text: 'Готово! Оптимизированный Kawase Blur для Adreno GPU:\n\n```glsl\nprecision mediump float;\nuniform sampler2D uTex;\nvarying vec2 vUv;\nvoid main() {\n  gl_FragColor = texture2D(uTex, vUv + vec2(0.005));\n}\n```\nВысокая производительность: **120 FPS** без нагрева.',
+        llmText: ''
+      });
+      renderCurrentChat(true);
+      setGenerating(false);
+      VOLT_SFX.play('done');
+    }
+  });
+
+  // Акт 4: Автономный Volt Agent (23.5с - 31.5с)
+  promoSchedule(23500, () => {
+    promoCaption('4. Автономный Volt Agent', 'Автозапуск, анализ кода и сценариев на устройстве', 75);
     if (typeof openAgentStudio === 'function') openAgentStudio();
   });
-  promoSchedule(10400, () => {
+  promoSchedule(25500, () => {
     if (typeof setVaMode === 'function') setVaMode('hybrid');
     VOLT_SFX.play('tap');
   });
-  promoSchedule(11300, () => {
-    if (typeof vaAppendFinal === 'function') {
-      vaAppendFinal('Проект собран: квантизация Q8_0 и Flash Attention активированы.');
+  promoSchedule(27000, () => {
+    const el = document.getElementById('vaProgressLogs');
+    if (el) {
+      el.innerHTML += '<div style="color:var(--acc);margin-top:4px">⚡ Поиск файлов проекта... [OK]</div>';
+      VOLT_SFX.play('tap');
     }
-    VOLT_SFX.play('done');
+  });
+  promoSchedule(28500, () => {
+    const el = document.getElementById('vaProgressLogs');
+    if (el) {
+      el.innerHTML += '<div style="color:#10b981">✓ Внедрение Flash Attention завершено!</div>';
+      VOLT_SFX.play('done');
+    }
   });
 
-  // Акт 4: Финал и завершение (13.3с - 16.0с)
-  promoSchedule(13300, () => {
+  // Акт 5: Проявление в Студии (31.5с - 38.5с)
+  promoSchedule(31500, () => {
+    promoCaption('5. Volt Студия', 'Пошаговая визуализация и генерация изображений', 88);
+    // Открываем Студию
+    if (typeof openStudio === 'function') openStudio();
+    else if (typeof openDrawerSection === 'function') openDrawerSection('studio');
+  });
+  promoSchedule(33500, () => {
+    const el = document.getElementById('studioPrompt');
+    if (el) el.value = 'Футуристический город, неоновое свечение, 4k';
+    VOLT_SFX.play('tap');
+  });
+  promoSchedule(35000, () => {
+    // Симуляция проявления готовой картинки
+    const preview = document.getElementById('studioPreview') || document.getElementById('studioResult');
+    if (preview) {
+      preview.style.filter = 'blur(15px)';
+      preview.style.opacity = '0.3';
+      preview.style.display = 'block';
+      preview.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200"><rect width="300" height="200" fill="%231a1c23"/><circle cx="150" cy="100" r="50" fill="%236366f1" opacity="0.8"/><path d="M50 150 L100 100 L150 130 L200 80 L250 150" stroke="%2338bdf8" stroke-width="4" fill="none"/></svg>';
+    }
+    VOLT_SFX.play('swoosh');
+  });
+  promoSchedule(35500, () => {
+    const preview = document.getElementById('studioPreview') || document.getElementById('studioResult');
+    if (preview) {
+      preview.style.transition = 'filter 2s ease, opacity 1.5s ease';
+      preview.style.filter = 'none';
+      preview.style.opacity = '1';
+      VOLT_SFX.play('done');
+    }
+  });
+
+  // Акт 6: Ландшафтный PC-режим (38.5с - 46.5с)
+  promoSchedule(38500, () => {
     closeSheets();
-    promoCaption('Volt AI — Локальный и Облачный ИИ', 'Быстро. Автономно. Твой полный контроль.', 100);
+    promoCaption('6. Горизонтальный PC-режим', 'Многооконный десктопный интерфейс на планшетах и ПК', 96);
+  });
+  promoSchedule(40500, () => {
+    // Эмуляция ландшафтного свайпа
+    document.body.classList.add('pc-mode');
+    VOLT_SFX.play('swoosh');
+  });
+  promoSchedule(43000, () => {
+    // Симуляция обратного переключения
+    document.body.classList.remove('pc-mode');
+    VOLT_SFX.play('swoosh');
+  });
+
+  // Завершение
+  promoSchedule(45000, () => {
+    promoCaption('Volt AI — Полный оффлайн-контроль', 'Твои данные, твоя RAM, твоя скорость.', 100);
     VOLT_SFX.play('done');
   });
 
-  promoSchedule(16000, () => {
+  promoSchedule(47500, () => {
     stopPromoShowcase(true);
   });
 };
@@ -6014,7 +6167,9 @@ window.stopPromoShowcase = function(completed) {
   const ov = document.getElementById('promoOverlay');
   if (ov) ov.classList.remove('active');
   if (typeof closeSheets === 'function') closeSheets();
+  document.body.classList.remove('pc-mode');
 
+  // Восстанавливаем чаты и UI
   if (PROMO_STATE.savedChats) {
     chats = PROMO_STATE.savedChats;
     currentChatId = PROMO_STATE.savedChatId;
@@ -6022,16 +6177,21 @@ window.stopPromoShowcase = function(completed) {
     renderChatList();
     renderCurrentChat(false);
   }
+  if (PROMO_STATE.savedUiState.activeId) {
+    activeId = PROMO_STATE.savedUiState.activeId;
+    document.body.className = PROMO_STATE.savedUiState.theme;
+    updateRamModelStatus();
+  }
+
   if (completed) {
     showVoltNotify({
       kind: 'update',
       icon: 'studio',
       title: 'Обучение завершено',
-      body: 'Выбери модель в Хабе или подключи облачный API для старта'
+      body: 'Вся демонстрация функций прошла успешно!'
     });
   }
 };
-
 /* --- ОНБОРДИНГ ПОСЛЕ ОБНОВЛЕНИЯ И АВТОЗАГРУЗКА МОДЕЛИ --- */
 window.acceptOnboardingPromo = function() {
   document.getElementById('onbModalBg')?.classList.remove('open');
