@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Необычная разомкнутая орбитальная дуга-скоба -->
+    <path
+        android:pathData="M31,34 A28,28 0 1,0 77,74"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="26"
+                android:startY="32"
+                android:endX="78"
+                android:endY="76">
+                <item android:color="#FF38BDF8" android:offset="0.0"/>
+                <item android:color="#FF2563EB" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Верхний кристаллический сегмент молнии (ледяной циан) -->
+    <path android:pathData="M59,24 L37,56 L53,56 L49,64 L64,46 L52,46 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="59"
+                android:startY="24"
+                android:endX="42"
+                android:endY="62">
+                <item android:color="#FFE0F2FE" android:offset="0.0"/>
+                <item android:color="#FF38BDF8" android:offset="0.65"/>
+                <item android:color="#FF0284C7" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Нижний силовой сегмент молнии со смещением (электрик-синий) -->
+    <path android:pathData="M55,51 L71,51 L49,84 L55,61 L44,61 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="68"
+                android:startY="51"
+                android:endX="49"
+                android:endY="84">
+                <item android:color="#FF60A5FA" android:offset="0.0"/>
+                <item android:color="#FF2563EB" android:offset="0.6"/>
+                <item android:color="#FF06B6D4" android:offset="1.0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Нейронная искра-узел в правом верхнем секторе -->
+    <path
+        android:pathData="M74,28 L76.8,33.2 L82,36 L76.8,38.8 L74,44 L71.2,38.8 L66,36 L71.2,33.2 Z"
+        android:fillColor="#FF7DD3FC"/>
+</vector>
