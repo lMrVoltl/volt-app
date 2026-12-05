@@ -29,6 +29,8 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -2370,7 +2372,7 @@ class MainActivity : AppCompatActivity() {
                         .url(endpoint)
                         .header("Content-Type", "application/json")
                         .header("Accept", "text/event-stream")
-                        .post(okhttp3.RequestBody.create(okhttp3.MediaType.get("application/json; charset=utf-8"), payload.toString()))
+                        .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
 
                     if (apiKey.isNotBlank()) {
                         reqBuilder.header("Authorization", "Bearer ${apiKey.trim()}")
