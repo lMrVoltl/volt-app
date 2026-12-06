@@ -1,3 +1,5 @@
+#include <exception>
+#include <cstdlib>
 #include <jni.h>
 #include <string>
 #include <vector>
@@ -40,15 +42,41 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     g_lastMtmdErr.clear();
 
     const char* path = env->GetStringUTFChars(jpath, nullptr);
-    llama_backend_init();
-    mtmd_log_set(volt_mtmd_log_cb, nullptr);
+    try {
+        if (nGpuLayers <= 0) {
+            setenv("GGML_VK_VISIBLE_DEVICES", "", 1);
+        } else {
+            unsetenv("GGML_VK_VISIBLE_DEVICES");
+            setenv("GGML_VK_DISABLE_F16", "1", 1);
+        }
 
-    auto mparams = llama_model_default_params();
-    mparams.n_gpu_layers = (nGpuLayers > 0) ? (int)nGpuLayers : 0;
-    g_model = llama_model_load_from_file(path, mparams);
-    if (!g_model && mparams.n_gpu_layers > 0) {
-        mparams.n_gpu_layers = 0;
+        llama_backend_init();
+        mtmd_log_set(volt_mtmd_log_cb, nullptr);
+
+        auto mparams = llama_model_default_params();
+        mparams.n_gpu_layers = (nGpuLayers > 0) ? (int)nGpuLayers : 0;
+
+        ggml_backend_dev_t cpu_devs[2] = { nullptr, nullptr };
+        if (mparams.n_gpu_layers == 0) {
+            ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
+            if (cpu_dev) {
+                cpu_devs[0] = cpu_dev;
+                mparams.devices = cpu_devs;
+            }
+        }
+
         g_model = llama_model_load_from_file(path, mparams);
+        if (!g_model && mparams.n_gpu_layers > 0) {
+            mparams.n_gpu_layers = 0;
+            ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
+            if (cpu_dev) {
+                cpu_devs[0] = cpu_dev;
+                mparams.devices = cpu_devs;
+            }
+            g_model = llama_model_load_from_file(path, mparams);
+        }
+    } catch (...) {
+        g_model = nullptr;
     }
     env->ReleaseStringUTFChars(jpath, path);
     if (!g_model) return JNI_FALSE;
