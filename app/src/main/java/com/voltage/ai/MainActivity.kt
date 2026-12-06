@@ -226,7 +226,9 @@ class MainActivity : AppCompatActivity() {
         .readTimeout(120, TimeUnit.SECONDS)
         .build()
 
-    external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int): Boolean
+    @Volatile private var useVulkanGpu: Boolean = false
+
+    external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
     external fun nativeUnloadModel()
@@ -1951,6 +1953,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setGpuOffload(enabled: Boolean) {
+            useVulkanGpu = enabled
+        }
+
+        @JavascriptInterface
         fun loadModel(id: String, threads: Int, nCtx: Int) {
             thread {
                 val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -1976,7 +1983,7 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {}
 
                 val mmPath = if (mmFile.exists() && mmFile.length() > 10_000_000) mmFile.absolutePath else ""
-                val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx)
+                val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, if (useVulkanGpu) 99 else 0)
                 isModelLoaded = ok
                 runOnUiThread { webView.evaluateJavascript("window.onModelLoaded('$id', $ok)", null) }
             }

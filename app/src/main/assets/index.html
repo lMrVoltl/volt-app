@@ -1825,6 +1825,16 @@
             <option value="4096">4096 токенов — длинные диалоги (требует больше RAM)</option>
           </select>
         </div>
+        <div class="set-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--brd)">
+          <div>
+            <div style="font-size:13.5px;font-weight:700">Ускорение GPU (Vulkan) ⚡</div>
+            <div class="set-hint" style="margin-top:2px">Экспериментально: выгрузка слоёв на видеочип. После переключения перезапусти модель.</div>
+          </div>
+          <label class="volt-switch">
+            <input type="checkbox" id="setGpuOffload" onchange="setGpuOffloadPref(this.checked)">
+            <span class="sw-track"></span>
+          </label>
+        </div>
       </div>
       <button class="btn" onclick="saveSettings()">Применить и перезагрузить модель</button>
     </div>
@@ -6434,6 +6444,26 @@ window.skipOnboardingPromo = function() {
     }
   }, 650);
 })();
+
+
+/* --- ЭКСПЕРИМЕНТАЛЬНОЕ УСКОРЕНИЕ GPU (VULKAN) --- */
+window.setGpuOffloadPref = function(enabled, silent) {
+  const on = !!enabled;
+  localStorage.setItem('volt_use_gpu', on ? '1' : '0');
+  const chk = document.getElementById('setGpuOffload');
+  if (chk) chk.checked = on;
+  try {
+    if (window.Android && typeof window.Android.setGpuOffload === 'function') {
+      window.Android.setGpuOffload(on);
+    }
+  } catch (_) {}
+  if (!silent && typeof showToast === 'function') {
+    showToast(on ? '⚡ Vulkan GPU включён — перезапусти модель' : 'CPU режим выбран — перезапусти модель');
+  }
+};
+setTimeout(() => {
+  setGpuOffloadPref(localStorage.getItem('volt_use_gpu') === '1', true);
+}, 150);
 
 </script>
 

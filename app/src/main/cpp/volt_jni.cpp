@@ -29,7 +29,7 @@ static void volt_mtmd_log_cb(enum ggml_log_level level, const char* text, void*)
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_voltage_ai_MainActivity_nativeLoadModel(
-    JNIEnv* env, jobject, jstring jpath, jstring jmmproj, jint threads, jint nCtx
+    JNIEnv* env, jobject, jstring jpath, jstring jmmproj, jint threads, jint nCtx, jint nGpuLayers
 ) {
     g_stop = true;
     std::lock_guard<std::mutex> lock(g_llama_mtx);
@@ -44,7 +44,12 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     mtmd_log_set(volt_mtmd_log_cb, nullptr);
 
     auto mparams = llama_model_default_params();
+    mparams.n_gpu_layers = (nGpuLayers > 0) ? (int)nGpuLayers : 0;
     g_model = llama_model_load_from_file(path, mparams);
+    if (!g_model && mparams.n_gpu_layers > 0) {
+        mparams.n_gpu_layers = 0;
+        g_model = llama_model_load_from_file(path, mparams);
+    }
     env->ReleaseStringUTFChars(jpath, path);
     if (!g_model) return JNI_FALSE;
 
