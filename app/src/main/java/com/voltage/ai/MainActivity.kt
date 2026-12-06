@@ -1638,6 +1638,21 @@ class MainActivity : AppCompatActivity() {
             return """{
               "models": [
                 {
+                  "id": "gemma-4-e2b-uncensored",
+                  "family": "Gemma 4",
+                  "version": "E2B Uncensored Aggressive",
+                  "family_desc": "Компактная модель Google Gemma 4 без цензуры с поддержкой режима мышления",
+                  "name": "Gemma 4 E2B Uncensored",
+                  "base_model": "Gemma-4-E2B-Uncensored-Aggressive (Q4_K_M)",
+                  "params": "2B (E2B)",
+                  "size_mb": 2150,
+                  "min_free_ram_mb": 2800,
+                  "vision": false,
+                  "description": "Агрессивная версия без цензуры и отказов, поддерживает включение/отключение режима мышления",
+                  "download_url": "https://huggingface.co/HauhauCS/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive/resolve/main/Gemma-4-E2B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
+                  "mmproj_url": ""
+                },
+                {
                   "id": "volt-photon-2.0",
                   "family": "Volt Photon",
                   "version": "v2.0 (Быстрая 1.5B)",
