@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.voltage.ai"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 34
         versionCode = 5
         versionName = "1.2.0"
