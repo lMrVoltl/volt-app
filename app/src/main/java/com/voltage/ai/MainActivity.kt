@@ -232,6 +232,7 @@ class MainActivity : AppCompatActivity() {
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
     external fun nativeUnloadModel()
+    external fun nativeGetBackendInfo(): String
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1955,6 +1956,11 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setGpuOffload(enabled: Boolean) {
             useVulkanGpu = enabled
+        }
+
+        @JavascriptInterface
+        fun getBackendInfo(): String {
+            return try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
         }
 
         @JavascriptInterface

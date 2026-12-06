@@ -17,6 +17,8 @@ static llama_context* g_ctx = nullptr;
 static mtmd_context* g_mtmd = nullptr;
 static std::atomic<bool> g_stop{false};
 static std::mutex g_llama_mtx;
+static std::string g_active_backend = "CPU";
+static bool g_backend_inited = false;
 static std::string g_lastMtmdErr;
 static int g_active_ctx = 2048;
 
@@ -42,41 +44,58 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     g_lastMtmdErr.clear();
 
     const char* path = env->GetStringUTFChars(jpath, nullptr);
-    try {
-        if (nGpuLayers <= 0) {
-            setenv("GGML_VK_VISIBLE_DEVICES", "", 1);
-        } else {
-            unsetenv("GGML_VK_VISIBLE_DEVICES");
-            setenv("GGML_VK_DISABLE_F16", "1", 1);
-        }
+    bool usedGpu = false;
+    g_active_backend = "CPU";
 
-        llama_backend_init();
+    try {
+        unsetenv("GGML_VK_VISIBLE_DEVICES");
+        unsetenv("GGML_VK_DISABLE_F16");
+
+        if (!g_backend_inited) {
+            llama_backend_init();
+            g_backend_inited = true;
+        }
         mtmd_log_set(volt_mtmd_log_cb, nullptr);
 
-        auto mparams = llama_model_default_params();
-        mparams.n_gpu_layers = (nGpuLayers > 0) ? (int)nGpuLayers : 0;
-
-        ggml_backend_dev_t cpu_devs[2] = { nullptr, nullptr };
-        if (mparams.n_gpu_layers == 0) {
-            ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
-            if (cpu_dev) {
-                cpu_devs[0] = cpu_dev;
-                mparams.devices = cpu_devs;
+        ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
+        ggml_backend_dev_t gpu_dev = nullptr;
+        for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
+            ggml_backend_dev_t d = ggml_backend_dev_get(i);
+            auto t = ggml_backend_dev_type(d);
+            if (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU) {
+                gpu_dev = d;
+                break;
             }
         }
 
-        g_model = llama_model_load_from_file(path, mparams);
-        if (!g_model && mparams.n_gpu_layers > 0) {
+        auto mparams = llama_model_default_params();
+        ggml_backend_dev_t devs[2] = { nullptr, nullptr };
+
+        if (nGpuLayers > 0 && gpu_dev != nullptr) {
+            mparams.n_gpu_layers = (int)nGpuLayers;
+            g_model = llama_model_load_from_file(path, mparams);
+            if (g_model) {
+                usedGpu = true;
+                const char* desc = ggml_backend_dev_description(gpu_dev);
+                g_active_backend = std::string("Vulkan (") + (desc ? desc : "GPU") + ")";
+            }
+        }
+
+        if (!g_model) {
+            mparams = llama_model_default_params();
             mparams.n_gpu_layers = 0;
-            ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
             if (cpu_dev) {
-                cpu_devs[0] = cpu_dev;
-                mparams.devices = cpu_devs;
+                devs[0] = cpu_dev;
+                mparams.devices = devs;
             }
             g_model = llama_model_load_from_file(path, mparams);
+            usedGpu = false;
+            g_active_backend = "CPU";
         }
     } catch (...) {
         g_model = nullptr;
+        usedGpu = false;
+        g_active_backend = "CPU";
     }
     env->ReleaseStringUTFChars(jpath, path);
     if (!g_model) return JNI_FALSE;
@@ -87,14 +106,28 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
 
     auto cparams = llama_context_default_params();
     cparams.n_ctx = safeCtx;
-    cparams.n_batch = 512;
-    cparams.n_ubatch = 256;
+    cparams.n_batch = usedGpu ? 1024 : 512;
+    cparams.n_ubatch = usedGpu ? 512 : 256;
     cparams.n_threads = std::min(safeThreads, 4);
     cparams.n_threads_batch = std::max(safeThreads, 6);
     cparams.type_k = GGML_TYPE_Q8_0;
     cparams.type_v = GGML_TYPE_Q8_0;
+    cparams.offload_kqv = usedGpu;
 
-    g_ctx = llama_init_from_model(g_model, cparams);
+    try {
+        g_ctx = llama_init_from_model(g_model, cparams);
+    } catch (...) {
+        g_ctx = nullptr;
+    }
+
+    // Если контекст не создался на GPU (например, не хватило VRAM/ошибка шейдера) — тихий откат на CPU
+    if (!g_ctx && usedGpu) {
+        llama_model_free(g_model);
+        g_model = nullptr;
+        usedGpu = false;
+        g_active_backend = "CPU (fallback)";
+        return JNI_FALSE;
+    }
     if (!g_ctx) {
         llama_model_free(g_model);
         g_model = nullptr;
@@ -292,4 +325,10 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     env->CallVoidMethod(thiz, onStats, generated, tps, total_sec, visionState, jerr);
     env->DeleteLocalRef(jerr);
     llama_sampler_free(smpl);
+}
+
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_voltage_ai_MainActivity_nativeGetBackendInfo(JNIEnv* env, jobject) {
+    return env->NewStringUTF(g_active_backend.c_str());
 }

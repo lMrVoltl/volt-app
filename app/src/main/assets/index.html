@@ -6446,6 +6446,18 @@ window.skipOnboardingPromo = function() {
 })();
 
 
+
+/* --- ИНДИКАТОР АКТИВНОГО БЭКЕНДА (VULKAN / CPU) --- */
+window.getVoltBackendTag = function() {
+  try {
+    if (window.Android && typeof window.Android.getBackendInfo === 'function') {
+      const b = String(window.Android.getBackendInfo() || 'CPU').trim();
+      return b || 'CPU';
+    }
+  } catch (_) {}
+  return 'CPU';
+};
+
 /* --- ЭКСПЕРИМЕНТАЛЬНОЕ УСКОРЕНИЕ GPU (VULKAN) --- */
 window.setGpuOffloadPref = function(enabled, silent) {
   const on = !!enabled;
