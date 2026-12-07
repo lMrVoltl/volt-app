@@ -3161,7 +3161,7 @@ function setGenerating(state) {
     : '<path d="M5 12h14M13 6l6 6-6 6"/>';
 }
 
-async function send() {
+async async function send() {
   try {
     if (generating) {
       agentStep = MAX_AGENT_STEPS + 1;
