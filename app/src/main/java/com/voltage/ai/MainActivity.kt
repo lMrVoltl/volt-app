@@ -1638,6 +1638,21 @@ class MainActivity : AppCompatActivity() {
             return """{
               "models": [
                 {
+                  "id": "olmoe-1b-7b-instruct",
+                  "family": "OLMoE 7B (MoE)",
+                  "version": "1B-7B Instruct (Q4_K_M)",
+                  "family_desc": "Смесь экспертов (MoE): 7B общих знаний при скорости 1.3B активных параметров",
+                  "name": "OLMoE 1B-7B (MoE)",
+                  "base_model": "OLMoE-1B-7B-0924-Instruct (Q4_K_M)",
+                  "params": "7B / 1.3B active",
+                  "size_mb": 4310,
+                  "min_free_ram_mb": 5200,
+                  "vision": false,
+                  "description": "Быстрая MoE-модель от AllenAI: генерирует со скоростью 1B, используя знания 7B параметров",
+                  "download_url": "https://huggingface.co/allenai/OLMoE-1B-7B-0924-Instruct-GGUF/resolve/main/olmoe-1b-7b-0924-instruct-q4_k_m.gguf",
+                  "mmproj_url": ""
+                },
+                {
                   "id": "gemma-4-e2b-uncensored",
                   "family": "Gemma 4",
                   "version": "E2B Uncensored Aggressive",
