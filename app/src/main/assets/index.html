@@ -3161,7 +3161,7 @@ function setGenerating(state) {
     : '<path d="M5 12h14M13 6l6 6-6 6"/>';
 }
 
-function send() {
+async function send() {
   try {
     if (generating) {
       agentStep = MAX_AGENT_STEPS + 1;
@@ -3200,6 +3200,30 @@ function send() {
         }
       }
       clearAttachment();
+    }
+    if (typeof getMcpWebCfg === 'function' && txt && !txt.startsWith('[Результат инструмента')) {
+      const _wc = getMcpWebCfg();
+      if (_wc.enabled && !window._voltSearching) {
+        window._voltSearching = true;
+        if (typeof showToast === 'function') showToast('🌐 Ищу в интернете...');
+        try {
+          const _sRes = await callNativeMcp('webSearchUncensored', _wc.engine, txt, _wc.searxUrl, _wc.braveKey);
+          if (_sRes && _sRes.ok && Array.isArray(_sRes.results) && _sRes.results.length) {
+            const _ctx = _sRes.results.slice(0, 5).map((r, i) =>
+              (i + 1) + '. ' + (r.title || '') + ' (' + (r.url || '') + '): ' + (r.snippet || '')
+            ).join('\n');
+            llmText = txt + '\n\n[РЕЗУЛЬТАТЫ ПОИСКА В ИНТЕРНЕТЕ]:\n' + _ctx +
+              '\n\nОтветь пользователю, опираясь на эти свежие данные из интернета. Не говори, что у тебя нет доступа в сеть.';
+            if (typeof showToast === 'function') showToast('✅ Найдено: ' + _sRes.results.length + ' источников');
+          } else {
+            if (typeof showToast === 'function') showToast('⚠️ Поиск ничего не вернул: ' + ((_sRes && _sRes.error) || 'пусто'));
+          }
+        } catch (_e) {
+          if (typeof showToast === 'function') showToast('⚠️ Ошибка поиска');
+        } finally {
+          window._voltSearching = false;
+        }
+      }
     }
     userMsg.llmText = llmText;
 
@@ -6894,6 +6918,7 @@ function getMcpServers() {
 function saveMcpServers(arr) {
   localStorage.setItem(MCP_SRV_KEY, JSON.stringify(arr));
   if (typeof applyPersonaAndThink === 'function') applyPersonaAndThink();
+  if (typeof updateMcpBtnBadge === 'function') updateMcpBtnBadge();
 }
 
 window.saveMcpWebCfg = function() {
@@ -6907,6 +6932,7 @@ window.saveMcpWebCfg = function() {
   document.getElementById('mcpSearxBox').style.display = c.engine === 'searxng' ? 'block' : 'none';
   document.getElementById('mcpBraveBox').style.display = c.engine === 'brave' ? 'block' : 'none';
   if (typeof applyPersonaAndThink === 'function') applyPersonaAndThink();
+  if (typeof updateMcpBtnBadge === 'function') updateMcpBtnBadge();
 };
 
 window.openMcpSheet = function() {
@@ -7079,6 +7105,17 @@ async function handleMcpToolCallIfPresent() {
     };
   }
 })();
+
+
+function updateMcpBtnBadge() {
+  const btn = document.getElementById('mcpTopBtn');
+  if (!btn) return;
+  const on = (typeof getMcpWebCfg === 'function' && getMcpWebCfg().enabled) ||
+             (typeof getMcpServers === 'function' && getMcpServers().some(s => s.enabled));
+  btn.style.filter = on ? 'drop-shadow(0 0 6px var(--acc))' : 'none';
+  btn.style.opacity = on ? '1' : '0.65';
+}
+setTimeout(updateMcpBtnBadge, 350);
 
 </script>
 
