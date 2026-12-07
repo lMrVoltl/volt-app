@@ -1835,10 +1835,13 @@ class MainActivity : AppCompatActivity() {
                 val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
                 val existingIds = HashSet<String>()
                 for (i in 0 until arr.length()) existingIds.add(arr.getJSONObject(i).getString("id"))
+                val mergedArr = org.json.JSONArray()
                 for (i in 0 until fbArr.length()) {
                     val fbItem = fbArr.getJSONObject(i)
-                    if (!existingIds.contains(fbItem.getString("id"))) arr.put(fbItem)
+                    if (!existingIds.contains(fbItem.getString("id"))) mergedArr.put(fbItem)
                 }
+                for (i in 0 until arr.length()) mergedArr.put(arr.getJSONObject(i))
+                baseObj.put("models", mergedArr)
                 baseObj.toString()
             } catch (_: Exception) {
                 getFallbackCatalogJson()
@@ -1932,10 +1935,13 @@ class MainActivity : AppCompatActivity() {
                     val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
                     val existingIds = HashSet<String>()
                     for (i in 0 until netArr.length()) existingIds.add(netArr.getJSONObject(i).getString("id"))
+                    val mergedArr = org.json.JSONArray()
                     for (i in 0 until fbArr.length()) {
                         val fbItem = fbArr.getJSONObject(i)
-                        if (!existingIds.contains(fbItem.getString("id"))) netArr.put(fbItem)
+                        if (!existingIds.contains(fbItem.getString("id"))) mergedArr.put(fbItem)
                     }
+                    for (i in 0 until netArr.length()) mergedArr.put(netArr.getJSONObject(i))
+                    netObj.put("models", mergedArr)
                     val mergedStr = netObj.toString()
                     cacheFile.writeText(mergedStr)
                     val onlinePayload = buildCatalogPayload(mergedStr, true)
