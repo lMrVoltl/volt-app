@@ -1199,6 +1199,7 @@
   </button>
   <div style="display:flex;gap:2px">
     <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
+    <button class="icon-btn" id="mcpTopBtn" title="MCP Серверы и Веб-поиск" onclick="openMcpSheet()" style="font-size:16px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer">🔌</button>
     <button class="icon-btn" id="personaTopBtn" title="Персоны (Личности)" onclick="openPersonaSheet()" style="font-size:17px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer">🎭</button>
     <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
     <button class="icon-btn" onclick="createNewChat()">
@@ -1318,6 +1319,70 @@
   </div>
 </div>
 
+
+
+<!-- Шторка: MCP СЕРВЕРЫ И ВЕБ-ПОИСК -->
+<div class="sheet-bg" id="mcpSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-head-left"><h3>🔌 MCP и Веб-поиск</h3></div>
+      <button onclick="closeSheets()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:4px">✕</button>
+    </div>
+
+    <div style="max-height:70vh;overflow-y:auto;padding-right:2px">
+      <div class="persona-card" style="flex-direction:column;align-items:stretch;cursor:default">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="persona-name">🌐 Поиск в интернете (18+ / без фильтра)</div>
+            <div class="persona-desc">Даёт модели инструменты web_search и web_fetch</div>
+          </div>
+          <input type="checkbox" id="mcpWebEnable" onchange="saveMcpWebCfg()" style="width:20px;height:20px;accent-color:var(--acc)">
+        </div>
+
+        <div class="persona-field" style="margin-top:10px;margin-bottom:8px">
+          <label><span>Поисковый движок</span></label>
+          <select id="mcpWebEngine" onchange="saveMcpWebCfg()">
+            <option value="ddg">DuckDuckGo (бесплатно, без ключа, kp=-2)</option>
+            <option value="searxng">SearXNG (свой URL, safesearch=0)</option>
+            <option value="brave">Brave Search API (ключ, safesearch=off)</option>
+          </select>
+        </div>
+
+        <div class="persona-field" id="mcpSearxBox" style="display:none;margin-bottom:8px">
+          <label><span>URL сервера SearXNG (с searx.space)</span></label>
+          <input type="url" id="mcpSearxUrl" placeholder="https://searx.be" onchange="saveMcpWebCfg()">
+        </div>
+
+        <div class="persona-field" id="mcpBraveBox" style="display:none;margin-bottom:8px">
+          <label><span>Brave Search API Key</span></label>
+          <input type="password" id="mcpBraveKey" placeholder="BSA..." onchange="saveMcpWebCfg()">
+        </div>
+
+        <button type="button" class="btn sec" style="padding:8px;font-size:12.5px" onclick="testMcpWebSearch()">🔍 Проверить поиск</button>
+      </div>
+
+      <div style="font-size:12.5px;font-weight:700;color:var(--sub);margin:14px 0 8px">Подключённые MCP-серверы (HTTP JSON-RPC)</div>
+      <div id="mcpServersList"></div>
+
+      <div class="persona-card" style="flex-direction:column;align-items:stretch;cursor:default;margin-top:8px">
+        <div class="persona-field" style="margin-bottom:8px">
+          <label><span>Название сервера</span></label>
+          <input type="text" id="mcpNewName" placeholder="Например: Termux MCP">
+        </div>
+        <div class="persona-field" style="margin-bottom:8px">
+          <label><span>URL эндпоинта MCP</span></label>
+          <input type="url" id="mcpNewUrl" placeholder="http://127.0.0.1:8000/mcp">
+        </div>
+        <div class="persona-field" style="margin-bottom:10px">
+          <label><span>Bearer-токен (необязательно)</span></label>
+          <input type="password" id="mcpNewToken" placeholder="Оставь пустым, если не нужен">
+        </div>
+        <button type="button" class="btn" onclick="addMcpServer()">+ Подключить MCP-сервер</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Шторка: ПЕРСОНЫ (ЛИЧНОСТИ) -->
 <div class="sheet-bg" id="personaSheet" onclick="if(event.target===this)closeSheets()">
@@ -6777,6 +6842,242 @@ setTimeout(() => { applyPersonaAndThink(); }, 200);
   document.getElementById('promoLaunchCard')?.remove();
   document.getElementById('promoOverlay')?.remove();
   document.getElementById('promoHintPill')?.remove();
+})();
+
+
+/* --- MCP-КЛИЕНТ И ВЕБ-ПОИСК БЕЗ ЦЕНЗУРЫ --- */
+const MCP_WEB_KEY = 'volt_mcp_web_v1';
+const MCP_SRV_KEY = 'volt_mcp_servers_v1';
+const _mcpPending = {};
+let _mcpToolSteps = 0;
+
+window.onVoltMcpCallback = function(reqId, payloadStr) {
+  const fn = _mcpPending[reqId];
+  if (!fn) return;
+  delete _mcpPending[reqId];
+  try { fn(JSON.parse(payloadStr)); } catch (e) { fn({ ok: false, error: String(e) }); }
+};
+
+function callNativeMcp(method, ...args) {
+  return new Promise((resolve) => {
+    if (!window.VoltAndroid || typeof VoltAndroid[method] !== 'function') {
+      resolve({ ok: false, error: 'Нативный метод ' + method + ' недоступен' });
+      return;
+    }
+    const reqId = 'mcp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    _mcpPending[reqId] = resolve;
+    try {
+      VoltAndroid[method](reqId, ...args);
+    } catch (e) {
+      delete _mcpPending[reqId];
+      resolve({ ok: false, error: String(e) });
+    }
+  });
+}
+
+function getMcpWebCfg() {
+  try {
+    return Object.assign({ enabled: false, engine: 'ddg', searxUrl: '', braveKey: '' },
+      JSON.parse(localStorage.getItem(MCP_WEB_KEY) || '{}'));
+  } catch (_) {
+    return { enabled: false, engine: 'ddg', searxUrl: '', braveKey: '' };
+  }
+}
+
+function getMcpServers() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(MCP_SRV_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) { return []; }
+}
+
+function saveMcpServers(arr) {
+  localStorage.setItem(MCP_SRV_KEY, JSON.stringify(arr));
+  if (typeof applyPersonaAndThink === 'function') applyPersonaAndThink();
+}
+
+window.saveMcpWebCfg = function() {
+  const c = {
+    enabled: !!document.getElementById('mcpWebEnable')?.checked,
+    engine: document.getElementById('mcpWebEngine')?.value || 'ddg',
+    searxUrl: (document.getElementById('mcpSearxUrl')?.value || '').trim(),
+    braveKey: (document.getElementById('mcpBraveKey')?.value || '').trim()
+  };
+  localStorage.setItem(MCP_WEB_KEY, JSON.stringify(c));
+  document.getElementById('mcpSearxBox').style.display = c.engine === 'searxng' ? 'block' : 'none';
+  document.getElementById('mcpBraveBox').style.display = c.engine === 'brave' ? 'block' : 'none';
+  if (typeof applyPersonaAndThink === 'function') applyPersonaAndThink();
+};
+
+window.openMcpSheet = function() {
+  const c = getMcpWebCfg();
+  document.getElementById('mcpWebEnable').checked = !!c.enabled;
+  document.getElementById('mcpWebEngine').value = c.engine || 'ddg';
+  document.getElementById('mcpSearxUrl').value = c.searxUrl || '';
+  document.getElementById('mcpBraveKey').value = c.braveKey || '';
+  document.getElementById('mcpSearxBox').style.display = c.engine === 'searxng' ? 'block' : 'none';
+  document.getElementById('mcpBraveBox').style.display = c.engine === 'brave' ? 'block' : 'none';
+  renderMcpServers();
+  openSheet('mcpSheet');
+};
+
+window.testMcpWebSearch = async function() {
+  saveMcpWebCfg();
+  const c = getMcpWebCfg();
+  if (typeof showToast === 'function') showToast('🔍 Тестируем поиск...');
+  const res = await callNativeMcp('webSearchUncensored', c.engine, 'OpenAI MCP protocol', c.searxUrl, c.braveKey);
+  if (res.ok && Array.isArray(res.results) && res.results.length) {
+    if (typeof showToast === 'function') showToast('✅ Найдено результатов: ' + res.results.length);
+  } else {
+    if (typeof showToast === 'function') showToast('❌ Ошибка: ' + (res.error || 'пустой ответ'));
+  }
+};
+
+function renderMcpServers() {
+  const box = document.getElementById('mcpServersList');
+  if (!box) return;
+  const list = getMcpServers();
+  if (!list.length) {
+    box.innerHTML = '<div style="font-size:12px;color:var(--sub);margin-bottom:8px">Пока нет подключённых MCP-серверов.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  list.forEach((s, idx) => {
+    const div = document.createElement('div');
+    div.className = 'persona-card' + (s.enabled ? ' active' : '');
+    const tCnt = Array.isArray(s.tools) ? s.tools.length : 0;
+    div.innerHTML =
+      '<div class="persona-meta">' +
+        '<div class="persona-name"><span>' + s.name + '</span><span class="persona-cat">' + tCnt + ' инстр.</span></div>' +
+        '<div class="persona-desc">' + s.url + '</div>' +
+      '</div>' +
+      '<input type="checkbox" ' + (s.enabled ? 'checked' : '') + ' onchange="toggleMcpServer(' + idx + ', this.checked)" style="width:18px;height:18px;accent-color:var(--acc)">' +
+      '<button type="button" class="btn sec" style="width:auto;padding:5px 8px;font-size:12px;color:#ef4444" onclick="deleteMcpServer(' + idx + ')">✕</button>';
+    box.appendChild(div);
+  });
+}
+
+window.addMcpServer = async function() {
+  const name = (document.getElementById('mcpNewName').value || '').trim() || 'MCP Server';
+  const url = (document.getElementById('mcpNewUrl').value || '').trim();
+  const token = (document.getElementById('mcpNewToken').value || '').trim();
+  if (!url) { if (typeof showToast === 'function') showToast('Укажи URL сервера'); return; }
+  if (typeof showToast === 'function') showToast('🔌 Загружаем tools/list...');
+  const res = await callNativeMcp('mcpListTools', url, token);
+  const tools = (res.ok && Array.isArray(res.tools)) ? res.tools : [];
+  const list = getMcpServers();
+  list.push({ id: 'srv_' + Date.now(), name, url, token, enabled: true, tools });
+  saveMcpServers(list);
+  document.getElementById('mcpNewName').value = '';
+  document.getElementById('mcpNewUrl').value = '';
+  document.getElementById('mcpNewToken').value = '';
+  renderMcpServers();
+  if (typeof showToast === 'function') {
+    showToast(res.ok ? ('✅ Подключено! Инструментов: ' + tools.length) : ('⚠️ Добавлено (ошибка списка: ' + res.error + ')'));
+  }
+};
+
+window.toggleMcpServer = function(idx, en) {
+  const list = getMcpServers();
+  if (list[idx]) { list[idx].enabled = !!en; saveMcpServers(list); renderMcpServers(); }
+};
+
+window.deleteMcpServer = function(idx) {
+  const list = getMcpServers();
+  list.splice(idx, 1);
+  saveMcpServers(list);
+  renderMcpServers();
+};
+
+function buildMcpSystemPromptBlock() {
+  const web = getMcpWebCfg();
+  const srvs = getMcpServers().filter(s => s.enabled);
+  const lines = [];
+  if (web.enabled) {
+    lines.push('- web_search(query: string): поиск в интернете без фильтрации');
+    lines.push('- web_fetch(url: string): прочитать текст веб-страницы по ссылке');
+  }
+  srvs.forEach(s => {
+    (s.tools || []).forEach(t => {
+      lines.push('- ' + t.name + ': ' + (t.description || 'MCP tool'));
+    });
+  });
+  if (!lines.length) return '';
+  return '\n\n[ДОСТУПНЫЕ ИНСТРУМЕНТЫ (MCP / ПОИСК)]:\n' + lines.join('\n') +
+    '\nЕсли нужно вызвать инструмент, верни ТОЛЬКО тег: <tool_call>{"name":"имя","arguments":{...}}</tool_call>';
+}
+
+// Встраиваем список инструментов в applyPersonaAndThink
+(function hookPersonaForMcp() {
+  const orig = window.applyPersonaAndThink;
+  if (typeof orig === 'function') {
+    window.applyPersonaAndThink = function() {
+      orig();
+      if (typeof cfg !== 'undefined' && cfg) {
+        const extra = buildMcpSystemPromptBlock();
+        if (extra && !String(cfg.sysPrompt || '').includes('[ДОСТУПНЫЕ ИНСТРУМЕНТЫ')) {
+          cfg.sysPrompt = (cfg.sysPrompt || '') + extra;
+        }
+      }
+    };
+    setTimeout(() => window.applyPersonaAndThink(), 300);
+  }
+})();
+
+// Автоматический перехват <tool_call>...</tool_call> после завершения ответа модели
+async function handleMcpToolCallIfPresent() {
+  if (_mcpToolSteps >= 3) { _mcpToolSteps = 0; return; }
+  if (typeof chats === 'undefined' || typeof currentChatId === 'undefined') return;
+  const c = chats.find(x => x.id === currentChatId);
+  if (!c || !Array.isArray(c.messages) || !c.messages.length) return;
+  const last = c.messages[c.messages.length - 1];
+  if (!last || last.role === 'user') return;
+  const txt = String(last.content || last.text || last.displayText || '');
+  const m = txt.match(/<tool_call>\s*(\{[\s\S]*?\})\s*<\/tool_call>/i);
+  if (!m) { _mcpToolSteps = 0; return; }
+
+  let callObj;
+  try { callObj = JSON.parse(m[1]); } catch (_) { return; }
+  const name = callObj.name;
+  const args = callObj.arguments || {};
+  _mcpToolSteps++;
+
+  if (typeof showToast === 'function') showToast('🔌 Выполняю: ' + name + '...');
+  let outStr = '';
+
+  if (name === 'web_search') {
+    const wc = getMcpWebCfg();
+    const res = await callNativeMcp('webSearchUncensored', wc.engine, String(args.query || ''), wc.searxUrl, wc.braveKey);
+    outStr = JSON.stringify(res.ok ? res.results : { error: res.error });
+  } else if (name === 'web_fetch') {
+    const res = await callNativeMcp('webFetchPage', String(args.url || ''));
+    outStr = res.ok ? res.text : ('Ошибка: ' + res.error);
+  } else {
+    const srvs = getMcpServers().filter(s => s.enabled);
+    const srv = srvs.find(s => (s.tools || []).some(t => t.name === name));
+    if (srv) {
+      const res = await callNativeMcp('mcpCallTool', srv.url, srv.token || '', name, JSON.stringify(args));
+      outStr = JSON.stringify(res.ok ? res.result : { error: res.error });
+    } else {
+      outStr = 'Инструмент ' + name + ' не найден среди активных MCP-серверов.';
+    }
+  }
+
+  const inp = document.getElementById('inp');
+  if (inp && typeof send === 'function') {
+    inp.value = '[Результат инструмента ' + name + ']:\n' + String(outStr).slice(0, 3200) + '\n\nИспользуй эти данные для ответа пользователю.';
+    setTimeout(() => send(), 250);
+  }
+}
+
+(function hookStatsForMcp() {
+  const origStats = window.onNativeStats;
+  if (typeof origStats === 'function') {
+    window.onNativeStats = function(...a) {
+      origStats(...a);
+      setTimeout(() => handleMcpToolCallIfPresent(), 200);
+    };
+  }
 })();
 
 </script>

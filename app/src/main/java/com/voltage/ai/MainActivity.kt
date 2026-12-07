@@ -1999,6 +1999,197 @@ class MainActivity : AppCompatActivity() {
             return try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
         }
 
+        private fun emitMcpCallback(reqId: String, payloadJson: String) {
+            val qId = JSONObject.quote(reqId)
+            val qPay = JSONObject.quote(payloadJson)
+            runOnUiThread {
+                webView.evaluateJavascript("window.onVoltMcpCallback && window.onVoltMcpCallback($qId, $qPay)", null)
+            }
+        }
+
+        private fun parseJsonOrSse(raw: String): JSONObject {
+            val t = raw.trim()
+            if (t.startsWith("{")) return JSONObject(t)
+            for (line in t.lines()) {
+                val l = line.trim()
+                if (l.startsWith("data:")) {
+                    val sub = l.removePrefix("data:").trim()
+                    if (sub.startsWith("{")) return JSONObject(sub)
+                }
+            }
+            return JSONObject().put("raw", t.take(2000))
+        }
+
+        @JavascriptInterface
+        fun webSearchUncensored(reqId: String, engine: String, query: String, customUrl: String, apiKey: String) {
+            thread(name = "VoltWebSearch") {
+                try {
+                    val enc = java.net.URLEncoder.encode(query, "UTF-8")
+                    val results = JSONArray()
+                    val http = client.newBuilder()
+                        .connectTimeout(12, TimeUnit.SECONDS)
+                        .readTimeout(15, TimeUnit.SECONDS)
+                        .build()
+
+                    when (engine.lowercase()) {
+                        "searxng" -> {
+                            val base = customUrl.trim().trimEnd('/')
+                            if (base.isEmpty()) throw Exception("Укажи URL сервера SearXNG")
+                            val req = Request.Builder()
+                                .url("$base/search?q=$enc&format=json&safesearch=0")
+                                .header("User-Agent", "Mozilla/5.0 (Android 15; Mobile) VoltAI/1.0")
+                                .build()
+                            val body = http.newCall(req).execute().use { r ->
+                                if (!r.isSuccessful) throw Exception("SearXNG HTTP ${r.code}")
+                                r.body?.string() ?: "{}"
+                            }
+                            val arr = JSONObject(body).optJSONArray("results") ?: JSONArray()
+                            for (i in 0 until minOf(arr.length(), 6)) {
+                                val it = arr.getJSONObject(i)
+                                results.put(JSONObject()
+                                    .put("title", it.optString("title"))
+                                    .put("url", it.optString("url"))
+                                    .put("snippet", it.optString("content").take(300)))
+                            }
+                        }
+                        "brave" -> {
+                            if (apiKey.trim().isEmpty()) throw Exception("Укажи API-ключ Brave Search")
+                            val req = Request.Builder()
+                                .url("https://api.search.brave.com/res/v1/web/search?q=$enc&safesearch=off&count=6")
+                                .header("Accept", "application/json")
+                                .header("X-Subscription-Token", apiKey.trim())
+                                .build()
+                            val body = http.newCall(req).execute().use { r ->
+                                if (!r.isSuccessful) throw Exception("Brave HTTP ${r.code}")
+                                r.body?.string() ?: "{}"
+                            }
+                            val arr = JSONObject(body).optJSONObject("web")?.optJSONArray("results") ?: JSONArray()
+                            for (i in 0 until minOf(arr.length(), 6)) {
+                                val it = arr.getJSONObject(i)
+                                results.put(JSONObject()
+                                    .put("title", it.optString("title"))
+                                    .put("url", it.optString("url"))
+                                    .put("snippet", it.optString("description").take(300)))
+                            }
+                        }
+                        else -> {
+                            // DuckDuckGo HTML с kp=-2 (SafeSearch полностью выключен)
+                            val req = Request.Builder()
+                                .url("https://html.duckduckgo.com/html/?q=$enc&kp=-2")
+                                .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36")
+                                .build()
+                            val html = http.newCall(req).execute().use { r ->
+                                if (!r.isSuccessful) throw Exception("DDG HTTP ${r.code}")
+                                r.body?.string() ?: ""
+                            }
+                            val linkRx = Regex("""class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
+                            val snipRx = Regex("""class="result__snippet"[^>]*>(.*?)</(?:a|div)>""", RegexOption.DOT_MATCHES_ALL)
+                            val links = linkRx.findAll(html).toList()
+                            val snips = snipRx.findAll(html).toList()
+                            for (i in 0 until minOf(links.size, 6)) {
+                                var href = links[i].groupValues[1]
+                                val uddg = Regex("""uddg=([^&]+)""").find(href)
+                                if (uddg != null) href = java.net.URLDecoder.decode(uddg.groupValues[1], "UTF-8")
+                                val title = links[i].groupValues[2].replace(Regex("<[^>]+>"), "").trim()
+                                val snip = if (i < snips.size) snips[i].groupValues[1].replace(Regex("<[^>]+>"), "").trim() else ""
+                                results.put(JSONObject().put("title", title).put("url", href).put("snippet", snip.take(300)))
+                            }
+                        }
+                    }
+                    emitMcpCallback(reqId, JSONObject().put("ok", true).put("results", results).toString())
+                } catch (e: Exception) {
+                    emitMcpCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "Search error").toString())
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun webFetchPage(reqId: String, urlStr: String) {
+            thread(name = "VoltWebFetch") {
+                try {
+                    val http = client.newBuilder()
+                        .connectTimeout(12, TimeUnit.SECONDS)
+                        .readTimeout(15, TimeUnit.SECONDS)
+                        .build()
+                    val req = Request.Builder()
+                        .url(urlStr.trim())
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36")
+                        .build()
+                    val raw = http.newCall(req).execute().use { r ->
+                        if (!r.isSuccessful) throw Exception("HTTP ${r.code}")
+                        r.body?.string() ?: ""
+                    }
+                    val clean = raw
+                        .replace(Regex("(?is)<(script|style|noscript|svg)[^>]*>.*?</\\1>"), " ")
+                        .replace(Regex("<[^>]+>"), " ")
+                        .replace(Regex("\\s+"), " ")
+                        .trim()
+                        .take(3500)
+                    emitMcpCallback(reqId, JSONObject().put("ok", true).put("text", clean).toString())
+                } catch (e: Exception) {
+                    emitMcpCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "Fetch error").toString())
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun mcpListTools(reqId: String, serverUrl: String, authToken: String) {
+            thread(name = "VoltMcpList") {
+                try {
+                    val rpc = JSONObject()
+                        .put("jsonrpc", "2.0")
+                        .put("id", 1)
+                        .put("method", "tools/list")
+                        .put("params", JSONObject())
+                    val rb = rpc.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+                    val b = Request.Builder()
+                        .url(serverUrl.trim())
+                        .post(rb)
+                        .header("Accept", "application/json, text/event-stream")
+                    if (authToken.trim().isNotEmpty()) b.header("Authorization", "Bearer ${authToken.trim()}")
+                    val raw = client.newCall(b.build()).execute().use { r ->
+                        if (!r.isSuccessful) throw Exception("MCP HTTP ${r.code}")
+                        r.body?.string() ?: "{}"
+                    }
+                    val parsed = parseJsonOrSse(raw)
+                    val tools = parsed.optJSONObject("result")?.optJSONArray("tools") ?: JSONArray()
+                    emitMcpCallback(reqId, JSONObject().put("ok", true).put("tools", tools).toString())
+                } catch (e: Exception) {
+                    emitMcpCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "MCP list error").toString())
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun mcpCallTool(reqId: String, serverUrl: String, authToken: String, toolName: String, argsJson: String) {
+            thread(name = "VoltMcpCall") {
+                try {
+                    val argsObj = try { JSONObject(argsJson) } catch (_: Exception) { JSONObject() }
+                    val rpc = JSONObject()
+                        .put("jsonrpc", "2.0")
+                        .put("id", 2)
+                        .put("method", "tools/call")
+                        .put("params", JSONObject().put("name", toolName).put("arguments", argsObj))
+                    val rb = rpc.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+                    val b = Request.Builder()
+                        .url(serverUrl.trim())
+                        .post(rb)
+                        .header("Accept", "application/json, text/event-stream")
+                    if (authToken.trim().isNotEmpty()) b.header("Authorization", "Bearer ${authToken.trim()}")
+                    val raw = client.newCall(b.build()).execute().use { r ->
+                        if (!r.isSuccessful) throw Exception("MCP HTTP ${r.code}")
+                        r.body?.string() ?: "{}"
+                    }
+                    val parsed = parseJsonOrSse(raw)
+                    val res = parsed.optJSONObject("result") ?: parsed
+                    emitMcpCallback(reqId, JSONObject().put("ok", true).put("result", res).toString())
+                } catch (e: Exception) {
+                    emitMcpCallback(reqId, JSONObject().put("ok", false).put("error", e.message ?: "MCP call error").toString())
+                }
+            }
+        }
+
+
         @JavascriptInterface
         fun loadModel(id: String, threads: Int, nCtx: Int) {
             thread {
