@@ -1140,6 +1140,8 @@
     display: none !important;
   }
 
+
+  #onbModalBg, #onbModalBg.active { display: none !important; pointer-events: none !important; visibility: hidden !important; }
 </style>
 </head>
 <body>
@@ -1164,19 +1166,7 @@
   </div>
 </div>
 
-<div class="onb-modal-bg" id="onbModalBg">
-  <div class="onb-card">
-    <div class="onb-ico">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-    </div>
-    <div style="font-size:18px;font-weight:800;color:var(--txt)">Добро пожаловать в Volt AI</div>
-    <div style="font-size:13px;color:var(--sub);margin-top:6px;line-height:1.45">
-      Приложение обновилось! Посмотри короткое интерактивное видео-обучение по новым возможностям или сразу переходи к работе.
-    </div>
-    <button type="button" class="btn" style="width:100%;margin-top:16px" onclick="acceptOnboardingPromo()">▶ Посмотреть видео-обучение</button>
-    <button type="button" class="btn sec" style="width:100%;margin-top:8px" onclick="skipOnboardingPromo()">Пропустить</button>
-  </div>
-</div>
+<div id="onbModalBg" style="display:none !important;pointer-events:none !important"></div>
 
 <aside class="pc-sidebar" id="pcSidebar" aria-label="Боковая панель">
   <div class="pc-side-top" id="pcDragHandle">
