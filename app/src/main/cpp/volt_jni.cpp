@@ -16,6 +16,7 @@ static llama_model* g_model = nullptr;
 static llama_context* g_ctx = nullptr;
 static mtmd_context* g_mtmd = nullptr;
 static std::atomic<bool> g_stop{false};
+static bool volt_abort_cb(void*) { return g_stop.load(std::memory_order_relaxed); }
 static std::mutex g_llama_mtx;
 static std::string g_active_backend = "CPU";
 static bool g_backend_inited = false;
@@ -113,6 +114,8 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     cparams.type_k = GGML_TYPE_Q8_0;
     cparams.type_v = GGML_TYPE_Q8_0;
     cparams.offload_kqv = usedGpu;
+    cparams.abort_callback = volt_abort_cb;
+    cparams.abort_callback_data = nullptr;
 
     try {
         g_ctx = llama_init_from_model(g_model, cparams);

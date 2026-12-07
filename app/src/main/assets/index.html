@@ -1133,6 +1133,13 @@
   .persona-field textarea{min-height:130px;resize:vertical;line-height:1.45}
   .persona-adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 
+
+  /* === DISABLE PROMO VIDEO === */
+  #promoLaunchCard, #promoOverlay, #promoHintPill,
+  [onclick*="acceptOnboardingPromo"], [onclick*="startPromoShowcase"] {
+    display: none !important;
+  }
+
 </style>
 </head>
 <body>
@@ -2894,10 +2901,12 @@ window.onload = () => {
   }
 };
 
+let _voltAutoLoaded = false;
 window.onCatalogLoaded = (raw) => {
   models = JSON.parse(raw).models;
   renderModels();
-  if (!activeId) {
+  if (!activeId && !_voltAutoLoaded) {
+    _voltAutoLoaded = true;
     const ready = [...models].reverse().find(m => m.downloaded && freeRamMb >= m.min_free_ram_mb) || models.find(m => m.downloaded);
     if (ready) activateModel(ready.id);
   }
@@ -3101,13 +3110,16 @@ function send() {
   try {
     if (generating) {
       agentStep = MAX_AGENT_STEPS + 1;
+      window._voltStopReq = true;
       VoltAndroid.stopGeneration();
+      if (typeof showToast === 'function') showToast('⏹ Остановка...');
       return;
     }
     const inp = document.getElementById('inp');
     const txt = inp.value.trim();
     if (!txt && !pendingAttachment) return;
     if (!activeId) { openSheet('modelSheet'); return; }
+    window._voltStopReq = false;
 
     let c = chats.find(x => x.id === currentChatId);
     if (!c) { createNewChat(); c = chats[0]; }
@@ -6764,6 +6776,18 @@ window.deleteEditingPersona = function() {
 };
 
 setTimeout(() => { applyPersonaAndThink(); }, 200);
+
+
+/* --- ОТКЛЮЧЕНИЕ ПРОМО-РОЛИКА --- */
+(function disablePromoVideo() {
+  try { localStorage.setItem('volt_onboarding_done', '1'); } catch (_) {}
+  window.startPromoShowcase = function() {};
+  window.acceptOnboardingPromo = function() { if (typeof closeSheets === 'function') closeSheets(); };
+  window.skipOnboardingPromo = function() { if (typeof closeSheets === 'function') closeSheets(); };
+  document.getElementById('promoLaunchCard')?.remove();
+  document.getElementById('promoOverlay')?.remove();
+  document.getElementById('promoHintPill')?.remove();
+})();
 
 </script>
 
