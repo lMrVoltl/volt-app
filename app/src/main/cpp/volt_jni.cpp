@@ -52,7 +52,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
 
     try {
         unsetenv("GGML_VK_VISIBLE_DEVICES");
-        unsetenv("GGML_VK_DISABLE_F16");
+        setenv("GGML_VK_DISABLE_F16", "1", 1);
 
         if (!g_backend_inited) {
             llama_backend_init();
@@ -95,9 +95,6 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         if (!g_model && wantGpu && gpu_dev != nullptr) {
             mparams = llama_model_default_params();
             mparams.n_gpu_layers = 99;
-            devs[0] = gpu_dev;
-            devs[1] = nullptr;
-            mparams.devices = devs;
             g_model = llama_model_load_from_file(path, mparams);
             if (g_model) {
                 usedGpu = true;
@@ -131,13 +128,13 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
 
     auto cparams = llama_context_default_params();
     cparams.n_ctx = safeCtx;
-    cparams.n_batch = usedGpu ? 1024 : 512;
-    cparams.n_ubatch = usedGpu ? 512 : 256;
+    cparams.n_batch = 512;
+    cparams.n_ubatch = usedGpu ? 128 : 256;
     cparams.n_threads = std::min(safeThreads, 4);
     cparams.n_threads_batch = std::max(safeThreads, 6);
     cparams.type_k = GGML_TYPE_Q8_0;
     cparams.type_v = GGML_TYPE_Q8_0;
-    cparams.offload_kqv = usedGpu;
+    cparams.offload_kqv = false;
     cparams.abort_callback = volt_abort_cb;
     cparams.abort_callback_data = nullptr;
 

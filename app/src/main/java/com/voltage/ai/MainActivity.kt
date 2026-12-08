@@ -228,6 +228,7 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile private var useVulkanGpu: Boolean = false
     @Volatile private var computeBackendMode: String = "cpu"
+    @Volatile private var gpuCrashRecovered: Boolean = false
 
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
@@ -238,6 +239,13 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val guardFile = java.io.File(filesDir, "gpu_crash_guard.flag")
+        if (guardFile.exists()) {
+            guardFile.delete()
+            computeBackendMode = "cpu"
+            useVulkanGpu = false
+            gpuCrashRecovered = true
+        }
         workspaceDir()
         sdModelsDir()
         webView = WebView(this).apply {
@@ -1637,7 +1645,7 @@ class MainActivity : AppCompatActivity() {
 
         private fun getFallbackCatalogJson(): String {
             return """{
-              "models": [
+              "models": [{"id":"qwen3-1.7b-q4_0","name":"Qwen3 1.7B (Q4_0)","base_model":"Qwen3-1.7B","family":"Qwen3","params":"1.7B • Q4_0","size_mb":1260,"min_free_ram_mb":1800,"coder":true,"description":"Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf"},{"id":"qwen3-4b-q4_0","name":"Qwen3 4B (Q4_0)","base_model":"Qwen3-4B","family":"Qwen3","params":"4B • Q4_0","size_mb":2440,"min_free_ram_mb":3200,"coder":true,"description":"Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf"},
                 {
                   "id": "olmoe-1b-7b-instruct",
                   "family": "OLMoE 7B (MoE)",
@@ -1997,8 +2005,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        @JavascriptInterface
+        fun consumeGpuCrashRecovered(): Boolean {
+            val v = gpuCrashRecovered
+            gpuCrashRecovered = false
+            return v
+        }
+
+        @JavascriptInterface
         fun setComputeBackend(mode: String) {
-            val m = mode.lowercase().trim()
+            val m = if (gpuCrashRecovered) "cpu" else mode.lowercase().trim()
             computeBackendMode = if (m in listOf("auto", "cpu", "gpu", "npu")) m else "cpu"
             useVulkanGpu = (computeBackendMode == "gpu")
         }
@@ -2316,7 +2332,12 @@ class MainActivity : AppCompatActivity() {
                     "auto" -> -1
                     else -> if (useVulkanGpu) 99 else 0
                 }
+                val guardFile = java.io.File(filesDir, "gpu_crash_guard.flag")
+                if (offloadCode != 0) {
+                    try { guardFile.writeText(computeBackendMode) } catch (_: Throwable) {}
+                }
                 val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
+                try { if (guardFile.exists()) guardFile.delete() } catch (_: Throwable) {}
                 isModelLoaded = ok
                 runOnUiThread { webView.evaluateJavascript("window.onModelLoaded('$id', $ok)", null) }
             }

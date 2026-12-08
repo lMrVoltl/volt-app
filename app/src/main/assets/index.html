@@ -8422,7 +8422,7 @@ setTimeout(updateMcpBtnBadge, 350);
       parts.push(data.tel.module);
     }
     if (statsMetrics.temp && data.tel) {
-      if (data.tel.tempC > 0) parts.push(data.tel.module + ' ' + data.tel.tempC.toFixed(1) + '°C');
+      if (data.tel.tempC > 0) parts.push((statsMetrics.backend ? '' : (data.tel.module + ' ')) + data.tel.tempC.toFixed(1) + '°C');
       else if (data.tel.thermalStatus) parts.push('Нагрев: ' + data.tel.thermalStatus);
     }
     if (statsMetrics.ram && data.tel && data.tel.totalRamMb > 0) {
@@ -8516,6 +8516,65 @@ setTimeout(updateMcpBtnBadge, 350);
   }
 
   setTimeout(syncStatsSettingsUi, 450);
+})();
+
+
+/* --- АВТО-ОТКАТ ПОСЛЕ КРАША GPU И ПОДМЕШИВАНИЕ Q4_0 МОДЕЛЕЙ --- */
+(function initGpuGuardAndQ40() {
+  try {
+    if (window.VoltAndroid && VoltAndroid.consumeGpuCrashRecovered && VoltAndroid.consumeGpuCrashRecovered()) {
+      localStorage.setItem('volt_compute_backend', 'cpu');
+      const bSel = document.getElementById('setComputeBackend');
+      if (bSel) bSel.value = 'cpu';
+      setTimeout(() => {
+        if (typeof showToast === 'function') showToast('GPU вызвал сбой — ускоритель автоматически сброшен на CPU');
+      }, 900);
+    }
+  } catch (_) {}
+
+  const EXTRA_Q40 = [
+    {
+      id: 'qwen3-1.7b-q4_0',
+      name: 'Qwen3 1.7B (Q4_0)',
+      base_model: 'Qwen3-1.7B',
+      family: 'Qwen3',
+      params: '1.7B • Q4_0',
+      size_mb: 1260,
+      min_free_ram_mb: 1800,
+      coder: true,
+      description: 'Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.',
+      download_url: 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf'
+    },
+    {
+      id: 'qwen3-4b-q4_0',
+      name: 'Qwen3 4B (Q4_0)',
+      base_model: 'Qwen3-4B',
+      family: 'Qwen3',
+      params: '4B • Q4_0',
+      size_mb: 2440,
+      min_free_ram_mb: 3200,
+      coder: true,
+      description: 'Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.',
+      download_url: 'https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf'
+    }
+  ];
+
+  function ensureQ40Models() {
+    if (!Array.isArray(window.models) && typeof models === 'undefined') return;
+    const arr = (typeof models !== 'undefined' && Array.isArray(models)) ? models : window.models;
+    if (!arr || !arr.length) return;
+    let added = false;
+    EXTRA_Q40.slice().reverse().forEach(m => {
+      if (!arr.some(x => x.id === m.id)) {
+        arr.unshift(Object.assign({ downloaded: false }, m));
+        added = true;
+      }
+    });
+    if (added && typeof renderArcModels === 'function') renderArcModels();
+  }
+
+  setTimeout(ensureQ40Models, 700);
+  setTimeout(ensureQ40Models, 2200);
 })();
 
 </script>
