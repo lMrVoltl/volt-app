@@ -2005,7 +2005,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        @JavascriptInterface
         fun consumeGpuCrashRecovered(): Boolean {
             val v = gpuCrashRecovered
             gpuCrashRecovered = false
