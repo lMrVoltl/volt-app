@@ -16,6 +16,7 @@ static llama_model* g_model = nullptr;
 static llama_context* g_ctx = nullptr;
 static mtmd_context* g_mtmd = nullptr;
 static std::atomic<bool> g_stop{false};
+static std::vector<llama_token> g_cached_tokens;
 static bool volt_abort_cb(void*) { return g_stop.load(std::memory_order_relaxed); }
 static std::mutex g_llama_mtx;
 static std::string g_active_backend = "CPU";
@@ -40,7 +41,8 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     std::lock_guard<std::mutex> lock(g_llama_mtx);
 
     if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
-    if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
+    if (g_ctx) { g_cached_tokens.clear();
+        llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_lastMtmdErr.clear();
 
@@ -156,7 +158,8 @@ Java_com_voltage_ai_MainActivity_nativeUnloadModel(JNIEnv*, jobject) {
     g_stop = true;
     std::lock_guard<std::mutex> lock(g_llama_mtx);
     if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
-    if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
+    if (g_ctx) { g_cached_tokens.clear();
+        llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_lastMtmdErr.clear();
 }
@@ -194,10 +197,10 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
 
     const llama_vocab* vocab = llama_model_get_vocab(g_model);
     auto t_start = std::chrono::steady_clock::now();
-    llama_memory_clear(llama_get_memory(g_ctx), true);
-
     int visionState = 0;
     if (jrgbBytes != nullptr && imgW > 0 && imgH > 0) {
+        llama_memory_clear(llama_get_memory(g_ctx), true);
+        g_cached_tokens.clear();
         if (g_mtmd == nullptr) {
             visionState = -1;
             if (g_lastMtmdErr.empty()) g_lastMtmdErr = "mmproj не инициализирован";
@@ -261,11 +264,40 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             tokens.erase(tokens.begin(), tokens.end() - maxPromptTokens);
         }
 
-        const int chunkSize = 256;
-        for (int offset = 0; offset < (int)tokens.size(); offset += chunkSize) {
-            if (g_stop) return;
+        // Prefix Caching: сохраняем совпавшую часть диалога в KV-кэше
+        size_t common = 0;
+        while (common < g_cached_tokens.size() && common < tokens.size() && g_cached_tokens[common] == tokens[common]) {
+            common++;
+        }
+        if (common == tokens.size() && common > 0) common--;
+
+        auto* mem = llama_get_memory(g_ctx);
+        if (common == 0) {
+            llama_memory_clear(mem, true);
+            g_cached_tokens.clear();
+        } else if (common < g_cached_tokens.size()) {
+            if (!llama_memory_seq_rm(mem, 0, (llama_pos)common, -1)) {
+                llama_memory_clear(mem, true);
+                g_cached_tokens.clear();
+                common = 0;
+            } else {
+                g_cached_tokens.resize(common);
+            }
+        }
+
+        const int chunkSize = 512;
+        for (int offset = (int)common; offset < (int)tokens.size(); offset += chunkSize) {
+            if (g_stop) {
+                llama_memory_seq_rm(mem, 0, (llama_pos)g_cached_tokens.size(), -1);
+                return;
+            }
             int cur = std::min(chunkSize, (int)tokens.size() - offset);
-            if (llama_decode(g_ctx, llama_batch_get_one(tokens.data() + offset, cur)) != 0) return;
+            if (llama_decode(g_ctx, llama_batch_get_one(tokens.data() + offset, cur)) != 0) {
+                llama_memory_clear(mem, true);
+                g_cached_tokens.clear();
+                return;
+            }
+            g_cached_tokens.insert(g_cached_tokens.end(), tokens.begin() + offset, tokens.begin() + offset + cur);
         }
     }
 
@@ -317,6 +349,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             }
         }
         if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
+        g_cached_tokens.push_back(id);
     }
 
     auto t_end = std::chrono::steady_clock::now();

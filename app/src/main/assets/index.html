@@ -1341,6 +1341,7 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
   </button>
   <div style="display:flex;gap:2px">
+    <button class="icon-btn" id="recModelsBtn" title="Рекомендованные модели" onclick="openRecModelsSheet()"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
     <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
     <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
     <button class="icon-btn" onclick="createNewChat()">
@@ -1427,8 +1428,9 @@
       <div class="seg-thumb"></div>
       <button type="button" class="va-tab active" id="vaTab_code" onclick="setVaMode('code')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> <span>Код</span></button>
       <button type="button" class="va-tab" id="vaTab_device" onclick="setVaMode('device')"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg> <span>Телефон</span></button>
-      <button type="button" class="va-tab" id="vaTab_hybrid" onclick="setVaMode('hybrid')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> <span>Гибрид</span></button>
+      <button type="button" class="va-tab" id="vaTab_hybrid" style="display:none" onclick="setVaMode('hybrid')"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> <span>Гибрид</span></button>
     </div>
+      <div id="vaModeHint" style="font-size:11.5px;color:var(--sub);padding:6px 10px;border-radius:10px;background:rgba(128,128,128,.08);margin:6px 0 2px;line-height:1.35"><b>Код и файлы:</b> создавай HTML-приложения (например, калькулятор), скрипты и проверяй их кнопкой «▶ Запустить».</div>
 
     <div class="va-bar">
       <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
@@ -7530,6 +7532,34 @@ setTimeout(updateMcpBtnBadge, 350);
     spRaf = requestAnimationFrame(arcSpaceLoop);
   }
 
+
+  window._arcSpDragStart = () => { spDragging = true; spVel = 0; };
+  window._arcSpDragMove = (dy, dt) => {
+    const stepDelta = -dy / 84;
+    spPos += stepDelta;
+    spVel = (stepDelta / dt) * 16;
+  };
+  window._arcSpDragEnd = (dx, dy, moved, targetEl) => {
+    spDragging = false;
+    if (moved < 12) {
+      const card = targetEl && targetEl.closest ? targetEl.closest('.arc-sp-item') : null;
+      if (card) {
+        const slot = parseInt(card.dataset.slot || '0', 10);
+        if (slot === 0) setArcSpaceDetail(!spDetail);
+        else spTarget = Math.round(spPos) + slot;
+      }
+      return;
+    }
+    if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      spVel = 0;
+      spTarget = Math.round(spPos);
+      if (!spDetail) setArcSpaceDetail(true);
+      else if (dx > 52) setArcSpaceDetail(false);
+    } else {
+      spTarget = Math.round(spPos + spVel * 4.5);
+    }
+  };
+
   window.openArcSpace = function() {
     if (!Array.isArray(models) || !models.length) return;
     const actI = models.findIndex(m => m.id === activeId);
@@ -7659,12 +7689,249 @@ setTimeout(updateMcpBtnBadge, 350);
     miniArc.addEventListener('touchend', () => { miniPinch = 0; }, { passive: true });
   }
 })();
+
+/* --- РЕКОМЕНДОВАННЫЕ МОДЕЛИ, ПЕСОЧНИЦА АГЕНТА И ФИКС ТАЧА 3D-ДУГИ --- */
+(function initVoltUpgradesV3() {
+  // 1. Список рекомендованных моделей
+  const REC_PICKS = [
+    { match: 'gemma-4', tag: 'Без цензуры • Быстрая', why: 'Отличное качество при весе 2.1 ГБ, поддержка мышления.' },
+    { match: 'olmoe', tag: 'MoE • Скорость + знания', why: '7B параметров с активным ядром 1.3B — быстрые и умные ответы.' },
+    { match: 'neutron', tag: 'Баланс • Код и чат', why: 'Надёжная универсальная модель для повседневных задач и кода.' },
+    { match: 'photon', tag: 'Сверхбыстрая', why: 'Минимальный расход RAM и мгновенный старт на любом устройстве.' },
+    { match: 'qwen3-4b', tag: 'Умный агент', why: 'Хорошо справляется с написанием HTML/JS и логическими задачами.' }
+  ];
+
+  window.openRecModelsSheet = function() {
+    const list = document.getElementById('recModelsList');
+    const ramEl = document.getElementById('recRamHint');
+    if (ramEl && typeof freeRamMb !== 'undefined') {
+      ramEl.innerText = 'Свободно RAM: ' + (freeRamMb / 1024).toFixed(1) + ' ГБ — лучшие варианты для твоего устройства:';
+    }
+    if (!list) return;
+    list.innerHTML = '';
+    const picks = [];
+    REC_PICKS.forEach(p => {
+      const m = (models || []).find(x => (x.id + ' ' + x.name).toLowerCase().includes(p.match));
+      if (m && !picks.some(k => k.m.id === m.id)) picks.push({ m, p });
+    });
+    if (!picks.length && Array.isArray(models)) {
+      models.slice(0, 4).forEach(m => picks.push({ m, p: { tag: m.params || 'Модель', why: m.description || m.family_desc || '' } }));
+    }
+    picks.forEach(({ m, p }) => {
+      const okRam = (typeof freeRamMb === 'undefined') || freeRamMb >= (m.min_free_ram_mb || 1500);
+      const isAct = m.id === activeId;
+      const safeUrl = (m.download_url || '').replace(/'/g, "\\'");
+      const safeMm = (m.mmproj_url || '').replace(/'/g, "\\'");
+      const card = document.createElement('div');
+      card.className = 'persona-card' + (isAct ? ' active' : '');
+      card.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px;cursor:default';
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<div style="font-size:14.5px;font-weight:800">' + vaEsc(m.name || m.id) + '</div>' +
+          '<span class="persona-cat">' + p.tag + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--sub);line-height:1.4">' + p.why + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--sub)">' +
+          '<span>' + (m.size_mb || 0) + ' МБ • RAM ≥ ' + (m.min_free_ram_mb || 1500) + ' МБ</span>' +
+          '<span style="color:' + (okRam ? 'var(--ok,#22c55e)' : 'var(--warn,#f59e0b)') + '">' + (okRam ? 'Подходит' : 'Впритык по RAM') + '</span>' +
+        '</div>' +
+        (m.downloaded
+          ? '<button type="button" class="btn" style="padding:8px;font-size:13px" onclick="activateModel(\'' + m.id + '\');closeSheets()">' + (isAct ? '✓ Активна' : 'Выбрать модель') + '</button>'
+          : '<button type="button" class="btn sec" style="padding:8px;font-size:13px" onclick="if(typeof downloadModel===\'function\'){downloadModel(\'' + m.id + '\');closeSheets();}else{downloadViaBrowser(\'' + m.id + '\',\'' + safeUrl + '\',\'' + safeMm + '\')}">Скачать (' + (m.size_mb || 0) + ' МБ)</button>');
+      list.appendChild(card);
+    });
+    openSheet('recModelsSheet');
+  };
+
+  // 2. Живая песочница для HTML/JS файлов агента
+  let _lastSbFile = '', _lastSbCwd = '.';
+  window.openVaHtmlSandbox = function(fileName, cwd) {
+    if (!window.VoltAndroid || !VoltAndroid.readWorkspaceFilePreview) {
+      if (typeof showToast === 'function') showToast('Чтение файла недоступно');
+      return;
+    }
+    _lastSbFile = fileName;
+    _lastSbCwd = cwd || (typeof vaCwd !== 'undefined' ? vaCwd : '.');
+    const code = VoltAndroid.readWorkspaceFilePreview(fileName, _lastSbCwd) || '';
+    const sb = document.getElementById('vaHtmlSandbox');
+    const frame = document.getElementById('vaSbFrame');
+    const cons = document.getElementById('vaSbConsole');
+    document.getElementById('vaSbTitle').innerText = fileName;
+    cons.style.color = '#94a3b8';
+    cons.innerText = 'Консоль: запущено, ошибок нет';
+
+    // Инжектируем перехватчик ошибок JS внутрь iframe
+    const hook = '<script>window.onerror=function(m,s,l){parent.postMessage({voltSbErr:m+" (строка "+l+")"},"*");};<\/script>';
+    const doc = code.includes('<head>') ? code.replace('<head>', '<head>' + hook) : (hook + code);
+    frame.srcdoc = doc;
+    sb.style.display = 'flex';
+    if (typeof playVoltTone === 'function') playVoltTone('sheet_open');
+  };
+
+  window.reloadVaSandbox = function() {
+    if (_lastSbFile) openVaHtmlSandbox(_lastSbFile, _lastSbCwd);
+  };
+
+  window.closeVaSandbox = function() {
+    const sb = document.getElementById('vaHtmlSandbox');
+    const frame = document.getElementById('vaSbFrame');
+    if (frame) frame.srcdoc = '';
+    if (sb) sb.style.display = 'none';
+    if (typeof playVoltTone === 'function') playVoltTone('sheet_close');
+  };
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.voltSbErr) {
+      const cons = document.getElementById('vaSbConsole');
+      if (cons) { cons.style.color = '#f87171'; cons.innerText = 'Ошибка JS: ' + e.data.voltSbErr; }
+    }
+  });
+
+  // 3. Улучшаем проводник файлов агента: кнопка «▶ Запустить» для .html + удобный просмотр
+  const _origRefreshFiles = window.refreshVaFiles;
+  if (typeof _origRefreshFiles === 'function') {
+    window.refreshVaFiles = function() {
+      _origRefreshFiles();
+      const list = document.getElementById('vaFilesList');
+      if (!list) return;
+      Array.from(list.querySelectorAll('.va-file-row')).forEach(row => {
+        const txt = row.innerText || '';
+        const m = txt.match(/([^\s]+\.html?)\b/i);
+        if (m && !row.querySelector('.va-run-btn')) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'va-run-btn';
+          btn.innerText = '▶ Запустить';
+          btn.style.cssText = 'margin-left:auto;padding:4px 9px;border-radius:8px;border:1px solid var(--acc);background:rgba(var(--acc-rgb),.15);color:var(--acc);font-size:11px;font-weight:700;cursor:pointer';
+          btn.onclick = (ev) => { ev.stopPropagation(); openVaHtmlSandbox(m[1], typeof vaCwd !== 'undefined' ? vaCwd : '.'); };
+          row.appendChild(btn);
+        }
+      });
+    };
+  }
+
+  // 4. Упрощаем подсказку при переключении режимов агента
+  const _origSetVaMode = window.setVaMode;
+  if (typeof _origSetVaMode === 'function') {
+    window.setVaMode = function(m) {
+      _origSetVaMode(m);
+      const h = document.getElementById('vaModeHint');
+      if (h) {
+        h.innerHTML = m === 'device'
+          ? '<b>Телефон:</b> открывай приложения, управляй фонариком, будильником и экраном.'
+          : '<b>Код и файлы:</b> создавай HTML-приложения (например, калькулятор), скрипты и проверяй их кнопкой «▶ Запустить».';
+      }
+    };
+  }
+
+  // 5. Усиливаем системный промпт агента + автопроверка HTML/JS после write_file
+  const _origBuildVaPrompt = window.buildVaSystemPrompt;
+  if (typeof _origBuildVaPrompt === 'function') {
+    window.buildVaSystemPrompt = function() {
+      let base = _origBuildVaPrompt();
+      if (typeof vaMode !== 'undefined' && vaMode !== 'device') {
+        base += '\n\n[ПРАВИЛА ДЛЯ ПРИЛОЖЕНИЙ (КАЛЬКУЛЯТОР, ИГРЫ, УТИЛИТЫ)]:\n' +
+          '1. Пиши ПОЛНЫЙ рабочий код в один файл (например, calculator.html) со встроенными <style> и <script> без заглушек.\n' +
+          '2. После write_file проверь результат через read_file или исправь ошибки, если система сообщит об ошибке синтаксиса JS.\n' +
+          '3. Не используй внешние CDN — всё должно работать офлайн.';
+      }
+      return base;
+    };
+  }
+
+  const _origExecVa = window.executeVaCommand;
+  if (typeof _origExecVa === 'function') {
+    window.executeVaCommand = function(cmd) {
+      _origExecVa(cmd);
+      if (cmd && (cmd.action === 'write_file' || cmd.action === 'edit_file') && /\.html?$/i.test(cmd.target || '')) {
+        // Проверяем синтаксис <script> внутри созданного HTML
+        try {
+          const code = VoltAndroid.readWorkspaceFilePreview(cmd.target, typeof vaCwd !== 'undefined' ? vaCwd : '.') || '';
+          const scripts = [...code.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
+          for (const s of scripts) { new Function(s); }
+          if (Array.isArray(vaHistory)) vaHistory.push('[Автопроверка HTML/JS]: синтаксис JS корректен, файл готов к запуску.');
+        } catch (err) {
+          if (Array.isArray(vaHistory)) vaHistory.push('[Автопроверка HTML/JS ОШИБКА]: ' + err.message + '. Исправь код через edit_file или write_file!');
+        }
+        // Добавляем кнопку запуска прямо в ленту агента
+        const tl = document.getElementById('vaTimeline');
+        if (tl && tl.lastElementChild) {
+          const runBtn = document.createElement('button');
+          runBtn.type = 'button';
+          runBtn.className = 'btn';
+          runBtn.style.cssText = 'margin-top:8px;padding:7px 12px;font-size:12.5px';
+          runBtn.innerText = '▶ Открыть и проверить ' + cmd.target;
+          runBtn.onclick = () => openVaHtmlSandbox(cmd.target, typeof vaCwd !== 'undefined' ? vaCwd : '.');
+          tl.lastElementChild.appendChild(runBtn);
+        }
+      }
+    };
+  }
+
+  // 6. ФИКС ТАЧА В 3D-ДУГЕ (non-passive preventDefault + чистое разделение свайпа и тапа)
+  const oldCam = document.getElementById('arcSpCamera');
+  if (oldCam) {
+    const cam = oldCam.cloneNode(true);
+    oldCam.parentNode.replaceChild(cam, oldCam);
+    // Переподключаем обработчики тача с passive:false
+    let tX = 0, tY = 0, lastY = 0, lastTs = 0, moved = 0, pinchD = 0, activeDrag = false;
+    const d2 = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
+    // Доступ к состоянию дуги через вспомогательные колбэки на window
+    cam.addEventListener('touchstart', (e) => {
+      if (e.target.closest('#arcSpDetail')) return; // даём карточке деталей скроллиться и нажимать кнопки
+      if (e.touches.length === 2) {
+        pinchD = d2(e.touches);
+        activeDrag = false;
+        return;
+      }
+      activeDrag = true;
+      moved = 0;
+      tX = e.touches[0].clientX;
+      tY = lastY = e.touches[0].clientY;
+      lastTs = performance.now();
+      window._arcSpDragStart && window._arcSpDragStart();
+    }, { passive: true });
+
+    cam.addEventListener('touchmove', (e) => {
+      if (e.target.closest('#arcSpDetail')) return;
+      if (e.touches.length === 2 && pinchD > 0) {
+        e.preventDefault();
+        if (pinchD - d2(e.touches) > 48) { pinchD = 0; closeArcSpace(); }
+        return;
+      }
+      if (!activeDrag || e.touches.length !== 1) return;
+      e.preventDefault(); // Ключевой фикс: WebView больше не перехватывает жест!
+      const x = e.touches[0].clientX;
+      const y = e.touches[0].clientY;
+      const now = performance.now();
+      const dy = y - lastY;
+      const dt = Math.max(8, now - lastTs);
+      moved = Math.max(moved, Math.hypot(x - tX, y - tY));
+      window._arcSpDragMove && window._arcSpDragMove(dy, dt);
+      lastY = y;
+      lastTs = now;
+    }, { passive: false });
+
+    cam.addEventListener('touchend', (e) => {
+      if (e.target.closest('#arcSpDetail')) return;
+      pinchD = 0;
+      if (!activeDrag) return;
+      activeDrag = false;
+      const t = e.changedTouches[0];
+      const dx = t ? (t.clientX - tX) : 0;
+      const dy = t ? (t.clientY - tY) : 0;
+      window._arcSpDragEnd && window._arcSpDragEnd(dx, dy, moved, e.target);
+    }, { passive: true });
+  }
+})();
+
 </script>
 
 <div class="tg-pop-bg" id="msgActionSheet" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="tg-pop-card" id="msgPopCard">
     <div class="tg-pop-list">
-      <button type="button" class="tg-pop-item" onclick="msgSheetAction('copy')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span><span>Копировать</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('regen')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span>Повторить</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('speak')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg></span><span>Озвучить</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('share')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span>Делиться</span></button><div class="tg-pop-div"></div><button type="button" class="tg-pop-item" onclick="msgSheetAction('edit')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span>Редактировать</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('continue')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span>Продолжить генерацию</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('fork')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V9"/><path d="M12 14v1"/></svg></span><span>Создать ветку чата</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('md')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Скопировать как Markdown</span></button><div class="tg-pop-div"></div><button type="button" class="tg-pop-item danger" onclick="msgSheetAction('delete')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span><span>Удалить сообщение</span></button>
+      <button type="button" class="tg-pop-item" onclick="msgSheetAction('copy')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span><span>Копировать</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('regen')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span>Повторить</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('tts')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg></span><span>Озвучить</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('share')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span>Делиться</span></button><div class="tg-pop-div"></div><button type="button" class="tg-pop-item" onclick="msgSheetAction('edit')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span>Редактировать</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('continue')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span>Продолжить генерацию</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('fork')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V9"/><path d="M12 14v1"/></svg></span><span>Создать ветку чата</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('md')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Скопировать как Markdown</span></button><div class="tg-pop-div"></div><button type="button" class="tg-pop-item danger" onclick="msgSheetAction('delete')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span><span>Удалить сообщение</span></button>
     </div>
     <div class="tg-pop-meta" id="msgSheetMeta">Готово</div>
   </div>
@@ -7684,6 +7951,36 @@ setTimeout(updateMcpBtnBadge, 350);
     <div class="arc-sp-detail" id="arcSpDetail"></div>
   </div>
   <div class="arc-sp-hint" id="arcSpHint">Крути дугу • Тап или свайп вбок для карточки • Свести 2 пальца для выхода</div>
+</div>
+
+
+<!-- Шторка: РЕКОМЕНДОВАННЫЕ МОДЕЛИ -->
+<div class="sheet-bg" id="recModelsSheet" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-head-left"><h3>Рекомендованные модели</h3></div>
+      <button onclick="closeSheets()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:4px">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:10px" id="recRamHint">Подбор с учётом свободной памяти устройства</div>
+    <div id="recModelsList" style="max-height:66vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+
+<!-- Песочница запуска HTML/JS файлов Volt Agent -->
+<div id="vaHtmlSandbox" style="position:fixed;inset:0;z-index:9800;background:var(--bg);display:none;flex-direction:column">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:max(12px, env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--brd);background:var(--card)">
+    <div style="min-width:0">
+      <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="vaSbTitle">Предпросмотр</div>
+      <div style="font-size:11px;color:var(--sub)">Живой запуск HTML/CSS/JS</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn sec" style="width:auto;padding:6px 11px;font-size:12px" onclick="reloadVaSandbox()">↻</button>
+      <button type="button" class="btn sec" style="width:auto;padding:6px 12px;font-size:12px" onclick="closeVaSandbox()">Закрыть</button>
+    </div>
+  </div>
+  <iframe id="vaSbFrame" sandbox="allow-scripts allow-forms allow-modals" style="flex:1;width:100%;border:none;background:#fff"></iframe>
+  <div id="vaSbConsole" style="max-height:90px;overflow-y:auto;padding:6px 12px;font-family:monospace;font-size:11px;background:#111318;color:#94a3b8;border-top:1px solid var(--brd)">Консоль: ошибок нет</div>
 </div>
 
 </body>
