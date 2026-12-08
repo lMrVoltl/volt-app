@@ -3524,11 +3524,7 @@ window.onVoltDone = () => {
         const cmd = JSON.parse(match[0]);
         const actName = (cmd.action || cmd.cmd || '').toLowerCase();
         if (act === 'write_file' && val.trim().length < 15) {
-    if (vaLiveEl) vaLiveEl.remove();
-    vaLiveEl = null;
-    vaHistory.push('СИСТЕМА: Ошибка — ты передал пустой код для ' + (target || 'файла') + '. Напиши полный код внутри <write_file path="' + (target || 'calculator.html') + '">...</write_file>.');
-    vaStep++;
-    setTimeout(runVaNextStep, 300);
+    startVaDirectCodeGen(target || 'calculator.html');
     return;
   }
 
@@ -3921,7 +3917,7 @@ function parseVaJson(raw) {
   clean = clean.replace(/<think>([\s\S]*?)<\/think>/gi, (_, t) => { thinkPart += t.trim() + '\n'; return ''; }).trim();
 
   // 1) Прямой тег <write_file path="...">код</write_file> (идеально для HTML/JS без JSON-экранирования)
-  const wf = clean.match(/<write_file\s+path=["']([^"']+)["']\s*>([\s\S]*?)<\/write_file>/i);
+  const wf = clean.match(/<write_file\s+path=["']([^"']+)["']\s*>([\s\S]*?)(?:<\/write_file>|$)/i);
   if (wf) {
     const fPath = wf[1].trim();
     let code = wf[2].replace(/^\r?\n/, '').replace(/\r?\n$/, '');
@@ -4056,16 +4052,17 @@ function runVaNextStep() {
   }
 
   const histStr = vaHistory.length ? ('\n\nИстория шагов:\n' + vaHistory.slice(-8).join('\n')) : '';
-  const userPrompt = '<|im_start|>user\nЗадача: ' + vaGoal + ctxExtra + histStr + '\n\nВыдай JSON для шага ' + vaStep + '/' + VA_MAX_STEPS + '.<|im_end|>\n<|im_start|>assistant\n';
+  const stepHint = (vaMode === 'device') ? ('Выдай JSON для шага ' + vaStep + '/' + VA_MAX_STEPS + '.') : ('Выполни шаг ' + vaStep + '/' + VA_MAX_STEPS + ': для записи файла используй <write_file path="имя">код</write_file>, для остальных команд — JSON.');
+  const userPrompt = '<|im_start|>user\nЗадача: ' + vaGoal + ctxExtra + histStr + '\n\n' + stepHint + '<|im_end|>\n<|im_start|>assistant\n';
 
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
-  VoltAndroid.sendPrompt(userPrompt, buildVaSystemPrompt(), '', 0.15, 0.9, 640);
+  VoltAndroid.sendPrompt(userPrompt, buildVaSystemPrompt(), '', vaMode === 'device' ? 0.15 : 0.2, 0.9, vaMode === 'device' ? 640 : 2048);
 }
 
 function onVaToken(tok) {
   vaRawStream += tok;
-  if (!loopGuardTriggered && vaRawStream.length > 140) {
+  if (!loopGuardTriggered && !window._vaDirectWritePath && !vaRawStream.includes('<write_file') && !vaRawStream.includes('<!DOCTYPE') && vaRawStream.length > 360) {
     const cutAt = detectTextLoop(vaRawStream);
     if (cutAt !== null) {
       loopGuardTriggered = true;
@@ -4083,9 +4080,69 @@ function onVaStats(tokens, tps, totalSec) {
   vaLastTps = '⚡ ' + tps.toFixed(1) + ' ток/с • ' + tokens + ' ток • ' + totalSec.toFixed(1) + ' с';
 }
 
+
+function startVaDirectCodeGen(targetPath) {
+  let cleanPath = String(targetPath || 'calculator.html').trim().replace(/^\/+/, '');
+  if (!cleanPath || cleanPath === '.') cleanPath = 'calculator.html';
+  window._vaDirectWritePath = cleanPath;
+
+  if (vaLiveEl) vaLiveEl.remove();
+  const tl = document.getElementById('vaTimeline');
+  const card = document.createElement('div');
+  card.className = 'va-tool';
+  card.innerHTML = '<div class="va-tool-head"><div class="va-tool-left"><span class="va-tag write">CODE</span><span class="va-tool-target">Пишу чистый код для ' + vaEsc(cleanPath) + '...</span></div><span style="font-size:11px;color:var(--acc)">⏳</span></div>';
+  tl.appendChild(card);
+  vaLiveEl = card;
+  vaRawStream = '';
+  vaScroll();
+
+  const activeM = models.find(x => x.id === activeId);
+  const noThink = isQwen3Model(activeM) ? '\n/no_think' : '';
+  const isHtml = /\.html?$/i.test(cleanPath);
+  const sysCode = 'Ты — опытный программист. Верни ТОЛЬКО полный рабочий код файла ' + cleanPath + ' без объяснений, без JSON и без лишнего текста.' + noThink;
+  const usrCode = '<|im_start|>user\nЗадача: ' + vaGoal + '\nНапиши полный готовый код файла ' + cleanPath +
+    (isHtml ? ' (один автономный HTML-файл со встроенными <style> и <script>, без внешних библиотек). Начни сразу с <!DOCTYPE html>.' : '.') +
+    '<|im_end|>\n<|im_start|>assistant\n';
+
+  activeGenTarget = 'agent';
+  loopGuardTriggered = false;
+  VoltAndroid.sendPrompt(usrCode, sysCode, '', 0.25, 0.9, 2048);
+}
+
 function onVaModelDone() {
   activeGenTarget = 'chat';
-  if (vaStopped) { setVaBusy(false); return; }
+  if (vaStopped) { window._vaDirectWritePath = null; setVaBusy(false); return; }
+
+  if (window._vaDirectWritePath) {
+    const directPath = window._vaDirectWritePath;
+    window._vaDirectWritePath = null;
+    let code = String(vaRawStream || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    const fence = [...code.matchAll(/```[a-zA-Z0-9_-]*\s*\n([\s\S]*?)(?:```|$)/g)].sort((a, b) => b[1].length - a[1].length)[0];
+    if (fence && fence[1].trim().length >= 20) {
+      code = fence[1].trim();
+    } else if (/\.html?$/i.test(directPath)) {
+      const iDoc = code.search(/<!DOCTYPE|<html/i);
+      if (iDoc !== -1) code = code.slice(iDoc);
+      const iEnd = code.search(/<\/html>/i);
+      if (iEnd !== -1) code = code.slice(0, iEnd + 7);
+    }
+    if (code.trim().length < 20) {
+      if (vaLiveEl) vaLiveEl.remove();
+      vaLiveEl = null;
+      vaAppendFinal('Модель не смогла сгенерировать код для ' + directPath + '. Попробуй выбрать модель мощнее через «☆ Модели».', true);
+      setVaBusy(false);
+      return;
+    }
+    executeVaCommand({
+      action: 'write_file',
+      target: directPath,
+      value: code.trim(),
+      old: '',
+      cwd: vaCwd,
+      _thought: 'Сгенерирован полный код файла ' + directPath
+    });
+    return;
+  }
 
   const parsed = parseVaJson(vaRawStream);
   const cmd = parsed.cmd;
@@ -4099,7 +4156,7 @@ function onVaModelDone() {
   }
 
   const act = String(cmd.action || cmd.cmd || '').toLowerCase().trim();
-  const target = String(cmd.target || cmd.path || '');
+  let target = String(cmd.target || cmd.path || '').trim(); if (target.startsWith('/') && !target.startsWith('/sdcard') && !target.startsWith('/storage')) target = target.replace(/^\/+/, '');
   const val = String(cmd.value || cmd.content || '');
   const oldTxt = String(cmd.old || cmd.find || '');
   const thought = (cmd.thought || parsed.think || '').trim();
