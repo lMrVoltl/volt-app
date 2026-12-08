@@ -246,6 +246,7 @@ class MainActivity : AppCompatActivity() {
             useVulkanGpu = false
             gpuCrashRecovered = true
         }
+        try { android.system.Os.setenv("GGML_OPENCL_KERNEL_CACHE_DIR", cacheDir.absolutePath, true) } catch (_: Throwable) {}
         workspaceDir()
         sdModelsDir()
         webView = WebView(this).apply {

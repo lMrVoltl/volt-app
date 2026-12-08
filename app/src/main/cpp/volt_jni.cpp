@@ -61,28 +61,40 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         mtmd_log_set(volt_mtmd_log_cb, nullptr);
 
         ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
-        ggml_backend_dev_t gpu_dev = nullptr;
+        ggml_backend_dev_t opencl_dev = nullptr;
+        ggml_backend_dev_t vulkan_dev = nullptr;
         ggml_backend_dev_t npu_dev = nullptr;
+        std::string foundDevs;
         for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
             ggml_backend_dev_t d = ggml_backend_dev_get(i);
             auto t = ggml_backend_dev_type(d);
+            const char* nm = ggml_backend_dev_name(d);
+            const char* ds = ggml_backend_dev_description(d);
+            std::string nms = nm ? std::string(nm) : "";
+            std::string dss = ds ? std::string(ds) : "";
+            if (!foundDevs.empty()) foundDevs += ", ";
+            foundDevs += nms.empty() ? dss : nms;
+
             if (!npu_dev && t == GGML_BACKEND_DEVICE_TYPE_ACCEL) {
                 npu_dev = d;
-            } else if (!gpu_dev && (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU)) {
-                gpu_dev = d;
+            } else if (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU) {
+                if (!opencl_dev && (nms.find("OpenCL") != std::string::npos || dss.find("OpenCL") != std::string::npos || nms.find("GPUOpenCL") != std::string::npos)) {
+                    opencl_dev = d;
+                } else if (!vulkan_dev) {
+                    vulkan_dev = d;
+                }
             }
         }
 
         auto mparams = llama_model_default_params();
-        ggml_backend_dev_t devs[2] = { nullptr, nullptr };
+        ggml_backend_dev_t devs[3] = { nullptr, nullptr, nullptr };
         bool wantNpu = (nGpuLayers == 200 || nGpuLayers == -1);
         bool wantGpu = (nGpuLayers > 0 && nGpuLayers < 200) || (nGpuLayers == -1);
 
         if (wantNpu && npu_dev != nullptr) {
             mparams = llama_model_default_params();
             mparams.n_gpu_layers = 99;
-            devs[0] = npu_dev;
-            devs[1] = nullptr;
+            devs[0] = npu_dev; devs[1] = cpu_dev; devs[2] = nullptr;
             mparams.devices = devs;
             g_model = llama_model_load_from_file(path, mparams);
             if (g_model) {
@@ -92,14 +104,29 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
             }
         }
 
-        if (!g_model && wantGpu && gpu_dev != nullptr) {
+        if (!g_model && wantGpu && opencl_dev != nullptr) {
             mparams = llama_model_default_params();
             mparams.n_gpu_layers = 99;
+            devs[0] = opencl_dev; devs[1] = cpu_dev; devs[2] = nullptr;
+            mparams.devices = devs;
             g_model = llama_model_load_from_file(path, mparams);
             if (g_model) {
                 usedGpu = true;
-                const char* desc = ggml_backend_dev_description(gpu_dev);
-                g_active_backend = std::string("GPU (") + (desc ? desc : "Vulkan") + ")";
+                const char* desc = ggml_backend_dev_description(opencl_dev);
+                g_active_backend = std::string("GPU OpenCL (") + (desc ? desc : "Adreno") + ")";
+            }
+        }
+
+        if (!g_model && wantGpu && vulkan_dev != nullptr) {
+            mparams = llama_model_default_params();
+            mparams.n_gpu_layers = 99;
+            devs[0] = vulkan_dev; devs[1] = cpu_dev; devs[2] = nullptr;
+            mparams.devices = devs;
+            g_model = llama_model_load_from_file(path, mparams);
+            if (g_model) {
+                usedGpu = true;
+                const char* desc = ggml_backend_dev_description(vulkan_dev);
+                g_active_backend = std::string("GPU Vulkan (") + (desc ? desc : "Vulkan") + ")";
             }
         }
 
@@ -132,8 +159,8 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     cparams.n_ubatch = usedGpu ? 128 : 256;
     cparams.n_threads = std::min(safeThreads, 4);
     cparams.n_threads_batch = std::max(safeThreads, 6);
-    cparams.type_k = GGML_TYPE_Q8_0;
-    cparams.type_v = GGML_TYPE_Q8_0;
+    cparams.type_k = usedGpu ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
+    cparams.type_v = usedGpu ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
     cparams.offload_kqv = false;
     cparams.abort_callback = volt_abort_cb;
     cparams.abort_callback_data = nullptr;
@@ -149,8 +176,21 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         llama_model_free(g_model);
         g_model = nullptr;
         usedGpu = false;
-        g_active_backend = "CPU (fallback)";
-        return JNI_FALSE;
+        const char* p2 = env->GetStringUTFChars(jpath, nullptr);
+        auto mp2 = llama_model_default_params();
+        mp2.n_gpu_layers = 0;
+        ggml_backend_dev_t cpu_only[2] = { ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU), nullptr };
+        if (cpu_only[0]) mp2.devices = cpu_only;
+        g_model = llama_model_load_from_file(p2, mp2);
+        env->ReleaseStringUTFChars(jpath, p2);
+        if (g_model) {
+            cparams.n_ubatch = 256;
+            cparams.type_k = GGML_TYPE_Q8_0;
+            cparams.type_v = GGML_TYPE_Q8_0;
+            cparams.offload_kqv = false;
+            g_ctx = llama_init_from_model(g_model, cparams);
+            g_active_backend = "CPU (GPU fallback)";
+        }
     }
     if (!g_ctx) {
         llama_model_free(g_model);
