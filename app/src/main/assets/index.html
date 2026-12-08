@@ -1437,7 +1437,7 @@
         <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg> <span>Файлы</span></button>
         <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> <span>Спросить</span></button>
         <button type="button" class="va-pill" id="vaRecBtn" onclick="openRecModelsSheet()" title="Рекомендованные модели для агента"><svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> <span>Модели</span></button>
-        <select id="vaMaxStepsSel" class="va-pill" onchange="setVaMaxSteps(this.value)" title="Лимит шагов агента" style="padding:4px 8px;background:var(--card);color:var(--txt)"><option value="5">5 шагов</option><option value="10" selected>10 шагов</option><option value="15">15 шагов</option><option value="25">25 шагов</option><option value="50">50 шагов</option><option value="999">∞ шагов</option></select>
+        <select id="vaMaxStepsSel" class="va-pill" onchange="setVaMaxSteps(this.value)" title="Лимит шагов агента" style="width:auto;flex:0 0 auto;padding:4px 8px;background:var(--card);color:var(--txt)"><option value="5">5 шагов</option><option value="10" selected>10 шагов</option><option value="15">15 шагов</option><option value="25">25 шагов</option><option value="50">50 шагов</option><option value="999">∞ шагов</option></select>
         <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span>Доступ</span></button>
       </div>
       <button type="button" class="va-pill" onclick="resetVaSession()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> <span>Сброс</span></button>
@@ -3523,7 +3523,16 @@ window.onVoltDone = () => {
       try {
         const cmd = JSON.parse(match[0]);
         const actName = (cmd.action || cmd.cmd || '').toLowerCase();
-        const actKey = actName + ':' + String(cmd.target || '').toLowerCase().trim();
+        if (act === 'write_file' && val.trim().length < 15) {
+    if (vaLiveEl) vaLiveEl.remove();
+    vaLiveEl = null;
+    vaHistory.push('СИСТЕМА: Ошибка — ты передал пустой код для ' + (target || 'файла') + '. Напиши полный код внутри <write_file path="' + (target || 'calculator.html') + '">...</write_file>.');
+    vaStep++;
+    setTimeout(runVaNextStep, 300);
+    return;
+  }
+
+  const actKey = actName + ':' + String(cmd.target || '').toLowerCase().trim();
 
         if (actName === 'done' || agentStep >= MAX_AGENT_STEPS || (actKey === lastAgentActionKey && actKey !== ':')) {
           const finalTxt = (actName === 'done' && cmd.target) ? cmd.target : 'Готово! Действие выполнено.';
@@ -3800,7 +3809,7 @@ function renderVaEmptyIfNeeded() {
   if (!tl || (tl.children.length > 0 && !tl.querySelector('.va-empty'))) return;
   const chips = vaMode === 'device'
     ? ['Открой Telegram', 'Поставь таймер на 5 минут', 'Включи фонарик']
-    : ['Покажи структуру проекта', 'Создай Python-калькулятор в calc.py и проверь его', 'Найди все TODO в файлах'];
+    : ['Покажи структуру проекта', 'Создай красивый калькулятор в calculator.html', 'Найди все TODO в файлах'];
   tl.innerHTML = '<div class="va-empty">' +
     '<h4>⚡ Volt Agent Studio</h4>' +
     '<div>Автономный ИИ-агент в стиле Claude Code: читает, патчит файлы, запускает shell и управляет устройством по шагам.</div>' +
@@ -3848,32 +3857,37 @@ function buildVaSystemPrompt() {
   const activeM = models.find(x => x.id === activeId);
   const noThink = isQwen3Model(activeM) ? '\n/no_think' : '';
   if (vaMode === 'code') {
-    return `Ты — Volt Agent, автономный ИИ-программист (как Claude Code) для работы с файлами и shell в Android.
-Всегда отвечай СТРОГО одним JSON-объектом без лишнего текста вокруг:
-{"thought":"короткая мысль на русском (1 фраза)","action":"КОМАНДА","target":"ПУТЬ_ИЛИ_КОМАНДА","old":"ТОЛЬКО_ДЛЯ_edit_file","value":"СОДЕРЖИМОЕ"}
+    return `Ты — Volt Agent, автономный ИИ-программист в Android.
 
-Инструменты:
-- tree_files (target: ".") — дерево проекта
-- read_file (target: "путь") — прочитать файл со строками
-- write_file (target: "путь", value: "полный текст") — создать/перезаписать файл
-- edit_file (target: "путь", old: "точный старый кусок", value: "новый кусок") — точечный патч
-- search_files (target: "строка поиска") — поиск по всем файлам
-- mkdir (target: "папка") — создать папку
-- delete_file (target: "путь") — удалить файл
-- run_shell (target: "команда sh") — запустить команду в текущей папке
-- done (target: "понятный итог работы на русском") — завершить задачу
+КАК СОЗДАВАТЬ ИЛИ ОБНОВЛЯТЬ ФАЙЛЫ (основной способ, без экранирования JSON):
+<write_file path="calculator.html">
+ПОЛНЫЙ РАБОЧИЙ КОД ФАЙЛА
+</write_file>
+
+КАК ВЫЗЫВАТЬ ОСТАЛЬНЫЕ КОМАНДЫ (строго один JSON-объект):
+{"thought":"короткий план","action":"КОМАНДА","target":"АРГУМЕНТ"}
+
+Доступные команды JSON:
+- tree_files (target: ".") — список файлов
+- read_file (target: "путь") — прочитать файл
+- edit_file (target: "путь", old: "старый фрагмент", value: "новый фрагмент") — точечная правка
+- search_files (target: "текст") — поиск по файлам
+- mkdir (target: "папка") / delete_file (target: "путь")
+- run_shell (target: "команда sh") — выполнить команду shell
+- done (target: "краткий отчёт о результате") — завершить задачу
 
 Правила:
-1. Сначала изучи файлы (tree_files / read_file), потом меняй (edit_file / write_file).
-2. Не повторяй одно и то же действие дважды. Как только задача выполнена — вызови done.` + noThink;
+1. Для калькуляторов, игр и утилит пиши ПОЛНЫЙ автономный код (HTML + CSS + JS) в один .html файл через <write_file path="..."> без внешних CDN.
+2. Не сохраняй пустые файлы и не повторяй одинаковые шаги.
+3. После успешного создания файла сразу вызови {"action":"done","target":"Готово, файл создан и готов к проверке."}.` + noThink;
   }
   if (vaMode === 'device') {
-    return `Ты — Volt Agent, автономный агент управления Android-устройством.
+    return `Ты — Volt Agent, агент управления Android-устройством.
 Отвечай СТРОГО одним JSON-объектом:
-{"thought":"короткая мысль","action":"КОМАНДА","target":"ПАРАМЕТР","value":"ДОП"}
+{"thought":"короткий шаг","action":"КОМАНДА","target":"ПАРАМЕТР","value":"ДОП"}
 
 Инструменты:
-- open_app (target: точное название из списка приложений)
+- open_app (target: точное название приложения)
 - read_screen (target: "") — прочитать элементы экрана
 - click_id (target: "id") / click (target: "текст кнопки") / tap_xy (target: "x,y")
 - input_text (target: "текст", value: "id_поля")
@@ -3881,14 +3895,9 @@ function buildVaSystemPrompt() {
 - set_alarm (target: "ЧЧ:ММ", value: "метка") / set_timer (target: "секунды")
 - flashlight (target: "on" или "off") / open_settings (target: "wifi|bluetooth|battery|main")
 - search_web (target: "запрос")
-- done (target: "итог на русском")` + noThink;
+- done (target: "краткий отчёт")` + noThink;
   }
-  return `Ты — Volt Agent (гибридный агент: код, файлы, shell и управление Android).
-Отвечай СТРОГО одним JSON-объектом:
-{"thought":"мысль","action":"КОМАНДА","target":"ПАРАМЕТР","old":"для edit_file","value":"ДОП"}
-Инструменты файлов: tree_files, read_file, write_file, edit_file, search_files, mkdir, delete_file, run_shell.
-Инструменты Android: open_app, read_screen, click_id, click, input_text, scroll, back, home, set_alarm, set_timer, flashlight, search_web, open_settings.
-Финал: done (target: "итог на русском").` + noThink;
+  return `Ты — Volt Agent. Используй <write_file path="имя">код</write_file> для записи файлов или JSON {"thought":"...","action":"...","target":"..."} для остальных команд. Финал: {"action":"done","target":"краткий отчёт"}.` + noThink;
 }
 
 function vaScroll() {
@@ -3910,33 +3919,77 @@ function parseVaJson(raw) {
   let thinkPart = '';
   let clean = String(raw || '');
   clean = clean.replace(/<think>([\s\S]*?)<\/think>/gi, (_, t) => { thinkPart += t.trim() + '\n'; return ''; }).trim();
-  const fence = clean.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fence) clean = fence[1].trim();
-  const start = clean.indexOf('{');
-  const end = clean.lastIndexOf('}');
-  if (start === -1 || end <= start) return { cmd: null, think: thinkPart.trim(), rawText: clean };
-  let cand = clean.slice(start, end + 1);
-  try {
-    return { cmd: JSON.parse(cand), think: thinkPart.trim(), rawText: clean };
-  } catch (_) {
-    // Попытка починить неэкранированные переносы строк внутри JSON-строк
+
+  // 1) Прямой тег <write_file path="...">код</write_file> (идеально для HTML/JS без JSON-экранирования)
+  const wf = clean.match(/<write_file\s+path=["']([^"']+)["']\s*>([\s\S]*?)<\/write_file>/i);
+  if (wf) {
+    const fPath = wf[1].trim();
+    let code = wf[2].replace(/^\r?\n/, '').replace(/\r?\n$/, '');
+    const innerFence = code.match(/^```[a-zA-Z0-9_-]*\s*\n([\s\S]*?)\n```$/);
+    if (innerFence) code = innerFence[1];
+    return {
+      cmd: { action: 'write_file', target: fPath, value: code, thought: thinkPart.trim() || ('Сохраняю ' + fPath) },
+      think: thinkPart.trim(),
+      rawText: clean
+    };
+  }
+
+  // 2) Стандартный JSON-ответ
+  let jsonCandidate = clean;
+  const jsonFence = clean.match(/```json\s*([\s\S]*?)```/i);
+  if (jsonFence) jsonCandidate = jsonFence[1].trim();
+  const start = jsonCandidate.indexOf('{');
+  const end = jsonCandidate.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    const cand = jsonCandidate.slice(start, end + 1);
     try {
-      let fixed = '', inStr = false, esc = false;
-      for (let i = 0; i < cand.length; i++) {
-        const ch = cand[i];
-        if (esc) { fixed += ch; esc = false; continue; }
-        if (ch === '\\') { fixed += ch; esc = true; continue; }
-        if (ch === '"') { inStr = !inStr; fixed += ch; continue; }
-        if (inStr && ch === '\n') { fixed += '\\n'; continue; }
-        if (inStr && ch === '\r') { continue; }
-        if (inStr && ch === '\t') { fixed += '\\t'; continue; }
-        fixed += ch;
+      const parsed = JSON.parse(cand);
+      if (parsed && (parsed.action || parsed.cmd)) {
+        return { cmd: parsed, think: thinkPart.trim(), rawText: clean };
       }
-      return { cmd: JSON.parse(fixed), think: thinkPart.trim(), rawText: clean };
-    } catch (_2) {
-      return { cmd: null, think: thinkPart.trim(), rawText: clean };
+    } catch (_) {
+      try {
+        let fixed = '', inStr = false, esc = false;
+        for (let i = 0; i < cand.length; i++) {
+          const ch = cand[i];
+          if (esc) { fixed += ch; esc = false; continue; }
+          if (ch === '\\') { fixed += ch; esc = true; continue; }
+          if (ch === '"') { inStr = !inStr; fixed += ch; continue; }
+          if (inStr && ch === '\n') { fixed += '\\n'; continue; }
+          if (inStr && ch === '\r') { continue; }
+          if (inStr && ch === '\t') { fixed += '\\t'; continue; }
+          fixed += ch;
+        }
+        const parsed2 = JSON.parse(fixed);
+        if (parsed2 && (parsed2.action || parsed2.cmd)) {
+          return { cmd: parsed2, think: thinkPart.trim(), rawText: clean };
+        }
+      } catch (_2) {}
     }
   }
+
+  // 3) Фоллбэк: если модель выдала обычный блок ```html / ```js / ```python — сохраняем его как файл
+  if (typeof vaMode !== 'undefined' && vaMode !== 'device') {
+    const blocks = [...clean.matchAll(/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)```/g)];
+    const best = blocks.sort((a, b) => b[2].length - a[2].length)[0];
+    if (best && best[2].trim().length >= 30) {
+      const lang = (best[1] || '').toLowerCase();
+      const code = best[2].trim();
+      const goalStr = (typeof vaGoal === 'string' ? vaGoal : '');
+      const nameInGoal = goalStr.match(/([a-zA-Z0-9_.-]+\.(?:html|js|css|py|txt))/i);
+      const ext = (lang === 'html' || code.includes('<html') || code.includes('<!DOCTYPE')) ? 'html'
+        : (lang === 'js' || lang === 'javascript') ? 'js'
+        : (lang === 'py' || lang === 'python') ? 'py' : 'html';
+      const targetName = nameInGoal ? nameInGoal[1] : ('app.' + ext);
+      return {
+        cmd: { action: 'write_file', target: targetName, value: code, thought: 'Извлекаю код из ответа и сохраняю в ' + targetName },
+        think: thinkPart.trim(),
+        rawText: clean
+      };
+    }
+  }
+
+  return { cmd: null, think: thinkPart.trim(), rawText: clean };
 }
 
 function sendVaTask() {
