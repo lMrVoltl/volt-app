@@ -1142,6 +1142,86 @@
 
 
   #onbModalBg, #onbModalBg.active { display: none !important; pointer-events: none !important; visibility: hidden !important; }
+
+  /* === SPATIAL 3D ARC MODE & CAMERA PAN === */
+  .act-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--sub)}
+  .act-item.danger .act-ico{color:#ef4444}
+  #arcSpaceOverlay{
+    position:fixed;inset:0;z-index:9500;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(circle at 18% 22%, rgba(var(--acc-rgb), .24), transparent 52%),
+      radial-gradient(circle at 84% 78%, rgba(var(--acc-rgb), .18), transparent 56%),
+      var(--bg);
+    backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+    opacity:0;pointer-events:none;
+    transform:scale(.94);
+    transition:opacity .42s cubic-bezier(.22,1,.36,1), transform .48s cubic-bezier(.22,1,.36,1);
+    overflow:hidden;touch-action:none;
+  }
+  #arcSpaceOverlay.open{opacity:1;pointer-events:auto;transform:scale(1)}
+  .arc-sp-top{
+    position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;
+    padding:max(14px, env(safe-area-inset-top)) 16px 10px;
+  }
+  .arc-sp-pill{
+    display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;
+    background:rgba(128,128,128,.14);border:1px solid var(--brd);
+    color:var(--txt);font-size:12.5px;font-weight:700;cursor:pointer;
+    backdrop-filter:blur(12px);
+  }
+  .arc-sp-camera{
+    position:relative;flex:1;width:100%;height:100%;
+    perspective:1100px;overflow:hidden;
+  }
+  .arc-sp-world{
+    position:absolute;inset:0;
+    transition:transform .62s cubic-bezier(.22,1,.36,1);
+    transform-style:preserve-3d;
+  }
+  #arcSpaceOverlay.detail-view .arc-sp-world{
+    transform:translate3d(-34%, 0, -90px) rotateY(14deg) scale(.92);
+  }
+  .arc-sp-track{
+    position:absolute;left:-140px;top:50%;width:320px;height:520px;
+    margin-top:-260px;border-radius:50%;
+    border:1.5px solid rgba(var(--acc-rgb), .35);
+    box-shadow:0 0 42px rgba(var(--acc-rgb), .14), inset 0 0 28px rgba(var(--acc-rgb), .08);
+    pointer-events:none;
+  }
+  .arc-sp-item{
+    position:absolute;left:50%;top:50%;width:min(76vw, 310px);
+    padding:14px 16px;border-radius:20px;
+    background:rgba(var(--card-rgb, 28,28,34), .78);
+    border:1px solid var(--brd);
+    backdrop-filter:blur(16px);
+    box-shadow:0 12px 32px rgba(0,0,0,.22);
+    transition:transform .34s cubic-bezier(.22,1,.36,1), opacity .34s ease, border-color .25s ease;
+    cursor:pointer;user-select:none;
+  }
+  .arc-sp-item.active{
+    border-color:var(--acc);
+    box-shadow:0 14px 40px rgba(var(--acc-rgb), .22);
+  }
+  .arc-sp-detail{
+    position:absolute;right:14px;top:50%;width:min(74vw, 330px);max-height:76vh;
+    overflow-y:auto;padding:18px;border-radius:24px;
+    background:var(--card);border:1px solid var(--brd);
+    box-shadow:0 24px 60px rgba(0,0,0,.38);
+    transform:translate3d(120%, -50%, 0) scale(.94);
+    opacity:0;pointer-events:none;
+    transition:transform .62s cubic-bezier(.22,1,.36,1), opacity .42s ease;
+    z-index:12;
+  }
+  #arcSpaceOverlay.detail-view .arc-sp-detail{
+    transform:translate3d(0, -50%, 0) scale(1);
+    opacity:1;pointer-events:auto;
+  }
+  .arc-sp-hint{
+    position:relative;z-index:10;text-align:center;font-size:11.5px;color:var(--sub);
+    padding:8px 16px max(16px, env(safe-area-inset-bottom));opacity:.8;
+  }
+
 </style>
 </head>
 <body>
@@ -1199,8 +1279,8 @@
   </button>
   <div style="display:flex;gap:2px">
     <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
-    <button class="icon-btn" id="mcpTopBtn" title="MCP Серверы и Веб-поиск" onclick="openMcpSheet()" style="font-size:16px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer">🔌</button>
-    <button class="icon-btn" id="personaTopBtn" title="Персоны (Личности)" onclick="openPersonaSheet()" style="font-size:17px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer">🎭</button>
+    <button class="icon-btn" id="mcpTopBtn" title="MCP Серверы и Веб-поиск" onclick="openMcpSheet()" style="font-size:16px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a6 6 0 0 1-12 0V8Z"/></svg></button>
+    <button class="icon-btn" id="personaTopBtn" title="Персоны (Личности)" onclick="openPersonaSheet()" style="font-size:17px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
     <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
     <button class="icon-btn" onclick="createNewChat()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -1248,7 +1328,7 @@
     <button class="attach-btn" title="Прикрепить" onclick="document.getElementById('fileInp').click()">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <button class="attach-btn" id="thinkToggleBtn" title="Режим мышления (Вкл/Выкл)" onclick="toggleThinkingMode()" style="font-size:15px;opacity:.65;transition:all .2s">🧠</button>
+    <button class="attach-btn" id="thinkToggleBtn" title="Режим мышления (Вкл/Выкл)" onclick="toggleThinkingMode()" style="font-size:15px;opacity:.65;transition:all .2s"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04Z"/></svg></button>
     <textarea class="inp" id="inp" rows="1" placeholder="Спросите Volt..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
     <button class="send" id="sendBtn" onclick="send()">
       <svg id="sendIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -1925,6 +2005,18 @@
             <span class="sw-track"></span>
           </label>
         </div>
+        <div id="vuSoundDetails" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--brd)">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:6px">
+            <span>Громкость отклика</span><span id="vuSoundVolVal" style="color:var(--acc)">80%</span>
+          </div>
+          <input type="range" id="vuSoundVol" min="0.1" max="1.0" step="0.05" value="0.8" style="width:100%;accent-color:var(--acc)" oninput="setVuSoundVol(this.value)">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px">
+            <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sfxArcChk" checked onchange="setSfxCat('sfxArc',this.checked)" style="accent-color:var(--acc)"> Щелчки дуги</label>
+            <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sfxSheetsChk" checked onchange="setSfxCat('sfxSheets',this.checked)" style="accent-color:var(--acc)"> Шторки/меню</label>
+            <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sfxNotifyChk" checked onchange="setSfxCat('sfxNotify',this.checked)" style="accent-color:var(--acc)"> Уведомления</label>
+            <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sfxAiChk" checked onchange="setSfxCat('sfxAi',this.checked)" style="accent-color:var(--acc)"> Ответы ИИ</label>
+          </div>
+        </div>
 
         <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">
           <div>
@@ -2058,6 +2150,7 @@
         </svg>
         <div class="arc-counter" id="arcCounter">0 / 0</div>
         <div class="arc-nav-btns">
+          <button type="button" class="arc-nav-btn" id="arcExpandBtn" onclick="openArcSpace()" title="Открыть 3D-пространство дуги"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
           <button type="button" class="arc-nav-btn" onclick="arcStep(-1)" title="Предыдущая"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button>
           <button type="button" class="arc-nav-btn" onclick="arcStep(1)" title="Следующая"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
@@ -7117,6 +7210,279 @@ function updateMcpBtnBadge() {
 }
 setTimeout(updateMcpBtnBadge, 350);
 
+
+/* --- РАСШИРЕННЫЙ ЗВУКОВОЙ ОТКЛИК И 3D-ПРОСТРАНСТВО ДУГИ --- */
+(function initVoltSoundAndSpace() {
+  if (typeof vuPrefs === 'undefined') window.vuPrefs = {};
+  if (typeof vuPrefs.soundVol !== 'number') vuPrefs.soundVol = 0.8;
+  ['sfxArc', 'sfxSheets', 'sfxNotify', 'sfxAi'].forEach(k => {
+    if (typeof vuPrefs[k] !== 'boolean') vuPrefs[k] = true;
+  });
+
+  window.setVuSoundVol = function(v) {
+    vuPrefs.soundVol = Math.max(0.05, Math.min(1.0, parseFloat(v) || 0.8));
+    const el = document.getElementById('vuSoundVolVal');
+    if (el) el.innerText = Math.round(vuPrefs.soundVol * 100) + '%';
+    try { localStorage.setItem('volt_vu_prefs', JSON.stringify(vuPrefs)); } catch (_) {}
+    playVoltTone('arc_tick');
+  };
+
+  window.setSfxCat = function(key, val) {
+    vuPrefs[key] = !!val;
+    try { localStorage.setItem('volt_vu_prefs', JSON.stringify(vuPrefs)); } catch (_) {}
+    if (val) playVoltTone('arc_tick');
+  };
+
+  window.playVoltTone = function(type) {
+    if (vuPrefs.uiSounds === false) return;
+    if (type === 'arc_tick' && vuPrefs.sfxArc === false) return;
+    if ((type === 'sheet_open' || type === 'sheet_close' || type === 'space_in' || type === 'space_out' || type === 'cam_pan') && vuPrefs.sfxSheets === false) return;
+    if (type === 'notify' && vuPrefs.sfxNotify === false) return;
+    if ((type === 'ai_start' || type === 'ai_done') && vuPrefs.sfxAi === false) return;
+
+    const ctx = (typeof VOLT_SFX !== 'undefined' && VOLT_SFX.ensure) ? VOLT_SFX.ensure() : null;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = (vuPrefs.soundVol || 0.8) * 0.14;
+
+    const tone = (freq1, freq2, dur, wave, gainMult, delay = 0) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = wave || 'sine';
+      o.frequency.setValueAtTime(freq1, now + delay);
+      if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, now + delay + dur);
+      g.gain.setValueAtTime(0.0001, now + delay);
+      g.gain.linearRampToValueAtTime(vol * (gainMult || 1), now + delay + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + delay); o.stop(now + delay + dur + 0.02);
+    };
+
+    if (type === 'arc_tick') {
+      tone(1150, 320, 0.028, 'triangle', 0.9);
+    } else if (type === 'sheet_open') {
+      tone(280, 520, 0.11, 'sine', 0.75);
+    } else if (type === 'sheet_close') {
+      tone(460, 220, 0.09, 'sine', 0.65);
+    } else if (type === 'notify') {
+      tone(587, 659, 0.09, 'sine', 0.7);
+      tone(880, 880, 0.13, 'sine', 0.55, 0.06);
+    } else if (type === 'ai_start') {
+      tone(420, 620, 0.09, 'sine', 0.55);
+    } else if (type === 'ai_done') {
+      tone(523, 523, 0.09, 'sine', 0.6);
+      tone(659, 784, 0.14, 'sine', 0.65, 0.07);
+    } else if (type === 'space_in') {
+      tone(220, 540, 0.22, 'sine', 0.85);
+      tone(440, 880, 0.24, 'triangle', 0.35, 0.04);
+    } else if (type === 'space_out') {
+      tone(520, 210, 0.18, 'sine', 0.75);
+    } else if (type === 'cam_pan') {
+      tone(340, 600, 0.15, 'sine', 0.65);
+    }
+  };
+
+  // Хуки звуков на существующие функции UI
+  if (typeof window.openSheet === 'function') {
+    const _o = window.openSheet;
+    window.openSheet = function(...a) { playVoltTone('sheet_open'); return _o.apply(this, a); };
+  }
+  if (typeof window.closeSheets === 'function') {
+    const _c = window.closeSheets;
+    window.closeSheets = function(...a) { playVoltTone('sheet_close'); return _c.apply(this, a); };
+  }
+  if (typeof window.showToast === 'function') {
+    const _t = window.showToast;
+    window.showToast = function(...a) { playVoltTone('notify'); return _t.apply(this, a); };
+  }
+  if (typeof window.arcStep === 'function') {
+    const _a = window.arcStep;
+    window.arcStep = function(...a) { playVoltTone('arc_tick'); return _a.apply(this, a); };
+  }
+  if (typeof window.send === 'function') {
+    const _s = window.send;
+    window.send = function(...a) { playVoltTone('ai_start'); return _s.apply(this, a); };
+  }
+  if (typeof window.onNativeStats === 'function') {
+    const _st = window.onNativeStats;
+    window.onNativeStats = function(...a) { playVoltTone('ai_done'); return _st.apply(this, a); };
+  }
+
+  // Синхронизация чекбоксов звука при открытии настроек
+  setTimeout(() => {
+    const vr = document.getElementById('vuSoundVol');
+    const vv = document.getElementById('vuSoundVolVal');
+    if (vr) vr.value = vuPrefs.soundVol;
+    if (vv) vv.innerText = Math.round(vuPrefs.soundVol * 100) + '%';
+    ['sfxArc', 'sfxSheets', 'sfxNotify', 'sfxAi'].forEach(k => {
+      const c = document.getElementById(k + 'Chk');
+      if (c) c.checked = vuPrefs[k] !== false;
+    });
+  }, 400);
+
+  // ================= 3D-ПРОСТРАНСТВО ЗАЦИКЛЕННОЙ ДУГИ =================
+  let spIdx = 0;
+  let spDetail = false;
+  let spOpen = false;
+
+  function mod(n, m) { return ((n % m) + m) % m; }
+
+  window.openArcSpace = function() {
+    if (!Array.isArray(models) || !models.length) return;
+    const actI = models.findIndex(m => m.id === activeId);
+    spIdx = actI >= 0 ? actI : 0;
+    spDetail = false;
+    spOpen = true;
+    const ov = document.getElementById('arcSpaceOverlay');
+    ov.classList.remove('detail-view');
+    ov.classList.add('open');
+    document.getElementById('arcSpBackBtn').style.display = 'none';
+    renderArcSpace();
+    playVoltTone('space_in');
+  };
+
+  window.closeArcSpace = function() {
+    if (!spOpen) return;
+    spOpen = false;
+    spDetail = false;
+    const ov = document.getElementById('arcSpaceOverlay');
+    ov.classList.remove('open', 'detail-view');
+    playVoltTone('space_out');
+  };
+
+  window.setArcSpaceDetail = function(show) {
+    if (spDetail === !!show) return;
+    spDetail = !!show;
+    const ov = document.getElementById('arcSpaceOverlay');
+    ov.classList.toggle('detail-view', spDetail);
+    document.getElementById('arcSpBackBtn').style.display = spDetail ? 'inline-flex' : 'none';
+    document.getElementById('arcSpHint').innerText = spDetail
+      ? 'Свайп вправо или «К дуге» чтобы вернуться • Свести 2 пальца для выхода'
+      : 'Крути дугу • Тап или свайп вбок для карточки • Свести 2 пальца для выхода';
+    if (spDetail) renderArcSpaceDetail();
+    playVoltTone('cam_pan');
+  };
+
+  function stepArcSpace(dir) {
+    if (!models.length) return;
+    spIdx = mod(spIdx + dir, models.length);
+    renderArcSpace();
+    if (spDetail) renderArcSpaceDetail();
+    playVoltTone('arc_tick');
+  }
+
+  function renderArcSpace() {
+    const box = document.getElementById('arcSpItems');
+    if (!box || !models.length) return;
+    document.getElementById('arcSpCounter').innerText = (spIdx + 1) + ' / ' + models.length;
+    box.innerHTML = '';
+    const offsets = [-2, -1, 0, 1, 2];
+    offsets.forEach(off => {
+      const m = models[mod(spIdx + off, models.length)];
+      const el = document.createElement('div');
+      el.className = 'arc-sp-item' + (off === 0 ? ' active' : '');
+      const y = off * 108;
+      const x = -Math.abs(off) * 28;
+      const sc = off === 0 ? 1 : (Math.abs(off) === 1 ? 0.86 : 0.72);
+      const op = off === 0 ? 1 : (Math.abs(off) === 1 ? 0.62 : 0.25);
+      const rot = off * -7;
+      el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${-Math.abs(off)*40}px) rotateZ(${rot}deg) scale(${sc})`;
+      el.style.opacity = op;
+      const statusBadge = m.id === activeId ? '● Активна' : (m.downloaded ? 'Скачана' : (m.size_mb + ' МБ'));
+      el.innerHTML =
+        '<div style="font-size:15px;font-weight:800">' + (m.name || m.id) + '</div>' +
+        '<div style="font-size:12px;color:var(--sub);margin-top:3px">' + (m.params || '') + ' • ' + statusBadge + '</div>';
+      el.onclick = () => {
+        if (off === 0) setArcSpaceDetail(!spDetail);
+        else stepArcSpace(off > 0 ? 1 : -1);
+      };
+      box.appendChild(el);
+    });
+  }
+
+  function renderArcSpaceDetail() {
+    const box = document.getElementById('arcSpDetail');
+    const m = models[spIdx];
+    if (!box || !m) return;
+    const isAct = m.id === activeId;
+    const safeUrl = (m.download_url || '').replace(/'/g, "\\'");
+    const safeMm = (m.mmproj_url || '').replace(/'/g, "\\'");
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+        '<div><div style="font-size:17px;font-weight:800">' + (m.name || m.id) + '</div>' +
+        '<div style="font-size:12px;color:var(--acc);margin-top:2px">' + (m.base_model || m.family || '') + '</div></div>' +
+        '<div style="font-size:12px;font-weight:700;color:var(--sub)">' + (m.size_mb || 0) + ' МБ</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">' +
+        '<span class="persona-cat">RAM ≥ ' + (m.min_free_ram_mb || 1500) + ' МБ</span>' +
+        (m.params ? '<span class="persona-cat">' + m.params + '</span>' : '') +
+        (m.downloaded ? '<span class="persona-cat">Скачана</span>' : '') +
+      '</div>' +
+      '<div style="font-size:13px;line-height:1.45;color:var(--sub);margin-bottom:14px">' + (m.description || m.family_desc || '') + '</div>' +
+      (m.downloaded
+        ? '<button type="button" class="btn" onclick="activateModel(\'' + m.id + '\');closeArcSpace();closeSheets()">' + (isAct ? '✓ Модель активна' : 'Выбрать модель') + '</button>'
+        : '<button type="button" class="btn" onclick="if(typeof downloadModel===\'function\'){downloadModel(\'' + m.id + '\')}else{downloadViaBrowser(\'' + m.id + '\',\'' + safeUrl + '\',\'' + safeMm + '\')}">Скачать модель</button>') +
+      '<div style="display:flex;gap:8px;margin-top:8px">' +
+        (m.download_url ? '<button type="button" class="btn sec" style="flex:1;font-size:12.5px" onclick="downloadViaBrowser(\'' + m.id + '\',\'' + safeUrl + '\',\'' + safeMm + '\')">Браузер</button>' : '') +
+        '<button type="button" class="btn sec" style="flex:1;font-size:12.5px" onclick="attachLocalFileToModel(\'' + m.id + '\')">Папка</button>' +
+      '</div>';
+  }
+
+  // Жесты: свайпы по дуге, свайп вбок для камеры, pinch-in для выхода
+  let tStartX = 0, tStartY = 0, pinchStartDist = 0, touchAccumY = 0;
+  const dist2 = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
+  const cam = document.getElementById('arcSpCamera');
+  if (cam) {
+    cam.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) { pinchStartDist = dist2(e.touches); return; }
+      tStartX = e.touches[0].clientX;
+      tStartY = e.touches[0].clientY;
+      touchAccumY = 0;
+    }, { passive: true });
+
+    cam.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const d = dist2(e.touches);
+        if (pinchStartDist - d > 55) { pinchStartDist = 0; closeArcSpace(); }
+        return;
+      }
+      if (e.touches.length !== 1 || spDetail) return;
+      const dy = e.touches[0].clientY - tStartY;
+      if (Math.abs(dy - touchAccumY) > 58) {
+        stepArcSpace(dy - touchAccumY < 0 ? 1 : -1);
+        touchAccumY = dy;
+      }
+    }, { passive: true });
+
+    cam.addEventListener('touchend', (e) => {
+      pinchStartDist = 0;
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - tStartX;
+      const dy = e.changedTouches[0].clientY - tStartY;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (!spDetail) setArcSpaceDetail(true);
+        else if (dx > 65) setArcSpaceDetail(false);
+      }
+    }, { passive: true });
+  }
+
+  // Жест pinch-out (развести 2 пальца) на маленьком окошке дуги -> вход в 3D-пространство
+  const miniArc = document.getElementById('arcViewport');
+  if (miniArc) {
+    let miniPinch = 0;
+    miniArc.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) miniPinch = dist2(e.touches);
+    }, { passive: true });
+    miniArc.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && miniPinch > 0) {
+        if (dist2(e.touches) - miniPinch > 55) { miniPinch = 0; openArcSpace(); }
+      }
+    }, { passive: true });
+    miniArc.addEventListener('touchend', () => { miniPinch = 0; }, { passive: true });
+  }
+})();
+
 </script>
 
 <div class="msg-act-sheet" id="msgActionSheet" onclick="if(event.target===this)closeMsgSheet()">
@@ -7129,14 +7495,31 @@ setTimeout(updateMcpBtnBadge, 350);
       <div class="act-tile" onclick="msgSheetAction('share')"><span class="ico">📤</span>Делиться</div>
     </div>
     <div class="act-list">
-      <div class="act-item" onclick="msgSheetAction('edit')"><span>✏️</span>Редактировать сообщение</div>
-      <div class="act-item" onclick="msgSheetAction('continue')"><span>▶️</span>Продолжить генерацию</div>
-      <div class="act-item" onclick="msgSheetAction('fork')"><span>🌿</span>Создать ветку чата</div>
-      <div class="act-item" onclick="msgSheetAction('md')"><span>&lt;&gt;</span>Скопировать как Markdown</div>
-      <div class="act-item danger" onclick="msgSheetAction('delete')"><span>🗑</span>Удалить сообщение</div>
+      <div class="act-item" onclick="msgSheetAction('edit')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Редактировать сообщение</div>
+      <div class="act-item" onclick="msgSheetAction('continue')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>Продолжить генерацию</div>
+      <div class="act-item" onclick="msgSheetAction('fork')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V9"/><path d="M12 14v1"/></svg></span>Создать ветку чата</div>
+      <div class="act-item" onclick="msgSheetAction('md')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>Скопировать как Markdown</div>
+      <div class="act-item danger" onclick="msgSheetAction('delete')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>Удалить сообщение</div>
     </div>
     <div class="act-meta" id="msgSheetMeta">Готово</div>
   </div>
 </div>
+
+<div id="arcSpaceOverlay">
+  <div class="arc-sp-top">
+    <button type="button" class="arc-sp-pill" id="arcSpBackBtn" style="display:none" onclick="setArcSpaceDetail(false)"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>К дуге</span></button>
+    <div id="arcSpCounter" style="font-size:12.5px;font-weight:700;color:var(--sub)">1 / 1</div>
+    <button type="button" class="arc-sp-pill" onclick="closeArcSpace()"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Выйти</span></button>
+  </div>
+  <div class="arc-sp-camera" id="arcSpCamera">
+    <div class="arc-sp-world" id="arcSpWorld">
+      <div class="arc-sp-track"></div>
+      <div id="arcSpItems"></div>
+    </div>
+    <div class="arc-sp-detail" id="arcSpDetail"></div>
+  </div>
+  <div class="arc-sp-hint" id="arcSpHint">Крути дугу • Тап или свайп вбок для карточки • Свести 2 пальца для выхода</div>
+</div>
+
 </body>
 </html>
