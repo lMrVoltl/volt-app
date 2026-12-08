@@ -1341,7 +1341,6 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
   </button>
   <div style="display:flex;gap:2px">
-    <button class="icon-btn" id="recModelsBtn" title="Рекомендованные модели" onclick="openRecModelsSheet()"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
     <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
     <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
     <button class="icon-btn" onclick="createNewChat()">
@@ -1437,6 +1436,8 @@
         <button type="button" class="va-pill" id="vaCwdBtn" onclick="changeVaCwd()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg> <span>.</span></button>
         <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg> <span>Файлы</span></button>
         <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> <span>Спросить</span></button>
+        <button type="button" class="va-pill" id="vaRecBtn" onclick="openRecModelsSheet()" title="Рекомендованные модели для агента"><svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> <span>Модели</span></button>
+        <select id="vaMaxStepsSel" class="va-pill" onchange="setVaMaxSteps(this.value)" title="Лимит шагов агента" style="padding:4px 8px;background:var(--card);color:var(--txt)"><option value="5">5 шагов</option><option value="10" selected>10 шагов</option><option value="15">15 шагов</option><option value="25">25 шагов</option><option value="50">50 шагов</option><option value="999">∞ шагов</option></select>
         <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span>Доступ</span></button>
       </div>
       <button type="button" class="va-pill" onclick="resetVaSession()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> <span>Сброс</span></button>
@@ -3679,7 +3680,7 @@ let vaRunning = false;
 let vaStopped = false;
 let vaGoal = '';
 let vaStep = 0;
-const VA_MAX_STEPS = 10;
+let VA_MAX_STEPS = parseInt(localStorage.getItem('volt_va_max_steps') || '10', 10) || 10;
 let vaHistory = [];
 let vaRawStream = '';
 let vaLiveEl = null;
@@ -3980,7 +3981,7 @@ function runVaNextStep() {
     return;
   }
 
-  document.getElementById('vaStepBadge').innerText = 'Шаг ' + vaStep + '/' + VA_MAX_STEPS;
+  document.getElementById('vaStepBadge').innerText = 'Шаг ' + vaStep + '/' + (VA_MAX_STEPS >= 999 ? '∞' : VA_MAX_STEPS);
   const tl = document.getElementById('vaTimeline');
   const card = document.createElement('div');
   card.className = 'va-tool';
@@ -7923,6 +7924,274 @@ setTimeout(updateMcpBtnBadge, 350);
       const dy = t ? (t.clientY - tY) : 0;
       window._arcSpDragEnd && window._arcSpDragEnd(dx, dy, moved, e.target);
     }, { passive: true });
+  }
+})();
+
+
+/* --- АГЕНТ V4: ЛИМИТ ШАГОВ, РЕКОМЕНДАЦИИ ДЛЯ АГЕНТА, ЗАПУСК JS/HTML И ОБЩАЯ ИСТОРИЯ --- */
+(function initVoltAgentAndHistoryV4() {
+  // 1. Выбор лимита шагов агента
+  window.setVaMaxSteps = function(val) {
+    const n = parseInt(val, 10) || 10;
+    VA_MAX_STEPS = n;
+    try { localStorage.setItem('volt_va_max_steps', String(n)); } catch (_) {}
+    const badge = document.getElementById('vaStepBadge');
+    if (badge && typeof vaStep !== 'undefined' && vaStep > 0) {
+      badge.innerText = 'Шаг ' + vaStep + '/' + (n >= 999 ? '∞' : n);
+    }
+    if (typeof showToast === 'function') showToast('Лимит шагов: ' + (n >= 999 ? 'без ограничений' : n));
+  };
+
+  setTimeout(() => {
+    const sel = document.getElementById('vaMaxStepsSel');
+    if (sel && typeof VA_MAX_STEPS !== 'undefined') sel.value = String(VA_MAX_STEPS);
+  }, 300);
+
+  // 2. Рекомендованные модели именно для Volt Agent (кодинг и JSON-инструменты)
+  const AGENT_REC_PICKS = [
+    { match: 'coder', tag: 'Топ для кода', why: 'Специально обучена под написание кода, HTML/JS и точный JSON для инструментов.' },
+    { match: 'qwen3-4b', tag: 'Лучший агент 4B', why: 'Стабильно держит шаги, не сохраняет пустые файлы и умеет исправлять ошибки.' },
+    { match: 'gemma-4', tag: 'Умная + мышление', why: 'Отлично планирует шаги и генерирует чистые HTML-приложения.' },
+    { match: 'olmoe', tag: 'MoE • 7B знаний', why: 'Быстрая генерация и широкий кругозор при умеренном расходе памяти.' },
+    { match: 'neutron', tag: 'Минимум для агента', why: 'Базовый рабочий вариант для простых скриптов, если мало RAM.' }
+  ];
+
+  window.openRecModelsSheet = function() {
+    const list = document.getElementById('recModelsList');
+    const ramEl = document.getElementById('recRamHint');
+    const titleEl = document.querySelector('#recModelsSheet h3');
+    if (titleEl) titleEl.innerText = 'Рекомендованные для Агента';
+    if (ramEl) {
+      const ramTxt = (typeof freeRamMb !== 'undefined') ? ('Свободно RAM: ' + (freeRamMb / 1024).toFixed(1) + ' ГБ. ') : '';
+      ramEl.innerText = ramTxt + 'Для стабильного кодинга и JSON нужны модели от 3B+ (маленькие модели вроде Photon часто зацикливаются).';
+    }
+    if (!list) return;
+    list.innerHTML = '';
+    const picks = [];
+    AGENT_REC_PICKS.forEach(p => {
+      const m = (models || []).find(x => (x.id + ' ' + x.name).toLowerCase().includes(p.match));
+      if (m && !picks.some(k => k.m.id === m.id)) picks.push({ m, p });
+    });
+    if (!picks.length && Array.isArray(models)) {
+      models.filter(x => (x.size_mb || 0) >= 1200).slice(0, 5)
+        .forEach(m => picks.push({ m, p: { tag: m.params || 'Для агента', why: m.description || m.family_desc || '' } }));
+    }
+    picks.forEach(({ m, p }) => {
+      const okRam = (typeof freeRamMb === 'undefined') || freeRamMb >= (m.min_free_ram_mb || 1500);
+      const isAct = m.id === activeId;
+      const safeUrl = (m.download_url || '').replace(/'/g, "\\'");
+      const safeMm = (m.mmproj_url || '').replace(/'/g, "\\'");
+      const card = document.createElement('div');
+      card.className = 'persona-card' + (isAct ? ' active' : '');
+      card.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px;cursor:default';
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<div style="font-size:14.5px;font-weight:800">' + vaEsc(m.name || m.id) + '</div>' +
+          '<span class="persona-cat">' + p.tag + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--sub);line-height:1.4">' + p.why + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--sub)">' +
+          '<span>' + (m.size_mb || 0) + ' МБ • RAM ≥ ' + (m.min_free_ram_mb || 1500) + ' МБ</span>' +
+          '<span style="color:' + (okRam ? 'var(--ok,#22c55e)' : 'var(--warn,#f59e0b)') + '">' + (okRam ? 'Подходит' : 'Впритык по RAM') + '</span>' +
+        '</div>' +
+        (m.downloaded
+          ? '<button type="button" class="btn" style="padding:8px;font-size:13px" onclick="activateModel(\'' + m.id + '\');document.getElementById(\'recModelsSheet\').classList.remove(\'open\')">' + (isAct ? '✓ Активна' : 'Выбрать для агента') + '</button>'
+          : '<button type="button" class="btn sec" style="padding:8px;font-size:13px" onclick="if(typeof downloadModel===\'function\'){downloadModel(\'' + m.id + '\');document.getElementById(\'recModelsSheet\').classList.remove(\'open\');}else{downloadViaBrowser(\'' + m.id + '\',\'' + safeUrl + '\',\'' + safeMm + '\')}">Скачать (' + (m.size_mb || 0) + ' МБ)</button>');
+      list.appendChild(card);
+    });
+    document.getElementById('recModelsSheet').classList.add('open');
+    if (typeof playVoltTone === 'function') playVoltTone('sheet_open');
+  };
+
+  // 3. Поддержка запуска .js в песочнице (вдобавок к .html)
+  const _origSb = window.openVaHtmlSandbox;
+  if (typeof _origSb === 'function') {
+    window.openVaHtmlSandbox = function(fileName, cwd) {
+      if (/\.js$/i.test(fileName || '')) {
+        const useCwd = cwd || (typeof vaCwd !== 'undefined' ? vaCwd : '.');
+        const code = (window.VoltAndroid && VoltAndroid.readWorkspaceFilePreview)
+          ? (VoltAndroid.readWorkspaceFilePreview(fileName, useCwd) || '') : '';
+        const sb = document.getElementById('vaHtmlSandbox');
+        const frame = document.getElementById('vaSbFrame');
+        const cons = document.getElementById('vaSbConsole');
+        document.getElementById('vaSbTitle').innerText = fileName + ' (JS)';
+        cons.style.color = '#94a3b8';
+        cons.innerText = 'Выполнение JS...';
+        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out"></body><script>' +
+          'const out=document.getElementById("out");' +
+          'console.log=(...a)=>{out.textContent+=a.map(x=>typeof x==="object"?JSON.stringify(x,null,2):String(x)).join(" ")+"\\n";};' +
+          'window.onerror=(m,s,l)=>{out.textContent+="ОШИБКА: "+m+" (стр. "+l+")\\n";parent.postMessage({voltSbErr:m+" (строка "+l+")"},"*");};' +
+          'try{\n' + code.replace(/<\/script>/gi, '<\\/script>') + '\n}catch(e){out.textContent+="ОШИБКА: "+e.message+"\\n";parent.postMessage({voltSbErr:e.message},"*");}' +
+          '<\/script></html>';
+        frame.srcdoc = runner;
+        sb.style.display = 'flex';
+        if (typeof playVoltTone === 'function') playVoltTone('sheet_open');
+        return;
+      }
+      _origSb(fileName, cwd);
+    };
+  }
+
+  // Кнопка «▶ Запустить» в проводнике для .html и .js
+  const _origRef = window.refreshVaFiles;
+  if (typeof _origRef === 'function') {
+    window.refreshVaFiles = function() {
+      _origRef();
+      const list = document.getElementById('vaFilesList');
+      if (!list) return;
+      Array.from(list.querySelectorAll('.va-file-row')).forEach(row => {
+        const m = (row.innerText || '').match(/([^\s]+\.(?:html?|js))\b/i);
+        if (m && !row.querySelector('.va-run-btn')) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'va-run-btn';
+          btn.innerText = '▶ Запустить';
+          btn.style.cssText = 'margin-left:auto;padding:4px 9px;border-radius:8px;border:1px solid var(--acc);background:rgba(var(--acc-rgb),.15);color:var(--acc);font-size:11px;font-weight:700;cursor:pointer';
+          btn.onclick = (ev) => { ev.stopPropagation(); openVaHtmlSandbox(m[1], typeof vaCwd !== 'undefined' ? vaCwd : '.'); };
+          row.appendChild(btn);
+        }
+      });
+    };
+  }
+
+  // 4. Защита от пустых файлов (0 символов) + требование делать приложения в .html
+  const _origPrompt = window.buildVaSystemPrompt;
+  if (typeof _origPrompt === 'function') {
+    window.buildVaSystemPrompt = function() {
+      let base = _origPrompt();
+      if (typeof vaMode !== 'undefined' && vaMode !== 'device') {
+        base += '\n- ВАЖНО: Никогда не вызывай write_file с пустым value! Для калькуляторов, игр и утилит создавай ОДИН файл .html (например calculator.html) с полным рабочим HTML+CSS+JS, чтобы пользователь мог сразу нажать «▶ Запустить». НЕ используй .py, если не просили именно Python.';
+      }
+      return base;
+    };
+  }
+
+  const _origExec = window.executeVaCommand;
+  if (typeof _origExec === 'function') {
+    window.executeVaCommand = function(cmd) {
+      if (cmd && cmd.action === 'write_file' && (!cmd.value || String(cmd.value).trim().length < 5)) {
+        const tl = document.getElementById('vaTimeline');
+        const warn = document.createElement('div');
+        warn.className = 'va-tool';
+        warn.innerHTML = '<div class="va-tool-head"><div class="va-tool-left"><span class="va-tag shell">ОТКЛОНЕНО</span><span class="va-tool-target">' + vaEsc(cmd.target || 'файл') + '</span></div><span>⚠️</span></div>' +
+          '<div class="va-tool-out" style="display:block">Модель попыталась сохранить пустой файл (0 симв.). Прошу переписать с полным кодом...</div>';
+        if (tl) tl.appendChild(warn);
+        if (typeof vaScroll === 'function') vaScroll();
+        if (Array.isArray(vaHistory)) vaHistory.push('Шаг ' + vaStep + ' ОШИБКА: поле value пустое! Обязательно передай ПОЛНЫЙ рабочий код внутри value.');
+        vaStep++;
+        setTimeout(runVaNextStep, 300);
+        return;
+      }
+      _origExec(cmd);
+      if (cmd && (cmd.action === 'write_file' || cmd.action === 'edit_file') && /\.js$/i.test(cmd.target || '')) {
+        const tl = document.getElementById('vaTimeline');
+        if (tl && tl.lastElementChild) {
+          const runBtn = document.createElement('button');
+          runBtn.type = 'button';
+          runBtn.className = 'btn';
+          runBtn.style.cssText = 'margin-top:8px;padding:7px 12px;font-size:12.5px';
+          runBtn.innerText = '▶ Запустить ' + cmd.target;
+          runBtn.onclick = () => openVaHtmlSandbox(cmd.target, typeof vaCwd !== 'undefined' ? vaCwd : '.');
+          tl.lastElementChild.appendChild(runBtn);
+        }
+      }
+    };
+  }
+
+  // 5. СОХРАНЕНИЕ СЕССИЙ VOLT AGENT И VOLT СТУДИИ В ОБЩУЮ ИСТОРИЮ ЧАТОВ
+  let _vaChatId = null;
+
+  const _origResetVa = window.resetVaSession;
+  if (typeof _origResetVa === 'function') {
+    window.resetVaSession = function(...a) { _vaChatId = null; return _origResetVa.apply(this, a); };
+  }
+
+  const _origSendVa = window.sendVaTask;
+  if (typeof _origSendVa === 'function') {
+    window.sendVaTask = function(...a) {
+      const inp = document.getElementById('vaInp');
+      const goalTxt = (inp ? inp.value : '').trim();
+      const res = _origSendVa.apply(this, a);
+      if (goalTxt && Array.isArray(chats)) {
+        if (!_vaChatId || !chats.some(c => c.id === _vaChatId)) {
+          _vaChatId = 'va_' + Date.now();
+          chats.unshift({ id: _vaChatId, kind: 'agent', title: goalTxt.slice(0, 32), messages: [] });
+        }
+        const ch = chats.find(c => c.id === _vaChatId);
+        if (ch) {
+          ch.messages.push({ role: 'user', displayText: goalTxt });
+          saveChats();
+          renderChatList();
+        }
+      }
+      return res;
+    };
+  }
+
+  const _origVaFinal = window.vaAppendFinal;
+  if (typeof _origVaFinal === 'function') {
+    window.vaAppendFinal = function(text, isNote) {
+      const res = _origVaFinal.apply(this, arguments);
+      if (_vaChatId && Array.isArray(chats)) {
+        const ch = chats.find(c => c.id === _vaChatId);
+        if (ch) {
+          const stepsSummary = (Array.isArray(vaHistory) && vaHistory.length)
+            ? ('Выполненные шаги:\n' + vaHistory.slice(-6).map(s => '• ' + s.slice(0, 140)).join('\n') + '\n\n')
+            : '';
+          ch.messages.push({ role: 'assistant', text: stepsSummary + String(text || '') });
+          saveChats();
+          renderChatList();
+        }
+      }
+      return res;
+    };
+  }
+
+  const _origSdDone = window.onSdDone;
+  if (typeof _origSdDone === 'function') {
+    window.onSdDone = function(dataUrl, savedPath, genSec, upSec, backendLabel) {
+      const res = _origSdDone.apply(this, arguments);
+      try {
+        if (Array.isArray(chats) && dataUrl) {
+          const pEl = document.getElementById('sdPrompt') || document.querySelector('#studioSheet textarea, #sdSheet textarea');
+          const promptTxt = (pEl && pEl.value ? pEl.value.trim() : '') || 'Генерация изображения';
+          const meta = [backendLabel || 'CPU', genSec > 0 ? (genSec.toFixed(1) + ' с') : '', upSec > 0 ? ('апскейл ' + upSec.toFixed(1) + ' с') : ''].filter(Boolean).join(' • ');
+          chats.unshift({
+            id: 'sd_' + Date.now(),
+            kind: 'studio',
+            title: promptTxt.slice(0, 32),
+            messages: [
+              { role: 'user', displayText: promptTxt },
+              { role: 'assistant', text: 'Изображение сгенерировано (' + (meta || 'Volt Студия') + ')\n![Volt Студия](' + dataUrl + ')', img: dataUrl }
+            ]
+          });
+          saveChats();
+          renderChatList();
+        }
+      } catch (_) {}
+      return res;
+    };
+  }
+
+  // Единые линейные SVG-иконки в списке истории чатов для Агента и Студии
+  const _origRenderList = window.renderChatList;
+  if (typeof _origRenderList === 'function') {
+    const icoAgent = '<svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-right:6px"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>';
+    const icoStudio = '<svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+    window.renderChatList = function() {
+      _origRenderList();
+      const list = document.getElementById('chatList');
+      if (!list || !Array.isArray(chats)) return;
+      Array.from(list.children).forEach((row, idx) => {
+        const c = chats[idx];
+        if (!c) return;
+        const ico = c.kind === 'agent' ? icoAgent : (c.kind === 'studio' ? icoStudio : '');
+        if (ico && !row.querySelector('.v-ico')) {
+          row.insertAdjacentHTML('afterbegin', ico);
+        }
+      });
+    };
+    setTimeout(() => window.renderChatList(), 350);
   }
 })();
 
