@@ -1143,74 +1143,137 @@
 
   #onbModalBg, #onbModalBg.active { display: none !important; pointer-events: none !important; visibility: hidden !important; }
 
-  /* === SPATIAL 3D ARC MODE & CAMERA PAN === */
-  .act-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--sub)}
-  .act-item.danger .act-ico{color:#ef4444}
+  
+
+  /* === TELEGRAM POPUP MENU & REDESIGNED 3D SPATIAL ARC === */
+  .tg-pop-bg{
+    position:fixed;inset:0;z-index:9600;
+    background:rgba(0,0,0,.38);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;
+    transition:opacity .22s ease;
+  }
+  .tg-pop-bg.open{opacity:1;pointer-events:auto}
+  .tg-pop-card{
+    position:fixed;width:min(266px, 78vw);
+    border-radius:20px;
+    background:rgba(var(--card-rgb, 28,28,34), .92);
+    backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:0 20px 54px rgba(0,0,0,.48);
+    overflow:hidden;
+    transform:scale(.82);opacity:0;
+    transition:transform .26s cubic-bezier(.2,1.18,.34,1), opacity .2s ease;
+  }
+  .tg-pop-bg.open .tg-pop-card{transform:scale(1);opacity:1}
+  .tg-pop-list{padding:6px}
+  .tg-pop-item{
+    width:100%;display:flex;align-items:center;gap:12px;
+    padding:10px 12px;border-radius:13px;
+    background:none;border:none;color:var(--txt);
+    font-family:inherit;font-size:14px;font-weight:500;text-align:left;
+    cursor:pointer;transition:background .15s ease;
+  }
+  .tg-pop-item:active{background:rgba(var(--acc-rgb), .16)}
+  .tg-pop-item.danger{color:#ef4444}
+  .tg-pop-ico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--sub);flex-shrink:0}
+  .tg-pop-item.danger .tg-pop-ico{color:#ef4444}
+  .tg-pop-div{height:1px;background:var(--brd);margin:4px 10px;opacity:.7}
+  .tg-pop-meta{
+    padding:8px 14px 10px;font-size:11px;color:var(--sub);text-align:center;
+    background:rgba(0,0,0,.14);border-top:1px solid var(--brd);line-height:1.35;
+  }
+
+  /* 3D Spatial Arc Overlay */
   #arcSpaceOverlay{
     position:fixed;inset:0;z-index:9500;
     display:flex;flex-direction:column;
     background:
-      radial-gradient(circle at 18% 22%, rgba(var(--acc-rgb), .24), transparent 52%),
-      radial-gradient(circle at 84% 78%, rgba(var(--acc-rgb), .18), transparent 56%),
-      var(--bg);
-    backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+      radial-gradient(circle at 12% 50%, rgba(var(--acc-rgb), .26), transparent 54%),
+      radial-gradient(circle at 86% 22%, rgba(var(--acc-rgb), .16), transparent 48%),
+      radial-gradient(circle at 75% 84%, rgba(99,102,241, .14), transparent 52%),
+      rgba(12,13,18, .86);
+    backdrop-filter:blur(32px) saturate(135%);-webkit-backdrop-filter:blur(32px) saturate(135%);
     opacity:0;pointer-events:none;
-    transform:scale(.94);
-    transition:opacity .42s cubic-bezier(.22,1,.36,1), transform .48s cubic-bezier(.22,1,.36,1);
+    transform:scale(.95);
+    transition:opacity .38s cubic-bezier(.22,1,.36,1), transform .44s cubic-bezier(.22,1,.36,1);
     overflow:hidden;touch-action:none;
+  }
+  body.light #arcSpaceOverlay{
+    background:
+      radial-gradient(circle at 12% 50%, rgba(var(--acc-rgb), .22), transparent 54%),
+      radial-gradient(circle at 86% 22%, rgba(var(--acc-rgb), .14), transparent 48%),
+      rgba(244,245,249, .88);
   }
   #arcSpaceOverlay.open{opacity:1;pointer-events:auto;transform:scale(1)}
   .arc-sp-top{
-    position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;
-    padding:max(14px, env(safe-area-inset-top)) 16px 10px;
+    position:relative;z-index:12;display:flex;justify-content:space-between;align-items:center;
+    padding:max(14px, env(safe-area-inset-top)) 16px 8px;
   }
   .arc-sp-pill{
-    display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;
-    background:rgba(128,128,128,.14);border:1px solid var(--brd);
+    display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;
+    background:rgba(128,128,128,.16);border:1px solid rgba(255,255,255,.12);
     color:var(--txt);font-size:12.5px;font-weight:700;cursor:pointer;
-    backdrop-filter:blur(12px);
+    backdrop-filter:blur(14px);
   }
-  .arc-sp-camera{
-    position:relative;flex:1;width:100%;height:100%;
-    perspective:1100px;overflow:hidden;
-  }
+  .arc-sp-camera{position:relative;flex:1;width:100%;height:100%;perspective:1200px;overflow:hidden}
   .arc-sp-world{
     position:absolute;inset:0;
     transition:transform .62s cubic-bezier(.22,1,.36,1);
     transform-style:preserve-3d;
   }
   #arcSpaceOverlay.detail-view .arc-sp-world{
-    transform:translate3d(-34%, 0, -90px) rotateY(14deg) scale(.92);
+    transform:translate3d(-38%, 0, -130px) rotateY(22deg) scale(.86);
   }
-  .arc-sp-track{
-    position:absolute;left:-140px;top:50%;width:320px;height:520px;
-    margin-top:-260px;border-radius:50%;
-    border:1.5px solid rgba(var(--acc-rgb), .35);
-    box-shadow:0 0 42px rgba(var(--acc-rgb), .14), inset 0 0 28px rgba(var(--acc-rgb), .08);
+  .arc-sp-orbit{
+    position:absolute;left:-210px;top:50%;width:420px;height:640px;margin-top:-320px;
+    border-radius:50%;
+    border:1.5px solid rgba(var(--acc-rgb), .38);
+    box-shadow:0 0 50px rgba(var(--acc-rgb), .16), inset 0 0 36px rgba(var(--acc-rgb), .1);
     pointer-events:none;
   }
-  .arc-sp-item{
-    position:absolute;left:50%;top:50%;width:min(76vw, 310px);
-    padding:14px 16px;border-radius:20px;
-    background:rgba(var(--card-rgb, 28,28,34), .78);
-    border:1px solid var(--brd);
-    backdrop-filter:blur(16px);
-    box-shadow:0 12px 32px rgba(0,0,0,.22);
-    transition:transform .34s cubic-bezier(.22,1,.36,1), opacity .34s ease, border-color .25s ease;
-    cursor:pointer;user-select:none;
+  .arc-sp-orbit-inner{
+    position:absolute;left:-185px;top:50%;width:370px;height:560px;margin-top:-280px;
+    border-radius:50%;border:1px dashed rgba(var(--acc-rgb), .22);
+    pointer-events:none;
   }
-  .arc-sp-item.active{
-    border-color:var(--acc);
-    box-shadow:0 14px 40px rgba(var(--acc-rgb), .22);
+  .arc-sp-focus-dot{
+    position:absolute;left:203px;top:50%;width:14px;height:14px;margin-top:-7px;
+    border-radius:50%;background:var(--acc);
+    box-shadow:0 0 18px var(--acc), 0 0 34px rgba(var(--acc-rgb), .7);
+    pointer-events:none;z-index:4;
+  }
+  .arc-sp-item{
+    position:absolute;left:54%;top:50%;width:min(70vw, 286px);
+    padding:13px 15px;border-radius:22px;
+    background:rgba(var(--card-rgb, 28,28,34), .68);
+    border:1px solid rgba(255,255,255,.09);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    box-shadow:0 12px 30px rgba(0,0,0,.22);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    user-select:none;will-change:transform, opacity;
+  }
+  .arc-sp-item.focused{
+    background:rgba(var(--card-rgb, 32,33,40), .92);
+    border:1.5px solid var(--acc);
+    box-shadow:0 18px 46px rgba(var(--acc-rgb), .26), 0 0 0 1px rgba(var(--acc-rgb), .2);
+  }
+  .arc-sp-open-chip{
+    display:inline-flex;align-items:center;gap:3px;
+    padding:6px 10px;border-radius:99px;
+    background:rgba(var(--acc-rgb), .18);color:var(--acc);
+    font-size:11.5px;font-weight:800;flex-shrink:0;
   }
   .arc-sp-detail{
     position:absolute;right:14px;top:50%;width:min(74vw, 330px);max-height:76vh;
     overflow-y:auto;padding:18px;border-radius:24px;
-    background:var(--card);border:1px solid var(--brd);
-    box-shadow:0 24px 60px rgba(0,0,0,.38);
-    transform:translate3d(120%, -50%, 0) scale(.94);
+    background:rgba(var(--card-rgb, 28,28,34), .94);
+    backdrop-filter:blur(24px);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 24px 64px rgba(0,0,0,.46);
+    transform:translate3d(125%, -50%, 0) scale(.92);
     opacity:0;pointer-events:none;
-    transition:transform .62s cubic-bezier(.22,1,.36,1), opacity .42s ease;
+    transition:transform .62s cubic-bezier(.22,1,.36,1), opacity .4s ease;
     z-index:12;
   }
   #arcSpaceOverlay.detail-view .arc-sp-detail{
@@ -1218,8 +1281,8 @@
     opacity:1;pointer-events:auto;
   }
   .arc-sp-hint{
-    position:relative;z-index:10;text-align:center;font-size:11.5px;color:var(--sub);
-    padding:8px 16px max(16px, env(safe-area-inset-bottom));opacity:.8;
+    position:relative;z-index:12;text-align:center;font-size:11.5px;color:var(--sub);
+    padding:8px 16px max(16px, env(safe-area-inset-bottom));opacity:.85;
   }
 
 </style>
@@ -1279,8 +1342,6 @@
   </button>
   <div style="display:flex;gap:2px">
     <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
-    <button class="icon-btn" id="mcpTopBtn" title="MCP Серверы и Веб-поиск" onclick="openMcpSheet()" style="font-size:16px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a6 6 0 0 1-12 0V8Z"/></svg></button>
-    <button class="icon-btn" id="personaTopBtn" title="Персоны (Личности)" onclick="openPersonaSheet()" style="font-size:17px;background:none;border:none;color:var(--txt);padding:6px;cursor:pointer"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
     <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
     <button class="icon-btn" onclick="createNewChat()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -1715,6 +1776,24 @@
     </div>
 
     <div id="setHomeView" class="set-cat-list">
+      <button type="button" class="set-cat-item" id="setCatPersonas" onclick="closeSheets();setTimeout(()=>openPersonaSheet(),150)">
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
+        <div class="set-cat-info">
+          <div class="set-cat-title">Персоны и роли</div>
+          <div class="set-cat-desc">Создание личностей, системный промпт и температура</div>
+        </div>
+        <div class="set-cat-chev">›</div>
+      </button>
+
+      <button type="button" class="set-cat-item" id="setCatMcp" onclick="closeSheets();setTimeout(()=>openMcpSheet(),150)">
+        <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a6 6 0 0 1-12 0V8Z"/></svg></div>
+        <div class="set-cat-info">
+          <div class="set-cat-title">MCP и веб-поиск</div>
+          <div class="set-cat-desc">Подключение MCP-серверов и поиск без фильтрации</div>
+        </div>
+        <div class="set-cat-chev">›</div>
+      </button>
+
       <button type="button" class="set-cat-item" onclick="openSettingsSection('models', 'Хаб моделей ИИ')">
         <div class="set-cat-ico"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></div>
         <div class="set-cat-info">
@@ -3567,9 +3646,25 @@ function openMsgSheet(idx) {
   const durStr = m.totalSec ? (m.totalSec.toFixed(2) + 's') : '—';
   const tpsStr = m.tps ? (m.tps.toFixed(1) + ' ток/с') : '';
   document.getElementById('msgSheetMeta').innerHTML =
-    'Первый токен <b>' + ttftStr + '</b> • Генерация <b>' + durStr + '</b> ' + tpsStr +
-    '<br>Символы <b>' + raw.length + '</b>';
-  document.getElementById('msgActionSheet').classList.add('open');
+    'Первый токен <b>' + ttftStr + '</b> • <b>' + durStr + '</b> ' + tpsStr +
+    ' • Символы <b>' + raw.length + '</b>';
+
+  const bg = document.getElementById('msgActionSheet');
+  const card = document.getElementById('msgPopCard');
+  bg.classList.add('open');
+  if (typeof playVoltTone === 'function') playVoltTone('sheet_open');
+
+  // Позиционируем мини-окно рядом с точкой нажатия в границах экрана
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cw = Math.min(266, vw * 0.78);
+  const ch = card.offsetHeight || 410;
+  const px = (window._lastTapX || vw * 0.5);
+  const py = (window._lastTapY || vh * 0.45);
+  const left = Math.max(12, Math.min(vw - cw - 12, px - cw * 0.5));
+  const top = Math.max(18, Math.min(vh - ch - 18, py - ch * 0.35));
+  card.style.left = left + 'px';
+  card.style.top = top + 'px';
+  card.style.transformOrigin = (px > vw * 0.5 ? 'right' : 'left') + ' ' + (py > vh * 0.55 ? 'bottom' : 'top');
 }
 
 
@@ -4260,6 +4355,7 @@ function renderArcModels() {
   if (arcPos < 0) arcPos = 0;
   arcTarget = Math.max(0, Math.min(models.length - 1, Math.round(arcTarget)));
   arcFocusedIdx = Math.max(0, Math.min(models.length - 1, Math.round(arcPos)));
+  if (window._lastMiniArcTickIdx !== arcFocusedIdx) { if (window._lastMiniArcTickIdx !== undefined && typeof playVoltTone === 'function') playVoltTone('arc_tick'); window._lastMiniArcTickIdx = arcFocusedIdx; }
 
   models.forEach((m, idx) => {
     const el = document.createElement('div');
@@ -7211,8 +7307,14 @@ function updateMcpBtnBadge() {
 setTimeout(updateMcpBtnBadge, 350);
 
 
-/* --- РАСШИРЕННЫЙ ЗВУКОВОЙ ОТКЛИК И 3D-ПРОСТРАНСТВО ДУГИ --- */
-(function initVoltSoundAndSpace() {
+/* --- СБАЛАНСИРОВАННЫЙ ЗВУКОВОЙ ОТКЛИК + 60FPS 3D-ДУГА + TELEGRAM POPUP --- */
+(function initVoltSoundAndSpaceV2() {
+  // Трекинг точки касания для Telegram-мини-окна сообщений
+  document.addEventListener('pointerdown', (e) => {
+    window._lastTapX = e.clientX;
+    window._lastTapY = e.clientY;
+  }, { passive: true });
+
   if (typeof vuPrefs === 'undefined') window.vuPrefs = {};
   if (typeof vuPrefs.soundVol !== 'number') vuPrefs.soundVol = 0.8;
   ['sfxArc', 'sfxSheets', 'sfxNotify', 'sfxAi'].forEach(k => {
@@ -7233,6 +7335,7 @@ setTimeout(updateMcpBtnBadge, 350);
     if (val) playVoltTone('arc_tick');
   };
 
+  let _lastToneAt = 0;
   window.playVoltTone = function(type) {
     if (vuPrefs.uiSounds === false) return;
     if (type === 'arc_tick' && vuPrefs.sfxArc === false) return;
@@ -7240,49 +7343,53 @@ setTimeout(updateMcpBtnBadge, 350);
     if (type === 'notify' && vuPrefs.sfxNotify === false) return;
     if ((type === 'ai_start' || type === 'ai_done') && vuPrefs.sfxAi === false) return;
 
+    const nowMs = performance.now();
+    if (type === 'arc_tick' && nowMs - _lastToneAt < 28) return;
+    _lastToneAt = nowMs;
+
     const ctx = (typeof VOLT_SFX !== 'undefined' && VOLT_SFX.ensure) ? VOLT_SFX.ensure() : null;
     if (!ctx) return;
     const now = ctx.currentTime;
-    const vol = (vuPrefs.soundVol || 0.8) * 0.14;
+    const baseVol = (vuPrefs.soundVol || 0.8) * 0.11;
 
-    const tone = (freq1, freq2, dur, wave, gainMult, delay = 0) => {
+    const tone = (f1, f2, dur, wave, mult, delay = 0) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.type = wave || 'sine';
-      o.frequency.setValueAtTime(freq1, now + delay);
-      if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, now + delay + dur);
+      o.frequency.setValueAtTime(f1, now + delay);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + delay + dur);
       g.gain.setValueAtTime(0.0001, now + delay);
-      g.gain.linearRampToValueAtTime(vol * (gainMult || 1), now + delay + 0.008);
+      g.gain.linearRampToValueAtTime(baseVol * (mult || 0.5), now + delay + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
       o.connect(g); g.connect(ctx.destination);
-      o.start(now + delay); o.stop(now + delay + dur + 0.02);
+      o.start(now + delay); o.stop(now + delay + dur + 0.015);
     };
 
+    // Все звуки выровнены по воспринимаемой громкости на динамике телефона
     if (type === 'arc_tick') {
-      tone(1150, 320, 0.028, 'triangle', 0.9);
+      tone(760, 230, 0.036, 'triangle', 1.15);
+      tone(340, 140, 0.026, 'sine', 0.75);
     } else if (type === 'sheet_open') {
-      tone(280, 520, 0.11, 'sine', 0.75);
+      tone(320, 490, 0.085, 'sine', 0.48);
     } else if (type === 'sheet_close') {
-      tone(460, 220, 0.09, 'sine', 0.65);
+      tone(450, 270, 0.075, 'sine', 0.42);
     } else if (type === 'notify') {
-      tone(587, 659, 0.09, 'sine', 0.7);
-      tone(880, 880, 0.13, 'sine', 0.55, 0.06);
+      tone(587, 587, 0.075, 'sine', 0.42);
+      tone(784, 784, 0.095, 'sine', 0.40, 0.055);
     } else if (type === 'ai_start') {
-      tone(420, 620, 0.09, 'sine', 0.55);
+      tone(440, 580, 0.075, 'sine', 0.40);
     } else if (type === 'ai_done') {
-      tone(523, 523, 0.09, 'sine', 0.6);
-      tone(659, 784, 0.14, 'sine', 0.65, 0.07);
+      tone(523, 523, 0.08, 'sine', 0.42);
+      tone(659, 784, 0.10, 'sine', 0.44, 0.06);
     } else if (type === 'space_in') {
-      tone(220, 540, 0.22, 'sine', 0.85);
-      tone(440, 880, 0.24, 'triangle', 0.35, 0.04);
+      tone(270, 490, 0.15, 'sine', 0.45);
     } else if (type === 'space_out') {
-      tone(520, 210, 0.18, 'sine', 0.75);
+      tone(460, 250, 0.13, 'sine', 0.42);
     } else if (type === 'cam_pan') {
-      tone(340, 600, 0.15, 'sine', 0.65);
+      tone(360, 530, 0.11, 'sine', 0.42);
     }
   };
 
-  // Хуки звуков на существующие функции UI
   if (typeof window.openSheet === 'function') {
     const _o = window.openSheet;
     window.openSheet = function(...a) { playVoltTone('sheet_open'); return _o.apply(this, a); };
@@ -7295,10 +7402,6 @@ setTimeout(updateMcpBtnBadge, 350);
     const _t = window.showToast;
     window.showToast = function(...a) { playVoltTone('notify'); return _t.apply(this, a); };
   }
-  if (typeof window.arcStep === 'function') {
-    const _a = window.arcStep;
-    window.arcStep = function(...a) { playVoltTone('arc_tick'); return _a.apply(this, a); };
-  }
   if (typeof window.send === 'function') {
     const _s = window.send;
     window.send = function(...a) { playVoltTone('ai_start'); return _s.apply(this, a); };
@@ -7308,7 +7411,6 @@ setTimeout(updateMcpBtnBadge, 350);
     window.onNativeStats = function(...a) { playVoltTone('ai_done'); return _st.apply(this, a); };
   }
 
-  // Синхронизация чекбоксов звука при открытии настроек
   setTimeout(() => {
     const vr = document.getElementById('vuSoundVol');
     const vv = document.getElementById('vuSoundVolVal');
@@ -7320,24 +7422,128 @@ setTimeout(updateMcpBtnBadge, 350);
     });
   }, 400);
 
-  // ================= 3D-ПРОСТРАНСТВО ЗАЦИКЛЕННОЙ ДУГИ =================
-  let spIdx = 0;
+  // ================= 60FPS ИНЕРЦИОННАЯ 3D-ДУГА =================
+  let spPos = 0;
+  let spTarget = 0;
+  let spVel = 0;
+  let spDragging = false;
   let spDetail = false;
   let spOpen = false;
+  let spRaf = 0;
+  let spLastTickIdx = -1;
+  let spPool = [];
 
   function mod(n, m) { return ((n % m) + m) % m; }
+
+  function buildArcSpacePool() {
+    const box = document.getElementById('arcSpItems');
+    if (!box) return;
+    box.innerHTML = '';
+    spPool = [];
+    for (let slot = -3; slot <= 3; slot++) {
+      const el = document.createElement('div');
+      el.className = 'arc-sp-item';
+      el.dataset.slot = String(slot);
+      el.onclick = () => {
+        const curSlot = parseInt(el.dataset.slot, 10);
+        if (curSlot === 0) setArcSpaceDetail(!spDetail);
+        else { spTarget = Math.round(spPos) + curSlot; }
+      };
+      box.appendChild(el);
+      spPool.push({ slot, el, lastModelId: '' });
+    }
+  }
+
+  function renderArcSpaceFrame() {
+    if (!spOpen || !Array.isArray(models) || !models.length) return;
+    const N = models.length;
+    const centerIdx = Math.round(spPos);
+    const wrappedCenter = mod(centerIdx, N);
+
+    if (spLastTickIdx !== centerIdx) {
+      if (spLastTickIdx !== -1) playVoltTone('arc_tick');
+      spLastTickIdx = centerIdx;
+      const cntEl = document.getElementById('arcSpCounter');
+      if (cntEl) cntEl.innerText = (wrappedCenter + 1) + ' / ' + N;
+      if (spDetail) renderArcSpaceDetail(wrappedCenter);
+    }
+
+    spPool.forEach(item => {
+      const virtualIdx = centerIdx + item.slot;
+      const rel = virtualIdx - spPos; // плавное смещение от центра (-3..+3)
+      const absRel = Math.abs(rel);
+      const m = models[mod(virtualIdx, N)];
+      const el = item.el;
+
+      if (absRel > 2.75) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        return;
+      }
+      el.style.pointerEvents = 'auto';
+
+      // Настоящая геометрия дуги в 3D
+      const angle = rel * 0.34;
+      const radius = 330;
+      const x = (Math.cos(angle) - 1) * radius;
+      const y = Math.sin(angle) * radius * 1.05;
+      const z = -absRel * 48;
+      const sc = Math.max(0.68, 1 - absRel * 0.13);
+      const op = Math.max(0, 1 - Math.pow(absRel / 2.65, 1.7));
+      const rotZ = -rel * 6.5;
+
+      el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), ${z.toFixed(1)}px) rotateZ(${rotZ.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      el.style.opacity = op.toFixed(3);
+      el.style.zIndex = String(20 - Math.round(absRel * 5));
+
+      const isFocused = absRel < 0.35;
+      el.classList.toggle('focused', isFocused);
+
+      const sig = m.id + '|' + (m.id === activeId) + '|' + !!m.downloaded + '|' + isFocused;
+      if (item.lastSig !== sig) {
+        item.lastSig = sig;
+        const st = m.id === activeId ? '● Активна' : (m.downloaded ? 'Скачана' : (m.size_mb + ' МБ'));
+        el.innerHTML =
+          '<div style="min-width:0;flex:1">' +
+            '<div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (m.name || m.id) + '</div>' +
+            '<div style="font-size:11.5px;color:var(--sub);margin-top:2px">' + (m.params || '') + ' • ' + st + '</div>' +
+          '</div>' +
+          (isFocused ? '<span class="arc-sp-open-chip">Детали ›</span>' : '');
+      }
+    });
+  }
+
+  function arcSpaceLoop() {
+    if (!spOpen) { spRaf = 0; return; }
+    if (!spDragging) {
+      if (Math.abs(spVel) > 0.0015) {
+        spPos += spVel;
+        spVel *= 0.89;
+        spTarget = Math.round(spPos);
+      } else {
+        spVel = 0;
+        spPos += (spTarget - spPos) * 0.22;
+        if (Math.abs(spTarget - spPos) < 0.001) spPos = spTarget;
+      }
+    }
+    renderArcSpaceFrame();
+    spRaf = requestAnimationFrame(arcSpaceLoop);
+  }
 
   window.openArcSpace = function() {
     if (!Array.isArray(models) || !models.length) return;
     const actI = models.findIndex(m => m.id === activeId);
-    spIdx = actI >= 0 ? actI : 0;
+    spPos = spTarget = actI >= 0 ? actI : 0;
+    spVel = 0;
+    spLastTickIdx = -1;
     spDetail = false;
     spOpen = true;
+    buildArcSpacePool();
     const ov = document.getElementById('arcSpaceOverlay');
     ov.classList.remove('detail-view');
     ov.classList.add('open');
     document.getElementById('arcSpBackBtn').style.display = 'none';
-    renderArcSpace();
+    if (!spRaf) spRaf = requestAnimationFrame(arcSpaceLoop);
     playVoltTone('space_in');
   };
 
@@ -7345,64 +7551,28 @@ setTimeout(updateMcpBtnBadge, 350);
     if (!spOpen) return;
     spOpen = false;
     spDetail = false;
-    const ov = document.getElementById('arcSpaceOverlay');
-    ov.classList.remove('open', 'detail-view');
+    if (spRaf) { cancelAnimationFrame(spRaf); spRaf = 0; }
+    document.getElementById('arcSpaceOverlay').classList.remove('open', 'detail-view');
     playVoltTone('space_out');
   };
 
   window.setArcSpaceDetail = function(show) {
     if (spDetail === !!show) return;
     spDetail = !!show;
+    spTarget = Math.round(spPos);
     const ov = document.getElementById('arcSpaceOverlay');
     ov.classList.toggle('detail-view', spDetail);
     document.getElementById('arcSpBackBtn').style.display = spDetail ? 'inline-flex' : 'none';
     document.getElementById('arcSpHint').innerText = spDetail
-      ? 'Свайп вправо или «К дуге» чтобы вернуться • Свести 2 пальца для выхода'
-      : 'Крути дугу • Тап или свайп вбок для карточки • Свести 2 пальца для выхода';
-    if (spDetail) renderArcSpaceDetail();
+      ? 'Свайп вправо или «‹ К дуге» чтобы вернуться • Свести 2 пальца для выхода'
+      : 'Крути дугу пальцем • Нажми «Детали ›» или свайпни влево • Свести 2 пальца для выхода';
+    if (spDetail && models.length) renderArcSpaceDetail(mod(Math.round(spPos), models.length));
     playVoltTone('cam_pan');
   };
 
-  function stepArcSpace(dir) {
-    if (!models.length) return;
-    spIdx = mod(spIdx + dir, models.length);
-    renderArcSpace();
-    if (spDetail) renderArcSpaceDetail();
-    playVoltTone('arc_tick');
-  }
-
-  function renderArcSpace() {
-    const box = document.getElementById('arcSpItems');
-    if (!box || !models.length) return;
-    document.getElementById('arcSpCounter').innerText = (spIdx + 1) + ' / ' + models.length;
-    box.innerHTML = '';
-    const offsets = [-2, -1, 0, 1, 2];
-    offsets.forEach(off => {
-      const m = models[mod(spIdx + off, models.length)];
-      const el = document.createElement('div');
-      el.className = 'arc-sp-item' + (off === 0 ? ' active' : '');
-      const y = off * 108;
-      const x = -Math.abs(off) * 28;
-      const sc = off === 0 ? 1 : (Math.abs(off) === 1 ? 0.86 : 0.72);
-      const op = off === 0 ? 1 : (Math.abs(off) === 1 ? 0.62 : 0.25);
-      const rot = off * -7;
-      el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${-Math.abs(off)*40}px) rotateZ(${rot}deg) scale(${sc})`;
-      el.style.opacity = op;
-      const statusBadge = m.id === activeId ? '● Активна' : (m.downloaded ? 'Скачана' : (m.size_mb + ' МБ'));
-      el.innerHTML =
-        '<div style="font-size:15px;font-weight:800">' + (m.name || m.id) + '</div>' +
-        '<div style="font-size:12px;color:var(--sub);margin-top:3px">' + (m.params || '') + ' • ' + statusBadge + '</div>';
-      el.onclick = () => {
-        if (off === 0) setArcSpaceDetail(!spDetail);
-        else stepArcSpace(off > 0 ? 1 : -1);
-      };
-      box.appendChild(el);
-    });
-  }
-
-  function renderArcSpaceDetail() {
+  function renderArcSpaceDetail(idx) {
     const box = document.getElementById('arcSpDetail');
-    const m = models[spIdx];
+    const m = models[idx];
     if (!box || !m) return;
     const isAct = m.id === activeId;
     const safeUrl = (m.download_url || '').replace(/'/g, "\\'");
@@ -7428,46 +7598,53 @@ setTimeout(updateMcpBtnBadge, 350);
       '</div>';
   }
 
-  // Жесты: свайпы по дуге, свайп вбок для камеры, pinch-in для выхода
-  let tStartX = 0, tStartY = 0, pinchStartDist = 0, touchAccumY = 0;
+  let tStartX = 0, tStartY = 0, tLastY = 0, tLastTs = 0, pinchStartDist = 0;
   const dist2 = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
   const cam = document.getElementById('arcSpCamera');
   if (cam) {
     cam.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2) { pinchStartDist = dist2(e.touches); return; }
+      if (e.touches.length === 2) { pinchStartDist = dist2(e.touches); spDragging = false; return; }
+      spDragging = true;
+      spVel = 0;
       tStartX = e.touches[0].clientX;
-      tStartY = e.touches[0].clientY;
-      touchAccumY = 0;
+      tStartY = tLastY = e.touches[0].clientY;
+      tLastTs = performance.now();
     }, { passive: true });
 
     cam.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2 && pinchStartDist > 0) {
-        const d = dist2(e.touches);
-        if (pinchStartDist - d > 55) { pinchStartDist = 0; closeArcSpace(); }
+        if (pinchStartDist - dist2(e.touches) > 52) { pinchStartDist = 0; closeArcSpace(); }
         return;
       }
-      if (e.touches.length !== 1 || spDetail) return;
-      const dy = e.touches[0].clientY - tStartY;
-      if (Math.abs(dy - touchAccumY) > 58) {
-        stepArcSpace(dy - touchAccumY < 0 ? 1 : -1);
-        touchAccumY = dy;
-      }
+      if (!spDragging || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const now = performance.now();
+      const dy = y - tLastY;
+      const dt = Math.max(8, now - tLastTs);
+      const stepDelta = -dy / 96;
+      spPos += stepDelta;
+      spVel = (stepDelta / dt) * 16;
+      tLastY = y;
+      tLastTs = now;
     }, { passive: true });
 
     cam.addEventListener('touchend', (e) => {
       pinchStartDist = 0;
+      spDragging = false;
+      spTarget = Math.round(spPos + spVel * 4);
       if (!e.changedTouches.length) return;
       const dx = e.changedTouches[0].clientX - tStartX;
       const dy = e.changedTouches[0].clientY - tStartY;
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        if (!spDetail) setArcSpaceDetail(true);
-        else if (dx > 65) setArcSpaceDetail(false);
+      if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        spVel = 0;
+        if (!spDetail && dx < -58) setArcSpaceDetail(true);
+        else if (spDetail && dx > 58) setArcSpaceDetail(false);
+        else if (!spDetail && dx > 58) setArcSpaceDetail(true);
       }
     }, { passive: true });
   }
 
-  // Жест pinch-out (развести 2 пальца) на маленьком окошке дуги -> вход в 3D-пространство
   const miniArc = document.getElementById('arcViewport');
   if (miniArc) {
     let miniPinch = 0;
@@ -7476,32 +7653,20 @@ setTimeout(updateMcpBtnBadge, 350);
     }, { passive: true });
     miniArc.addEventListener('touchmove', (e) => {
       if (e.touches.length === 2 && miniPinch > 0) {
-        if (dist2(e.touches) - miniPinch > 55) { miniPinch = 0; openArcSpace(); }
+        if (dist2(e.touches) - miniPinch > 52) { miniPinch = 0; openArcSpace(); }
       }
     }, { passive: true });
     miniArc.addEventListener('touchend', () => { miniPinch = 0; }, { passive: true });
   }
 })();
-
 </script>
 
-<div class="msg-act-sheet" id="msgActionSheet" onclick="if(event.target===this)closeMsgSheet()">
-  <div class="msg-act-box">
-    <div class="sheet-grab"></div>
-    <div class="act-grid">
-      <div class="act-tile" onclick="msgSheetAction('copy')"><span class="ico">📋</span>Копировать</div>
-      <div class="act-tile" onclick="msgSheetAction('regen')"><span class="ico">🔄</span>Повторить</div>
-      <div class="act-tile" onclick="msgSheetAction('tts')"><span class="ico">🔊</span>Озвучить</div>
-      <div class="act-tile" onclick="msgSheetAction('share')"><span class="ico">📤</span>Делиться</div>
+<div class="tg-pop-bg" id="msgActionSheet" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="tg-pop-card" id="msgPopCard">
+    <div class="tg-pop-list">
+      <button type="button" class="tg-pop-item" onclick="msgSheetAction('copy')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span><span>Копировать</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('regen')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span>Повторить</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('speak')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg></span><span>Озвучить</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('share')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span><span>Делиться</span></button><div class="tg-pop-div"></div><button type="button" class="tg-pop-item" onclick="msgSheetAction('edit')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span>Редактировать</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('continue')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span>Продолжить генерацию</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('fork')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V9"/><path d="M12 14v1"/></svg></span><span>Создать ветку чата</span></button><button type="button" class="tg-pop-item" onclick="msgSheetAction('md')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span>Скопировать как Markdown</span></button><div class="tg-pop-div"></div><button type="button" class="tg-pop-item danger" onclick="msgSheetAction('delete')"><span class="tg-pop-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span><span>Удалить сообщение</span></button>
     </div>
-    <div class="act-list">
-      <div class="act-item" onclick="msgSheetAction('edit')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Редактировать сообщение</div>
-      <div class="act-item" onclick="msgSheetAction('continue')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>Продолжить генерацию</div>
-      <div class="act-item" onclick="msgSheetAction('fork')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M6 9v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V9"/><path d="M12 14v1"/></svg></span>Создать ветку чата</div>
-      <div class="act-item" onclick="msgSheetAction('md')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>Скопировать как Markdown</div>
-      <div class="act-item danger" onclick="msgSheetAction('delete')"><span class="act-ico"><svg class="v-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>Удалить сообщение</div>
-    </div>
-    <div class="act-meta" id="msgSheetMeta">Готово</div>
+    <div class="tg-pop-meta" id="msgSheetMeta">Готово</div>
   </div>
 </div>
 
