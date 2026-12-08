@@ -2149,6 +2149,39 @@
     <div id="setSub_perf" class="set-subview">
       <div class="card">
         <div class="grp-sub">Баланс скорости (ток/с), нагрева и расхода RAM</div>
+        
+        <div class="set-row">
+          <div class="set-head"><span>Ускоритель вычислений</span><b id="valBackendNow" style="color:var(--acc)">CPU</b></div>
+          <select id="setComputeBackend" onchange="onComputeBackendChange(this.value)">
+            <option value="cpu">CPU (KleidiAI — стабильно)</option>
+            <option value="auto">Авто (NPU → GPU → CPU)</option>
+            <option value="gpu">GPU (Vulkan)</option>
+            <option value="npu">NPU (Hexagon Beta — для Q4_0 / Q8_0)</option>
+          </select>
+          <div class="set-hint">Для применения перезагрузи или выбери модель заново. При несовместимости квантизации движок безопасно откатится на CPU.</div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-head"><span>Статистика генерации</span></div>
+          <select id="setStatsMode" onchange="onStatsModeChange(this.value)">
+            <option value="none">Без статистики</option>
+            <option value="simple">Упрощённая</option>
+            <option value="detailed">Подробная (настраиваемая)</option>
+          </select>
+          <div id="statsMetricsBox" style="display:none;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--brd)">
+            <div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">Показывать во время генерации и в итоге:</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px">
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_speed" onchange="onStatsMetricToggle('speed',this.checked)" style="accent-color:var(--acc)"> Скорость (ток/с)</label>
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_total" onchange="onStatsMetricToggle('total',this.checked)" style="accent-color:var(--acc)"> Время всего</label>
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_ttft" onchange="onStatsMetricToggle('ttft',this.checked)" style="accent-color:var(--acc)"> Первый токен</label>
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_tokens" onchange="onStatsMetricToggle('tokens',this.checked)" style="accent-color:var(--acc)"> Токены</label>
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_temp" onchange="onStatsMetricToggle('temp',this.checked)" style="accent-color:var(--acc)"> Температура модуля</label>
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_ram" onchange="onStatsMetricToggle('ram',this.checked)" style="accent-color:var(--acc)"> Память (RAM)</label>
+              <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="st_backend" onchange="onStatsMetricToggle('backend',this.checked)" style="accent-color:var(--acc)"> Модуль (CPU/GPU/NPU)</label>
+            </div>
+          </div>
+        </div>
+
         <div class="set-row">
           <div class="set-head"><span>Рабочие потоки CPU</span><b id="valThreads">4 ядер</b></div>
           <input type="range" id="setThreads" min="2" max="6" step="1" oninput="document.getElementById('valThreads').innerText=this.value+' ядер'">
@@ -8303,6 +8336,186 @@ setTimeout(updateMcpBtnBadge, 350);
     };
     setTimeout(() => window.renderChatList(), 350);
   }
+})();
+
+
+/* --- УСКОРИТЕЛЬ (CPU/GPU/NPU) И 3 РЕЖИМА ЖИВОЙ СТАТИСТИКИ --- */
+(function initVoltBackendAndStats() {
+  const DEFAULT_METRICS = { speed: true, total: true, ttft: true, tokens: true, temp: true, ram: true, backend: true };
+  let statsMode = localStorage.getItem('volt_stats_mode') || 'simple';
+  let statsMetrics = Object.assign({}, DEFAULT_METRICS);
+  try {
+    const savedM = JSON.parse(localStorage.getItem('volt_stats_metrics') || '{}');
+    statsMetrics = Object.assign({}, DEFAULT_METRICS, savedM);
+  } catch (_) {}
+
+  let computeBackend = localStorage.getItem('volt_compute_backend') || 'cpu';
+  if (window.VoltAndroid && VoltAndroid.setComputeBackend) {
+    try { VoltAndroid.setComputeBackend(computeBackend); } catch (_) {}
+  }
+
+  function syncStatsSettingsUi() {
+    const bSel = document.getElementById('setComputeBackend');
+    if (bSel) bSel.value = computeBackend;
+    const bNow = document.getElementById('valBackendNow');
+    if (bNow && window.VoltAndroid && VoltAndroid.getBackendInfo) {
+      try { bNow.innerText = VoltAndroid.getBackendInfo() || 'CPU'; } catch (_) {}
+    }
+    const mSel = document.getElementById('setStatsMode');
+    if (mSel) mSel.value = statsMode;
+    const box = document.getElementById('statsMetricsBox');
+    if (box) box.style.display = (statsMode === 'detailed') ? 'block' : 'none';
+    Object.keys(DEFAULT_METRICS).forEach(k => {
+      const cb = document.getElementById('st_' + k);
+      if (cb) cb.checked = !!statsMetrics[k];
+    });
+  }
+
+  window.onComputeBackendChange = function(val) {
+    computeBackend = val || 'cpu';
+    try { localStorage.setItem('volt_compute_backend', computeBackend); } catch (_) {}
+    if (window.VoltAndroid && VoltAndroid.setComputeBackend) {
+      try { VoltAndroid.setComputeBackend(computeBackend); } catch (_) {}
+    }
+    if (typeof showToast === 'function') showToast('Ускоритель: ' + computeBackend.toUpperCase() + ' (перезагрузи модель)');
+  };
+
+  window.onStatsModeChange = function(val) {
+    statsMode = val || 'simple';
+    try { localStorage.setItem('volt_stats_mode', statsMode); } catch (_) {}
+    syncStatsSettingsUi();
+  };
+
+  window.onStatsMetricToggle = function(key, checked) {
+    statsMetrics[key] = !!checked;
+    try { localStorage.setItem('volt_stats_metrics', JSON.stringify(statsMetrics)); } catch (_) {}
+  };
+
+  function readTelemetry() {
+    try {
+      if (window.VoltAndroid && VoltAndroid.getLiveTelemetryJson) {
+        return JSON.parse(VoltAndroid.getLiveTelemetryJson());
+      }
+    } catch (_) {}
+    return { backend: 'CPU', module: 'CPU', tempC: -1, thermalStatus: '', appRamMb: 0, freeRamMb: 0, totalRamMb: 0 };
+  }
+
+  function formatStatsLine(data, isLive) {
+    if (statsMode === 'none') return '';
+    if (statsMode === 'simple') {
+      const parts = [];
+      if (data.tps > 0) parts.push('<b>' + data.tps.toFixed(1) + ' ток/с</b>');
+      if (data.tokens > 0) parts.push(data.tokens + ' ток');
+      if (data.totalSec > 0) parts.push(data.totalSec.toFixed(1) + ' с');
+      return parts.join(' • ') + (data.vTag || '');
+    }
+
+    // Подробный настраиваемый режим
+    const parts = [];
+    if (statsMetrics.speed && data.tps > 0) parts.push('<b>' + data.tps.toFixed(1) + ' ток/с</b>');
+    if (statsMetrics.tokens && data.tokens > 0) parts.push(data.tokens + ' ток');
+    if (statsMetrics.ttft && data.ttftMs > 0) {
+      parts.push('TTFT ' + (data.ttftMs >= 1000 ? ((data.ttftMs / 1000).toFixed(2) + ' с') : (Math.round(data.ttftMs) + ' мс')));
+    }
+    if (statsMetrics.total && data.totalSec > 0) parts.push('Всего ' + data.totalSec.toFixed(1) + ' с');
+    if (statsMetrics.backend && data.tel && data.tel.module) {
+      parts.push(data.tel.module);
+    }
+    if (statsMetrics.temp && data.tel) {
+      if (data.tel.tempC > 0) parts.push(data.tel.module + ' ' + data.tel.tempC.toFixed(1) + '°C');
+      else if (data.tel.thermalStatus) parts.push('Нагрев: ' + data.tel.thermalStatus);
+    }
+    if (statsMetrics.ram && data.tel && data.tel.totalRamMb > 0) {
+      const appGb = (data.tel.appRamMb / 1024).toFixed(2);
+      const freeGb = (data.tel.freeRamMb / 1024).toFixed(1);
+      parts.push('RAM ' + appGb + ' ГБ (своб. ' + freeGb + ' ГБ)');
+    }
+    if (isLive && !parts.length) return 'Генерация...';
+    return parts.join(' • ') + (data.vTag || '');
+  }
+
+  let liveReqStart = 0;
+  let liveFirstTokMs = 0;
+  let liveTokCount = 0;
+  let liveTimer = null;
+
+  function stopLiveStatsTimer() {
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  }
+
+  function updateLiveStatsNow() {
+    if (!activeStatsEl || activeGenTarget === 'agent') return;
+    if (statsMode === 'none') { activeStatsEl.innerHTML = ''; return; }
+    const now = performance.now();
+    const totalSec = liveReqStart ? Math.max(0.1, (now - liveReqStart) / 1000) : 0;
+    const genSec = (liveReqStart && liveFirstTokMs) ? Math.max(0.05, (now - (liveReqStart + liveFirstTokMs)) / 1000) : totalSec;
+    const tps = (liveTokCount > 0 && genSec > 0) ? (liveTokCount / genSec) : 0;
+    const tel = (statsMode === 'detailed') ? readTelemetry() : null;
+    activeStatsEl.innerHTML = formatStatsLine({
+      tps, tokens: liveTokCount, totalSec, ttftMs: liveFirstTokMs, tel, vTag: ''
+    }, true);
+  }
+
+  // Хук на send() — запускаем таймер живой статистики
+  if (typeof window.send === 'function') {
+    const _origSend = window.send;
+    window.send = function(...a) {
+      liveReqStart = performance.now();
+      liveFirstTokMs = 0;
+      liveTokCount = 0;
+      const res = _origSend.apply(this, a);
+      stopLiveStatsTimer();
+      liveTimer = setInterval(updateLiveStatsNow, 650);
+      setTimeout(updateLiveStatsNow, 80);
+      return res;
+    };
+  }
+
+  // Хук на onVoltToken — фиксируем TTFT и число токенов
+  if (typeof window.onVoltToken === 'function') {
+    const _origTok = window.onVoltToken;
+    window.onVoltToken = function(tok) {
+      if (activeGenTarget !== 'agent') {
+        if (!liveFirstTokMs && liveReqStart) liveFirstTokMs = Math.max(1, performance.now() - liveReqStart);
+        liveTokCount++;
+      }
+      return _origTok.apply(this, arguments);
+    };
+  }
+
+  // Хук на onVoltStats — финальная отрисовка с учётом выбранного режима и метрик
+  if (typeof window.onVoltStats === 'function') {
+    const _origStats = window.onVoltStats;
+    window.onVoltStats = function(tokens, tps, totalSec, visionState, visionErr) {
+      stopLiveStatsTimer();
+      const res = _origStats.apply(this, arguments);
+      if (activeGenTarget === 'agent') return res;
+      const ttftMs = (window.VoltAndroid && VoltAndroid.getLastTtftMs) ? (VoltAndroid.getLastTtftMs() || liveFirstTokMs) : liveFirstTokMs;
+      let vTag = '';
+      if (visionState === 1) vTag = ' • <span class="v-ok">Vision</span>';
+      else if (visionState < 0) vTag = ' • <span class="v-err">Vision ' + visionState + (visionErr ? ': ' + visionErr : '') + '</span>';
+      const tel = (statsMode === 'detailed') ? readTelemetry() : null;
+      lastStatsStr = formatStatsLine({ tps, tokens, totalSec, ttftMs, tel, vTag }, false);
+      if (activeStatsEl) activeStatsEl.innerHTML = lastStatsStr;
+      return res;
+    };
+  }
+
+  if (typeof window.onVoltDone === 'function') {
+    const _origDone = window.onVoltDone;
+    window.onVoltDone = function(...a) { stopLiveStatsTimer(); return _origDone.apply(this, a); };
+  }
+
+  if (typeof window.onModelLoaded === 'function') {
+    const _origLoaded = window.onModelLoaded;
+    window.onModelLoaded = function(...a) {
+      const r = _origLoaded.apply(this, a);
+      setTimeout(syncStatsSettingsUi, 150);
+      return r;
+    };
+  }
+
+  setTimeout(syncStatsSettingsUi, 450);
 })();
 
 </script>

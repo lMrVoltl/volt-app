@@ -62,25 +62,47 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
 
         ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
         ggml_backend_dev_t gpu_dev = nullptr;
+        ggml_backend_dev_t npu_dev = nullptr;
         for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
             ggml_backend_dev_t d = ggml_backend_dev_get(i);
             auto t = ggml_backend_dev_type(d);
-            if (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU) {
+            if (!npu_dev && t == GGML_BACKEND_DEVICE_TYPE_ACCEL) {
+                npu_dev = d;
+            } else if (!gpu_dev && (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU)) {
                 gpu_dev = d;
-                break;
             }
         }
 
         auto mparams = llama_model_default_params();
         ggml_backend_dev_t devs[2] = { nullptr, nullptr };
+        bool wantNpu = (nGpuLayers == 200 || nGpuLayers == -1);
+        bool wantGpu = (nGpuLayers > 0 && nGpuLayers < 200) || (nGpuLayers == -1);
 
-        if (nGpuLayers > 0 && gpu_dev != nullptr) {
-            mparams.n_gpu_layers = (int)nGpuLayers;
+        if (wantNpu && npu_dev != nullptr) {
+            mparams = llama_model_default_params();
+            mparams.n_gpu_layers = 99;
+            devs[0] = npu_dev;
+            devs[1] = nullptr;
+            mparams.devices = devs;
+            g_model = llama_model_load_from_file(path, mparams);
+            if (g_model) {
+                usedGpu = true;
+                const char* desc = ggml_backend_dev_description(npu_dev);
+                g_active_backend = std::string("NPU (") + (desc ? desc : "Hexagon") + ")";
+            }
+        }
+
+        if (!g_model && wantGpu && gpu_dev != nullptr) {
+            mparams = llama_model_default_params();
+            mparams.n_gpu_layers = 99;
+            devs[0] = gpu_dev;
+            devs[1] = nullptr;
+            mparams.devices = devs;
             g_model = llama_model_load_from_file(path, mparams);
             if (g_model) {
                 usedGpu = true;
                 const char* desc = ggml_backend_dev_description(gpu_dev);
-                g_active_backend = std::string("Vulkan (") + (desc ? desc : "GPU") + ")";
+                g_active_backend = std::string("GPU (") + (desc ? desc : "Vulkan") + ")";
             }
         }
 

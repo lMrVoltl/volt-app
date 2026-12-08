@@ -227,6 +227,7 @@ class MainActivity : AppCompatActivity() {
         .build()
 
     @Volatile private var useVulkanGpu: Boolean = false
+    @Volatile private var computeBackendMode: String = "cpu"
 
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
@@ -1992,11 +1993,104 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setGpuOffload(enabled: Boolean) {
             useVulkanGpu = enabled
+            computeBackendMode = if (enabled) "gpu" else "cpu"
+        }
+
+        @JavascriptInterface
+        fun setComputeBackend(mode: String) {
+            val m = mode.lowercase().trim()
+            computeBackendMode = if (m in listOf("auto", "cpu", "gpu", "npu")) m else "cpu"
+            useVulkanGpu = (computeBackendMode == "gpu")
         }
 
         @JavascriptInterface
         fun getBackendInfo(): String {
             return try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
+        }
+
+        @JavascriptInterface
+        fun getLiveTelemetryJson(): String {
+            val backend = try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
+            val bLow = backend.lowercase()
+            val moduleLabel = when {
+                bLow.contains("npu") || bLow.contains("hexagon") -> "NPU"
+                bLow.contains("gpu") || bLow.contains("vulkan") -> "GPU"
+                else -> "CPU"
+            }
+
+            // Температура именно активного вычислительного модуля (CPU / GPU / NPU), без батареи
+            var tempC = -1.0
+            try {
+                val keys = when (moduleLabel) {
+                    "NPU" -> listOf("nsp", "cdsp", "npu", "dsp")
+                    "GPU" -> listOf("gpuss", "gpu", "adreno")
+                    else -> listOf("cpu", "cpuss", "gold", "prime", "silver", "soc")
+                }
+                val zones = java.io.File("/sys/class/thermal").listFiles { f -> f.name.startsWith("thermal_zone") }
+                if (zones != null) {
+                    for (z in zones) {
+                        val tName = try { java.io.File(z, "type").readText().trim().lowercase() } catch (_: Throwable) { "" }
+                        if (tName.isEmpty() || tName.contains("batt") || tName.contains("bms") || tName.contains("chg")) continue
+                        if (keys.any { tName.contains(it) }) {
+                            val raw = try { java.io.File(z, "temp").readText().trim().toDoubleOrNull() } catch (_: Throwable) { null }
+                            if (raw != null) {
+                                val c = if (raw > 200.0) raw / 1000.0 else raw
+                                if (c in 15.0..115.0 && c > tempC) tempC = c
+                            }
+                        }
+                    }
+                }
+            } catch (_: Throwable) {}
+
+            var thermalStatus = ""
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    val pm = getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+                    thermalStatus = when (pm?.currentThermalStatus) {
+                        android.os.PowerManager.THERMAL_STATUS_NONE -> "Норма"
+                        android.os.PowerManager.THERMAL_STATUS_LIGHT -> "Тёплый"
+                        android.os.PowerManager.THERMAL_STATUS_MODERATE -> "Нагрев"
+                        android.os.PowerManager.THERMAL_STATUS_SEVERE -> "Троттлинг"
+                        android.os.PowerManager.THERMAL_STATUS_CRITICAL,
+                        android.os.PowerManager.THERMAL_STATUS_EMERGENCY,
+                        android.os.PowerManager.THERMAL_STATUS_SHUTDOWN -> "Критично"
+                        else -> ""
+                    }
+                }
+            } catch (_: Throwable) {}
+
+            // RAM процесса (VmRSS) и системы
+            var appRamMb = 0
+            try {
+                val statusLines = java.io.File("/proc/self/status").readLines()
+                val rssLine = statusLines.firstOrNull { it.startsWith("VmRSS:") }
+                if (rssLine != null) {
+                    val kb = rssLine.replace(Regex("[^0-9]"), "").toLongOrNull() ?: 0L
+                    appRamMb = (kb / 1024L).toInt()
+                }
+            } catch (_: Throwable) {}
+
+            var freeRamMb = 0
+            var totalRamMb = 0
+            try {
+                val am = getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                val mi = android.app.ActivityManager.MemoryInfo()
+                if (am != null) {
+                    am.getMemoryInfo(mi)
+                    freeRamMb = (mi.availMem / (1024L * 1024L)).toInt()
+                    totalRamMb = (mi.totalMem / (1024L * 1024L)).toInt()
+                }
+            } catch (_: Throwable) {}
+
+            val obj = JSONObject()
+            obj.put("backend", backend)
+            obj.put("module", moduleLabel)
+            obj.put("tempC", if (tempC > 0) Math.round(tempC * 10.0) / 10.0 else -1.0)
+            obj.put("thermalStatus", thermalStatus)
+            obj.put("appRamMb", appRamMb)
+            obj.put("freeRamMb", freeRamMb)
+            obj.put("totalRamMb", totalRamMb)
+            return obj.toString()
         }
 
         private fun emitMcpCallback(reqId: String, payloadJson: String) {
@@ -2216,7 +2310,13 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {}
 
                 val mmPath = if (mmFile.exists() && mmFile.length() > 10_000_000) mmFile.absolutePath else ""
-                val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, if (useVulkanGpu) 99 else 0)
+                val offloadCode = when (computeBackendMode) {
+                    "npu" -> 200
+                    "gpu" -> 99
+                    "auto" -> -1
+                    else -> if (useVulkanGpu) 99 else 0
+                }
+                val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
                 isModelLoaded = ok
                 runOnUiThread { webView.evaluateJavascript("window.onModelLoaded('$id', $ok)", null) }
             }
