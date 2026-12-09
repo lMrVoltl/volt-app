@@ -233,7 +233,7 @@ class MainActivity : AppCompatActivity() {
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
-    external fun nativeUnloadModel()
+    external fun try { activeQnnProcess?.destroyForcibly(); activeQnnProcess = null } catch (_: Throwable) {}; activeQnnModelFile = null; activeQnnTokenizerFile = null; nativeUnloadModel()
     external fun nativeGetBackendInfo(): String
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -373,6 +373,94 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun resolveSdBinary(): File = File(applicationInfo.nativeLibraryDir, "libvolt_sd.so")
+
+    @Volatile private var activeQnnModelFile: File? = null
+    @Volatile private var activeQnnTokenizerFile: File? = null
+    @Volatile private var activeQnnProcess: Process? = null
+    private fun resolveQnnBinary(): File = File(applicationInfo.nativeLibraryDir, "libvolt_qnn.so")
+
+    private fun runQnnGenerate(formattedHistory: String, sysPrompt: String, temp: Float, maxTokens: Int) {
+        val modelFile = activeQnnModelFile ?: return
+        val tokFile = activeQnnTokenizerFile ?: return
+        val bin = resolveQnnBinary()
+        if (!bin.exists()) {
+            val msg = JSONObject.quote("Ошибка NPU: бинарник libvolt_qnn.so не найден в APK.")
+            runOnUiThread { webView.evaluateJavascript("window.onVoltToken($msg)", null) }
+            return
+        }
+
+        val workDir = File(cacheDir, "qnn_run").apply { mkdirs() }
+        val outFile = File(workDir, "outputs.txt")
+        if (outFile.exists()) outFile.delete()
+
+        val fullPrompt = if (formattedHistory.contains("<|im_start|>")) {
+            formattedHistory
+        } else {
+            val sys = if (sysPrompt.isNotBlank()) "<|im_start|>system\n$sysPrompt<|im_end|>\n" else ""
+            "${sys}<|im_start|>user\n${formattedHistory.trim()}<|im_end|>\n<|im_start|>assistant\n"
+        }
+
+        val seqLen = maxTokens.coerceIn(128, 512)
+        val safeTemp = temp.coerceIn(0.0f, 1.5f)
+        val libDir = applicationInfo.nativeLibraryDir
+
+        val pb = ProcessBuilder(
+            bin.absolutePath,
+            "--decoder_model_version", "qwen3",
+            "--tokenizer_path", tokFile.absolutePath,
+            "--model_path", modelFile.absolutePath,
+            "--prompt", fullPrompt,
+            "--seq_len", seqLen.toString(),
+            "--kv_updater", "SmartMask",
+            "--eval_mode", "1",
+            "--temperature", String.format(java.util.Locale.US, "%.2f", safeTemp)
+        )
+        pb.directory(workDir)
+        pb.redirectErrorStream(true)
+        pb.environment()["LD_LIBRARY_PATH"] = "$libDir:/vendor/lib64:/system/lib64"
+        pb.environment()["ADSP_LIBRARY_PATH"] = "$libDir;/vendor/lib/rfsa/adsp;/vendor/dsp/cdsp;/system/lib/rfsa/adsp;/system/vendor/lib/rfsa/adsp;/dsp"
+
+        val startMs = System.currentTimeMillis()
+        val logs = StringBuilder()
+        var exitCode = -1
+        try {
+            val proc = pb.start()
+            activeQnnProcess = proc
+            proc.inputStream.bufferedReader().useLines { lines ->
+                lines.forEach { line ->
+                    if (logs.length < 16000) logs.append(line).append('\n')
+                }
+            }
+            exitCode = proc.waitFor()
+        } catch (e: Exception) {
+            logs.append("Exception: ").append(e.message)
+        } finally {
+            activeQnnProcess = null
+        }
+
+        val totalSec = ((System.currentTimeMillis() - startMs) / 1000.0).coerceAtLeast(0.01)
+        val logText = logs.toString()
+
+        var text = if (outFile.exists()) outFile.readText(Charsets.UTF_8) else ""
+        if (text.startsWith(fullPrompt)) {
+            text = text.removePrefix(fullPrompt)
+        }
+        text = text.replace("<|im_end|>", "").replace("<|endoftext|>", "").trim()
+
+        if (text.isEmpty()) {
+            val tail = logText.lines().filter { it.isNotBlank() }.takeLast(12).joinToString("\n")
+            text = "Ошибка запуска QNN NPU (код $exitCode):\n$tail"
+        }
+
+        val tpsMatch = Regex("([0-9]+\.?[0-9]*)\s*tokens/second", RegexOption.IGNORE_CASE).find(logText)
+        val estTokens = (text.length / 4).coerceAtLeast(1)
+        val tps = tpsMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: (estTokens / totalSec)
+
+        firstTokenTimeMs = System.currentTimeMillis()
+        val escaped = JSONObject.quote(text)
+        runOnUiThread { webView.evaluateJavascript("window.onVoltToken($escaped)", null) }
+        onNativeStats(estTokens, tps, totalSec, 0, "")
+    }
 
     private fun getLocalBuildInfo(): JSONObject {
         return try {
@@ -1646,7 +1734,7 @@ class MainActivity : AppCompatActivity() {
 
         private fun getFallbackCatalogJson(): String {
             return """{
-              "models": [{"id":"qwen3-1.7b-q4_0","name":"Qwen3 1.7B (Q4_0)","base_model":"Qwen3-1.7B","family":"Qwen3","params":"1.7B • Q4_0","size_mb":1260,"min_free_ram_mb":1800,"coder":true,"description":"Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf"},{"id":"qwen3-4b-q4_0","name":"Qwen3 4B (Q4_0)","base_model":"Qwen3-4B","family":"Qwen3","params":"4B • Q4_0","size_mb":2440,"min_free_ram_mb":3200,"coder":true,"description":"Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf"},
+              "models": [{"id":"qwen3-0.6b-npu","name":"Qwen3 0.6B (Hexagon NPU v69)","base_model":"Qwen3-0.6B","family":"Qwen3","params":"0.6B • QNN NPU","size_mb":898,"min_free_ram_mb":1400,"coder":false,"description":"Запуск напрямую на нейропроцессоре Hexagon v69 (Snapdragon 7 Gen 1 / 8 Gen 1) через Qualcomm QNN (~25-30 ток/с без нагрева).","download_url":"https://huggingface.co/K9FxNa/Qwen3-0.6B-SM8450-Hybrid/resolve/main/hybrid_llama_qnn.pte","mmproj_url":"https://huggingface.co/K9FxNa/Qwen3-0.6B-SM8450-Hybrid/resolve/main/tokenizer.json"},{"id":"qwen3-1.7b-q4_0","name":"Qwen3 1.7B (Q4_0)","base_model":"Qwen3-1.7B","family":"Qwen3","params":"1.7B • Q4_0","size_mb":1260,"min_free_ram_mb":1800,"coder":true,"description":"Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf"},{"id":"qwen3-4b-q4_0","name":"Qwen3 4B (Q4_0)","base_model":"Qwen3-4B","family":"Qwen3","params":"4B • Q4_0","size_mb":2440,"min_free_ram_mb":3200,"coder":true,"description":"Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf"},
                 {
                   "id": "olmoe-1b-7b-instruct",
                   "family": "OLMoE 7B (MoE)",
@@ -2304,6 +2392,40 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun loadModel(id: String, threads: Int, nCtx: Int) {
             thread {
+                if (id.endsWith("-npu")) {
+                    try { nativeStop(); nativeUnloadModel() } catch (_: Throwable) {}
+                    try { activeQnnProcess?.destroyForcibly(); activeQnnProcess = null } catch (_: Throwable) {}
+                    val rawModel = resolveModelFile("$id.gguf")
+                    val rawTok = File(modelsDir(), "$id-mmproj.gguf").let { if (it.exists()) it else resolveModelFile("$id-mmproj.gguf") }
+                    val qnnBin = resolveQnnBinary()
+                    if (!rawModel.exists() || !rawTok.exists() || !qnnBin.exists()) {
+                        activeQnnModelFile = null
+                        activeQnnTokenizerFile = null
+                        isModelLoaded = false
+                        runOnUiThread { webView.evaluateJavascript("window.onModelLoaded('$id', false)", null) }
+                        return@thread
+                    }
+                    val workDir = File(cacheDir, "qnn_run").apply { mkdirs() }
+                    val pteLink = File(workDir, "model.pte")
+                    val tokLink = File(workDir, "tokenizer.json")
+                    try {
+                        if (pteLink.exists()) pteLink.delete()
+                        android.system.Os.symlink(rawModel.absolutePath, pteLink.absolutePath)
+                    } catch (_: Throwable) {}
+                    try {
+                        if (tokLink.exists()) tokLink.delete()
+                        android.system.Os.symlink(rawTok.absolutePath, tokLink.absolutePath)
+                    } catch (_: Throwable) {
+                        if (!tokLink.exists() || tokLink.length() != rawTok.length()) rawTok.copyTo(tokLink, overwrite = true)
+                    }
+                    activeQnnModelFile = if (pteLink.exists()) pteLink else rawModel
+                    activeQnnTokenizerFile = if (tokLink.exists()) tokLink else rawTok
+                    isModelLoaded = true
+                    runOnUiThread { webView.evaluateJavascript("window.onModelLoaded('$id', true)", null) }
+                    return@thread
+                }
+                activeQnnModelFile = null
+                activeQnnTokenizerFile = null
                 val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 val scanDirs = listOfNotNull(modelsDir(), dlRoot)
                 var file = resolveModelFile("$id.gguf")
@@ -2395,7 +2517,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 promptStartTimeMs = System.currentTimeMillis()
                 firstTokenTimeMs = 0L
-                nativeGenerate(formattedHistory, sysPrompt, rgbBytes, w, h, temp, topP, maxTokens)
+                if (activeQnnModelFile != null && activeQnnTokenizerFile != null) {
+                    runQnnGenerate(formattedHistory, sysPrompt, temp, maxTokens)
+                } else {
+                    nativeGenerate(formattedHistory, sysPrompt, rgbBytes, w, h, temp, topP, maxTokens)
+                }
                 runOnUiThread { webView.evaluateJavascript("window.onVoltDone()", null) }
             }
         }
@@ -2691,7 +2817,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun stopGeneration() { nativeStop(); stopCloudGeneration() }
+        fun stopGeneration() { nativeStop(); stopCloudGeneration(); try { activeQnnProcess?.destroyForcibly(); activeQnnProcess = null } catch (_: Throwable) {} }
 
         @JavascriptInterface
         fun unloadModel() {

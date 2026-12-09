@@ -133,6 +133,18 @@ jobs:
           chmod +x app/src/main/jniLibs/arm64-v8a/libvolt_sd.so
           ls -lh app/src/main/jniLibs/arm64-v8a/libvolt_sd.so
 
+      - name: Bundle QNN Hexagon v69 LLM Runner
+        run: |
+          mkdir -p /tmp/qnn-runner app/src/main/jniLibs/arm64-v8a
+          curl -4 -fL --retry 5 --retry-delay 2 -o /tmp/qnn_llama_runner.zip "https://huggingface.co/K9FxNa/Qwen3-0.6B-SM8450-Hybrid/resolve/main/qnn_llama_runner.zip"
+          unzip -o /tmp/qnn_llama_runner.zip -d /tmp/qnn-runner
+          QNN_BIN=$(find /tmp/qnn-runner -type f -name "qnn_llama_runner" | head -n 1)
+          test -n "$QNN_BIN"
+          cp "$QNN_BIN" app/src/main/jniLibs/arm64-v8a/libvolt_qnn.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libvolt_qnn.so
+          find /tmp/qnn-runner -type f -name "*.so" ! -name "libc++_shared.so" -exec cp -f {} app/src/main/jniLibs/arm64-v8a/ \;
+          ls -lh app/src/main/jniLibs/arm64-v8a/
+
       - name: Generate build_info.json
         run: |
           python3 - << 'PY'
