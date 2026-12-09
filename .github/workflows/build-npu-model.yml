@@ -78,7 +78,10 @@ jobs:
           export LD_LIBRARY_PATH="$QNN_SDK_ROOT/lib/x86_64-linux-clang:$LD_LIBRARY_PATH"
           pip install --upgrade pip
           ./install_executorch.sh
-          pip install transformers huggingface_hub sentencepiece tokenizers
+          pip install transformers huggingface_hub sentencepiece tokenizers lm-eval datasets tiktoken blobfile protobuf safetensors accelerate
+          [ -f examples/models/llama/requirements.txt ] && pip install -r examples/models/llama/requirements.txt || true
+          python3 examples/qualcomm/oss_scripts/llama/llama.py --help > /dev/null
+          python3 -c "from executorch.backends.qualcomm.serialization.qc_schema import QcomChipset, _soc_info_table; info = _soc_info_table[QcomChipset.SM8450]; print('✅ Active SM8450 config:', info); assert info.htp_info.vtcm_size_in_mb == 2"
           bash backends/qualcomm/scripts/build.sh --release
 
       - name: Export & Compile .pte for Hexagon v69 (2MB VTCM)
@@ -102,7 +105,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/pkg/runner
-          RUNNER=$(find /tmp/executorch/build-android -type f -name "qnn_llama_runner" | head -n 1)
+          RUNNER=$(find /tmp/executorch/build-android -type f \( -name "qnn_llama_runner" -o -name "llama_main" \) | head -n 1)
+          echo "✅ Found runner: $RUNNER"
           test -n "$RUNNER"
           cp "$RUNNER" /tmp/pkg/runner/qnn_llama_runner
           cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnHtp.so" /tmp/pkg/runner/
