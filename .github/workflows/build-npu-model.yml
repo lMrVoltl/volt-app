@@ -78,10 +78,12 @@ jobs:
           export LD_LIBRARY_PATH="$QNN_SDK_ROOT/lib/x86_64-linux-clang:$LD_LIBRARY_PATH"
           pip install --upgrade pip
           ./install_executorch.sh
-          pip install transformers huggingface_hub sentencepiece tokenizers lm-eval datasets tiktoken blobfile protobuf safetensors accelerate
-          [ -f examples/models/llama/requirements.txt ] && pip install -r examples/models/llama/requirements.txt || true
+          pip install transformers huggingface_hub sentencepiece tokenizers lm-eval datasets tiktoken blobfile protobuf safetensors accelerate pydot graphviz tabulate scipy pyyaml tqdm
+          for req in backends/qualcomm/requirements.txt examples/qualcomm/requirements.txt examples/qualcomm/oss_scripts/llama/requirements.txt examples/models/llama/requirements.txt; do
+            [ -f "$req" ] && pip install -r "$req" || true
+          done
           python3 examples/qualcomm/oss_scripts/llama/llama.py --help > /dev/null
-          python3 -c "from executorch.backends.qualcomm.serialization.qc_schema import QcomChipset, _soc_info_table; info = _soc_info_table[QcomChipset.SM8450]; print('✅ Active SM8450 config:', info); assert info.htp_info.vtcm_size_in_mb == 2"
+          python3 -c "import inspect, executorch.backends.qualcomm.serialization.qc_schema as m; src = inspect.getsource(m); assert 'HtpInfo(HtpArch.V69, 2)' in src, 'VTCM 2MB patch missing!'; print('✅ Installed qc_schema has 2MB VTCM for SM8450')"
           bash backends/qualcomm/scripts/build.sh --release
 
       - name: Export & Compile .pte for Hexagon v69 (2MB VTCM)

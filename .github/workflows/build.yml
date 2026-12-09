@@ -2,6 +2,8 @@ name: Build Volt AI APK
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '.github/workflows/build-npu-model.yml'
 
 permissions:
   contents: write
