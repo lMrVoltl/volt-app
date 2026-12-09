@@ -233,7 +233,7 @@ class MainActivity : AppCompatActivity() {
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
-    external fun try { activeQnnProcess?.destroyForcibly(); activeQnnProcess = null } catch (_: Throwable) {}; activeQnnModelFile = null; activeQnnTokenizerFile = null; nativeUnloadModel()
+    external fun nativeUnloadModel()
     external fun nativeGetBackendInfo(): String
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -452,7 +452,7 @@ class MainActivity : AppCompatActivity() {
             text = "Ошибка запуска QNN NPU (код $exitCode):\n$tail"
         }
 
-        val tpsMatch = Regex("([0-9]+\.?[0-9]*)\s*tokens/second", RegexOption.IGNORE_CASE).find(logText)
+        val tpsMatch = Regex("""([0-9]+\.?[0-9]*)\s*tokens/second""", RegexOption.IGNORE_CASE).find(logText)
         val estTokens = (text.length / 4).coerceAtLeast(1)
         val tps = tpsMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: (estTokens / totalSec)
 
@@ -2825,6 +2825,9 @@ class MainActivity : AppCompatActivity() {
                 try {
                     cloudCall?.cancel()
                     nativeStop()
+                    try { activeQnnProcess?.destroyForcibly(); activeQnnProcess = null } catch (_: Throwable) {}
+                    activeQnnModelFile = null
+                    activeQnnTokenizerFile = null
                     nativeUnloadModel()
                     isModelLoaded = false
                     System.gc()
