@@ -1,0 +1,124 @@
+name: Build Hexagon v69 (2MB VTCM) NPU Model
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Модель для компиляции под Hexagon v69 (2MB VTCM)"
+        required: true
+        default: "qwen3-0_6b"
+        type: choice
+        options:
+          - qwen3-0_6b
+          - qwen2_5-0_5b
+      max_seq_len:
+        description: "Длина контекста (512 надёжнее для 2MB VTCM и 16GB RAM)"
+        required: true
+        default: "512"
+        type: choice
+        options:
+          - "512"
+          - "1024"
+
+permissions:
+  contents: write
+
+jobs:
+  compile-npu:
+    name: Compile .pte for SM7450 (v69 / 2MB VTCM)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;27.2.12479018 cmake;3.22.1'
+
+      - name: Download Qualcomm QAIRT SDK 2.37.1
+        run: |
+          mkdir -p /tmp/qnn
+          curl -4 -fL --retry 5 --retry-delay 5 \
+            -o /tmp/qairt.zip \
+            "https://softwarecenter.qualcomm.com/api/download/software/sdks/Qualcomm_AI_Runtime_Community/All/2.37.1.250807/v2.37.1.250807.zip"
+          unzip -q /tmp/qairt.zip -d /tmp/qnn
+          rm -f /tmp/qairt.zip
+          QNN_DIR=$(find /tmp/qnn -maxdepth 3 -type d -name "2.37.1.*" | head -n 1)
+          test -n "$QNN_DIR"
+          echo "QNN_SDK_ROOT=$QNN_DIR" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+          echo "✅ QNN_SDK_ROOT=$QNN_DIR"
+
+      - name: Clone ExecuTorch & patch SM8450 VTCM 8MB -> 2MB
+        run: |
+          git clone --depth 1 https://github.com/pytorch/executorch.git /tmp/executorch
+          cd /tmp/executorch
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1
+
+          python3 - << 'PY'
+          p = "backends/qualcomm/serialization/qc_schema.py"
+          txt = open(p, encoding="utf-8").read()
+          old = "QcomChipset.SM8450: SocInfo(QcomChipset.SM8450, HtpInfo(HtpArch.V69, 8))"
+          new = "QcomChipset.SM8450: SocInfo(QcomChipset.SM8450, HtpInfo(HtpArch.V69, 2))"
+          assert old in txt, "SM8450 entry not found in qc_schema.py!"
+          open(p, "w", encoding="utf-8").write(txt.replace(old, new, 1))
+          print("✅ Patched SM8450 VTCM: 8 MB -> 2 MB")
+          PY
+
+      - name: Install ExecuTorch & Build QNN Backend (Host + Android)
+        run: |
+          cd /tmp/executorch
+          export LD_LIBRARY_PATH="$QNN_SDK_ROOT/lib/x86_64-linux-clang:$LD_LIBRARY_PATH"
+          pip install --upgrade pip
+          ./install_executorch.sh
+          pip install transformers huggingface_hub sentencepiece tokenizers
+          bash backends/qualcomm/scripts/build.sh --release
+
+      - name: Export & Compile .pte for Hexagon v69 (2MB VTCM)
+        run: |
+          cd /tmp/executorch
+          export LD_LIBRARY_PATH="$QNN_SDK_ROOT/lib/x86_64-linux-clang:$LD_LIBRARY_PATH"
+          mkdir -p /tmp/npu_out
+          python3 examples/qualcomm/oss_scripts/llama/llama.py \
+            -b build-android \
+            -a /tmp/npu_out \
+            -m SM8450 \
+            --decoder_model "${{ inputs.model }}" \
+            --model_mode hybrid \
+            --prefill_ar_len 128 \
+            --max_seq_len "${{ inputs.max_seq_len }}" \
+            --compile_only
+          ls -lh /tmp/npu_out
+
+      - name: Package Runner & Publish to npu-v69-2mb Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/pkg/runner
+          RUNNER=$(find /tmp/executorch/build-android -type f -name "qnn_llama_runner" | head -n 1)
+          test -n "$RUNNER"
+          cp "$RUNNER" /tmp/pkg/runner/qnn_llama_runner
+          cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnHtp.so" /tmp/pkg/runner/
+          cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnSystem.so" /tmp/pkg/runner/
+          cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnHtpV69Stub.so" /tmp/pkg/runner/
+          cp "$QNN_SDK_ROOT/lib/hexagon-v69/unsigned/libQnnHtpV69Skel.so" /tmp/pkg/runner/
+          cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnHtpPrepare.so" /tmp/pkg/runner/ || true
+          (cd /tmp/pkg/runner && zip -r /tmp/pkg/qnn_llama_runner_v69_2mb.zip .)
+
+          PTE=$(find /tmp/npu_out -type f -name "*.pte" | head -n 1)
+          TOK=$(find /tmp/npu_out -type f -name "tokenizer*" | head -n 1)
+          test -n "$PTE"
+          cp "$PTE" /tmp/pkg/hybrid_llama_qnn_v69_2mb.pte
+          [ -n "$TOK" ] && cp "$TOK" /tmp/pkg/tokenizer.json
+
+          gh release delete npu-v69-2mb -y || true
+          gh release create npu-v69-2mb /tmp/pkg/hybrid_llama_qnn_v69_2mb.pte /tmp/pkg/qnn_llama_runner_v69_2mb.zip /tmp/pkg/tokenizer.json \
+            --title "Hexagon v69 (2MB VTCM) NPU Bundle — ${{ inputs.model }}" \
+            --notes "Compiled for Snapdragon 7 Gen 1 (SM7450 / Hexagon v69, 2MB VTCM). Model: ${{ inputs.model }}, max_seq_len=${{ inputs.max_seq_len }}."
