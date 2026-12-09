@@ -447,14 +447,15 @@ class MainActivity : AppCompatActivity() {
         }
         text = text.replace("<|im_end|>", "").replace("<|endoftext|>", "").trim()
 
-        if (text.isEmpty()) {
+        val isQnnError = text.isEmpty()
+        if (isQnnError) {
             val tail = logText.lines().filter { it.isNotBlank() }.takeLast(12).joinToString("\n")
             text = "Ошибка запуска QNN NPU (код $exitCode):\n$tail"
         }
 
         val tpsMatch = Regex("""([0-9]+\.?[0-9]*)\s*tokens/second""", RegexOption.IGNORE_CASE).find(logText)
-        val estTokens = (text.length / 4).coerceAtLeast(1)
-        val tps = tpsMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: (estTokens / totalSec)
+        val estTokens = if (isQnnError) 0 else (text.length / 4).coerceAtLeast(1)
+        val tps = if (isQnnError) 0.0 else (tpsMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: (estTokens / totalSec))
 
         firstTokenTimeMs = System.currentTimeMillis()
         val escaped = JSONObject.quote(text)
