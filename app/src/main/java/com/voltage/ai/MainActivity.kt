@@ -2030,16 +2030,17 @@ class MainActivity : AppCompatActivity() {
             val bLow = backend.lowercase()
             val moduleLabel = when {
                 bLow.contains("npu") || bLow.contains("hexagon") -> "NPU"
-                bLow.contains("gpu") || bLow.contains("vulkan") -> "GPU"
+                bLow.contains("opencl") -> "GPU OCL"
+                bLow.contains("gpu") || bLow.contains("vulkan") -> "GPU VK"
                 else -> "CPU"
             }
 
             // Температура именно активного вычислительного модуля (CPU / GPU / NPU), без батареи
             var tempC = -1.0
             try {
-                val keys = when (moduleLabel) {
-                    "NPU" -> listOf("nsp", "cdsp", "npu", "dsp")
-                    "GPU" -> listOf("gpuss", "gpu", "adreno")
+                val keys = when {
+                    moduleLabel == "NPU" -> listOf("nsp", "cdsp", "npu", "dsp")
+                    moduleLabel.startsWith("GPU") -> listOf("gpuss", "gpu", "adreno")
                     else -> listOf("cpu", "cpuss", "gold", "prime", "silver", "soc")
                 }
                 val zones = java.io.File("/sys/class/thermal").listFiles { f -> f.name.startsWith("thermal_zone") }
