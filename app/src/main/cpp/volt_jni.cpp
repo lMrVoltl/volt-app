@@ -157,12 +157,13 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     cparams.n_ctx = safeCtx;
     bool usedOpenCl = (g_active_backend.find("OpenCL") != std::string::npos);
     cparams.n_batch = 512;
-    cparams.n_ubatch = usedOpenCl ? 512 : (usedGpu ? 128 : 256);
+    cparams.n_ubatch = usedOpenCl ? 256 : (usedGpu ? 128 : 256);
     cparams.n_threads = std::min(safeThreads, 4);
     cparams.n_threads_batch = std::max(safeThreads, 6);
     cparams.type_k = usedGpu ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
     cparams.type_v = usedGpu ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
     cparams.offload_kqv = usedOpenCl;
+    cparams.flash_attn_type = usedOpenCl ? LLAMA_FLASH_ATTN_TYPE_DISABLED : LLAMA_FLASH_ATTN_TYPE_AUTO;
     cparams.abort_callback = volt_abort_cb;
     cparams.abort_callback_data = nullptr;
 
