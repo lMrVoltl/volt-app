@@ -106,6 +106,10 @@ jobs:
             --prefill_ar_len 128 \
             --max_seq_len "${{ inputs.max_seq_len }}" \
             --prompt "Hello, how are you?" \
+            --calib_samples \
+              "Artificial intelligence and neural processing units enable fast on-device inference on mobile processors like Qualcomm Snapdragon Hexagon DSP. When compiling quantized transformer models for edge hardware, activation calibration ensures accurate scale and zero-point estimation across linear projections, attention heads, and feed-forward layers without exceeding local memory limits." \
+              "Привет! Расскажи подробно, как устроена архитектура современных языковых моделей, зачем нужны механизмы внимания, квантизация весов до 4 и 8 бит и почему локальный запуск нейросетей на смартфоне экономит заряд батареи и сохраняет приватность данных пользователя." \
+              "def fibonacci(n: int) -> list[int]: seq = [0, 1]; [seq.append(seq[-1] + seq[-2]) for _ in range(n - 2)]; return seq[:n]. In physics, kinetic energy is E = 0.5 * m * v^2 and momentum is p = m * v." \
             --compile_only
           ls -lh /tmp/npu_out
 
@@ -124,6 +128,9 @@ jobs:
           cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnHtpV69Stub.so" /tmp/pkg/runner/
           cp "$QNN_SDK_ROOT/lib/hexagon-v69/unsigned/libQnnHtpV69Skel.so" /tmp/pkg/runner/
           cp "$QNN_SDK_ROOT/lib/aarch64-android/libQnnHtpPrepare.so" /tmp/pkg/runner/ || true
+          for lib in $(readelf -d "$RUNNER" | grep NEEDED | sed -E 's/.*\[(.+)\]/\1/'); do
+            [ -f "$QNN_SDK_ROOT/lib/aarch64-android/$lib" ] && cp -n "$QNN_SDK_ROOT/lib/aarch64-android/$lib" /tmp/pkg/runner/ || true
+          done
           (cd /tmp/pkg/runner && zip -r /tmp/pkg/qnn_llama_runner_v69_2mb.zip .)
 
           PTE=$(find /tmp/npu_out -type f -name "*.pte" | head -n 1)
