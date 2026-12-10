@@ -92,13 +92,14 @@ jobs:
           export LD_LIBRARY_PATH="$QNN_SDK_ROOT/lib/x86_64-linux-clang:$LD_LIBRARY_PATH"
           mkdir -p /tmp/npu_out
           python3 examples/qualcomm/oss_scripts/llama/llama.py \
-            -b build-android \
+            --build_folder build-android \
             -a /tmp/npu_out \
-            -m SM8450 \
+            --soc_model SM8450 \
             --decoder_model "${{ inputs.model }}" \
             --model_mode hybrid \
             --prefill_ar_len 128 \
             --max_seq_len "${{ inputs.max_seq_len }}" \
+            --prompt "Hello, how are you?" \
             --compile_only
           ls -lh /tmp/npu_out
 
@@ -107,7 +108,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/pkg/runner
-          RUNNER=$(find /tmp/executorch/build-android -type f \( -name "qnn_llama_runner" -o -name "llama_main" \) | head -n 1)
+          RUNNER=$(find /tmp/executorch/build-android -type f -name "qnn_llama_runner" | head -n 1)
+          [ -z "$RUNNER" ] && RUNNER=$(find /tmp/executorch/build-android -type f -name "llama_main" | head -n 1)
           echo "✅ Found runner: $RUNNER"
           test -n "$RUNNER"
           cp "$RUNNER" /tmp/pkg/runner/qnn_llama_runner
@@ -119,12 +121,17 @@ jobs:
           (cd /tmp/pkg/runner && zip -r /tmp/pkg/qnn_llama_runner_v69_2mb.zip .)
 
           PTE=$(find /tmp/npu_out -type f -name "*.pte" | head -n 1)
-          TOK=$(find /tmp/npu_out -type f -name "tokenizer*" | head -n 1)
+          TOK=$(find /tmp/npu_out -type f -name "tokenizer.json" | head -n 1)
+          [ -z "$TOK" ] && TOK=$(find /tmp/npu_out -type f -name "tokenizer*" | head -n 1)
           test -n "$PTE"
           cp "$PTE" /tmp/pkg/hybrid_llama_qnn_v69_2mb.pte
-          [ -n "$TOK" ] && cp "$TOK" /tmp/pkg/tokenizer.json
+          ASSETS="/tmp/pkg/hybrid_llama_qnn_v69_2mb.pte /tmp/pkg/qnn_llama_runner_v69_2mb.zip"
+          if [ -n "$TOK" ]; then
+            cp "$TOK" /tmp/pkg/tokenizer.json
+            ASSETS="$ASSETS /tmp/pkg/tokenizer.json"
+          fi
 
           gh release delete npu-v69-2mb -y || true
-          gh release create npu-v69-2mb /tmp/pkg/hybrid_llama_qnn_v69_2mb.pte /tmp/pkg/qnn_llama_runner_v69_2mb.zip /tmp/pkg/tokenizer.json \
+          gh release create npu-v69-2mb $ASSETS \
             --title "Hexagon v69 (2MB VTCM) NPU Bundle — ${{ inputs.model }}" \
             --notes "Compiled for Snapdragon 7 Gen 1 (SM7450 / Hexagon v69, 2MB VTCM). Model: ${{ inputs.model }}, max_seq_len=${{ inputs.max_seq_len }}."
