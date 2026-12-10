@@ -86,7 +86,7 @@ jobs:
           done
           python3 examples/qualcomm/oss_scripts/llama/llama.py --help > /dev/null
           python3 -c "import inspect, executorch.backends.qualcomm.serialization.qc_schema as m; src = inspect.getsource(m); assert 'HtpInfo(HtpArch.V69, 2)' in src, 'VTCM 2MB patch missing!'; print('✅ Installed qc_schema has 2MB VTCM for SM8450')"
-          SITE_ET=$(python3 -c "import os, executorch; print(os.path.dirname(executorch.__file__))")
+          SITE_ET=$(python3 -c "import os, executorch.backends.qualcomm.serialization.qc_schema as m; print(os.path.abspath(os.path.join(os.path.dirname(m.__file__), '../../..')))")
           cp -rn /tmp/executorch/examples/. "$SITE_ET/examples/"
           test -f "$SITE_ET/examples/models/qwen3/config/0_6b_config.json"
           echo "✅ Model JSON configs copied into $SITE_ET/examples/"
