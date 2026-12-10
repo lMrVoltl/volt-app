@@ -53,6 +53,11 @@ jobs:
           rm -f /tmp/qairt.zip
           QNN_DIR=$(find /tmp/qnn -maxdepth 3 -type d -name "2.37.1.*" | head -n 1)
           test -n "$QNN_DIR"
+          sudo apt-get update -qq && sudo apt-get install -y -qq libc++1 libc++abi1
+          sudo ldconfig
+          export LD_LIBRARY_PATH="$QNN_DIR/lib/x86_64-linux-clang:$LD_LIBRARY_PATH"
+          ldd "$QNN_DIR/lib/x86_64-linux-clang/libQnnHtp.so"
+          python3 -c "import ctypes; ctypes.CDLL('$QNN_DIR/lib/x86_64-linux-clang/libQnnHtp.so'); print('✅ libQnnHtp.so dlopen OK')"
           echo "QNN_SDK_ROOT=$QNN_DIR" >> $GITHUB_ENV
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
           echo "✅ QNN_SDK_ROOT=$QNN_DIR"
