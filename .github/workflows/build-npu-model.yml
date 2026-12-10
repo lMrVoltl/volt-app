@@ -32,6 +32,8 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           df -h
+          sudo fallocate -l 8G /swapfile_npu && sudo chmod 600 /swapfile_npu && sudo mkswap /swapfile_npu && sudo swapon /swapfile_npu || true
+          free -h
 
       - uses: actions/setup-python@v5
         with:
@@ -84,6 +86,10 @@ jobs:
           done
           python3 examples/qualcomm/oss_scripts/llama/llama.py --help > /dev/null
           python3 -c "import inspect, executorch.backends.qualcomm.serialization.qc_schema as m; src = inspect.getsource(m); assert 'HtpInfo(HtpArch.V69, 2)' in src, 'VTCM 2MB patch missing!'; print('✅ Installed qc_schema has 2MB VTCM for SM8450')"
+          SITE_ET=$(python3 -c "import os, executorch; print(os.path.dirname(executorch.__file__))")
+          cp -rn /tmp/executorch/examples/. "$SITE_ET/examples/"
+          test -f "$SITE_ET/examples/models/qwen3/config/0_6b_config.json"
+          echo "✅ Model JSON configs copied into $SITE_ET/examples/"
           bash backends/qualcomm/scripts/build.sh --release
 
       - name: Export & Compile .pte for Hexagon v69 (2MB VTCM)
