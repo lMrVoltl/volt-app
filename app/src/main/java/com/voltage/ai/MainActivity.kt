@@ -247,6 +247,7 @@ class MainActivity : AppCompatActivity() {
             gpuCrashRecovered = true
         }
         try { android.system.Os.setenv("GGML_OPENCL_KERNEL_CACHE_DIR", cacheDir.absolutePath, true) } catch (_: Throwable) {}
+        try { android.system.Os.setenv("VOLT_GPU_LOG_PATH", java.io.File(filesDir, "gpu_last.log").absolutePath, true) } catch (_: Throwable) {}
         workspaceDir()
         sdModelsDir()
         webView = WebView(this).apply {
@@ -2029,6 +2030,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getBackendInfo(): String {
             return try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
+        }
+
+        @JavascriptInterface
+        fun getLastGpuCrashLog(): String {
+            return try {
+                val f = java.io.File(filesDir, "gpu_last.log")
+                if (!f.exists()) "Лог GPU пуст — выбери GPU и загрузи модель."
+                else f.readLines().takeLast(30).joinToString("\n").ifBlank { "Лог GPU пуст." }
+            } catch (e: Exception) {
+                "Ошибка чтения лога: ${e.message}"
+            }
         }
 
         @JavascriptInterface

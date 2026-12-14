@@ -2233,6 +2233,11 @@
             <option value="cpu">CPU (ARM KleidiAI — стабильно)</option>
           </select>
           <div class="set-hint">Для применения перезагрузи или выбери модель заново. При несовместимости квантизации движок безопасно откатится на CPU.</div>
+          <div style="margin-top:8px;display:flex;gap:6px">
+            <button type="button" class="preset-chip" onclick="refreshGpuDiagLog()">Лог драйвера GPU</button>
+            <button type="button" class="preset-chip" onclick="copyGpuDiagLog()">Копировать лог</button>
+          </div>
+          <pre id="gpuDiagBox" style="display:none;margin-top:8px;padding:9px;border-radius:12px;background:var(--code-bg);color:var(--code-txt);font-size:10.5px;line-height:1.35;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre>
         </div>
 
         <div class="set-row">
@@ -8613,6 +8618,27 @@ setTimeout(updateMcpBtnBadge, 350);
       if (cb) cb.checked = !!statsMetrics[k];
     });
   }
+
+  window.refreshGpuDiagLog = function() {
+    const box = document.getElementById('gpuDiagBox');
+    if (!box) return;
+    let txt = 'Доступно только в Android APK.';
+    try {
+      const br = window.VoltAndroid || window.Android;
+      if (br && typeof br.getLastGpuCrashLog === 'function') {
+        txt = br.getLastGpuCrashLog() || 'Лог GPU пуст.';
+      }
+    } catch (e) { txt = String(e); }
+    box.style.display = 'block';
+    box.textContent = txt;
+  };
+  window.copyGpuDiagLog = function() {
+    window.refreshGpuDiagLog();
+    const box = document.getElementById('gpuDiagBox');
+    const txt = box ? box.textContent : '';
+    if (txt && typeof copyField === 'function') copyField(txt, 'Лог GPU');
+    else if (navigator.clipboard && txt) navigator.clipboard.writeText(txt);
+  };
 
   window.onComputeBackendChange = function(val) {
     computeBackend = val || 'cpu';
