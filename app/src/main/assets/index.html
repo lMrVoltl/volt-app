@@ -9004,14 +9004,13 @@ setTimeout(updateMcpBtnBadge, 350);
         const pName = (typeof CLOUD_PRESETS !== 'undefined' && CLOUD_PRESETS[cloudCfg.provider])
           ? CLOUD_PRESETS[cloudCfg.provider].name : 'Cloud API';
         const card = document.createElement('div');
-        card.className = 'm-item' + (isCloudAct ? ' active' : '');
-        card.style.cssText = 'border:1px solid ' + (isCloudAct ? 'var(--acc)' : 'var(--bdr)') + ';margin-bottom:8px;cursor:pointer';
+        card.className = 'qm-row' + (isCloudAct ? ' active' : '');
         card.innerHTML =
-          '<div class="m-info">' +
-            '<div class="m-name">☁ ' + vaEsc(cloudCfg.model) + '</div>' +
-            '<div class="m-meta">Оператор: ' + vaEsc(pName) + (cloudCfg.key ? ' • API-ключ сохранён' : ' • Нажми, чтобы ввести ключ') + '</div>' +
+          '<div class="qm-row-main">' +
+            '<div class="qm-row-name">☁ ' + vaEsc(cloudCfg.model) + '</div>' +
+            '<div class="qm-row-sub">' + vaEsc(pName) + ' • ' + (cloudCfg.key ? 'API готов (0 МБ RAM)' : 'Нужен API-ключ') + '</div>' +
           '</div>' +
-          '<div class="m-dot' + (isCloudAct ? ' on' : '') + '"></div>';
+          '<div class="qm-dot"></div>';
         card.onclick = () => {
           if (!cloudCfg.key && !cloudCfg.url.includes('127.0.0.1') && !cloudCfg.url.includes('localhost')) {
             if (typeof showToast === 'function') showToast('Укажи API-ключ в Настройках → Хаб AI-операторов');
@@ -9357,6 +9356,42 @@ setTimeout(updateMcpBtnBadge, 350);
     if (typeof window.renderModels === 'function') window.renderModels();
     window.syncVaEngineUi();
   }, 260);
+})();
+
+</script>
+<script>
+
+/* === VOLT CLOUD UI & COMPLETION FIX === */
+(function(){
+  if (typeof window.syncModelNamesUi === 'function') {
+    const _origSyncNames = window.syncModelNamesUi;
+    window.syncModelNamesUi = function() {
+      _origSyncNames.apply(this, arguments);
+      if (typeof activeId !== 'undefined' && String(activeId || '').startsWith('cloud:')) {
+        const curEl = document.getElementById('curModelName');
+        if (curEl) curEl.innerText = '☁ ' + String(activeId).slice(6);
+      }
+    };
+  }
+
+  const _prevNativeTok = window.onNativeToken;
+  window.onNativeToken = function(tok) {
+    if (typeof _prevNativeTok === 'function') return _prevNativeTok.apply(this, arguments);
+    if (typeof window.onVoltToken === 'function') window.onVoltToken(tok);
+  };
+
+  const _prevNativeStats = window.onNativeStats;
+  window.onNativeStats = function(tokens, tps, totalSec, visionState, err) {
+    const r = (typeof _prevNativeStats === 'function') ? _prevNativeStats.apply(this, arguments) : undefined;
+    const isCloud = typeof activeId !== 'undefined' && String(activeId || '').startsWith('cloud:');
+    const isChat = typeof activeGenTarget === 'undefined' || activeGenTarget !== 'agent';
+    if (isCloud && isChat && typeof generating !== 'undefined' && generating && typeof window.onVoltDone === 'function') {
+      setTimeout(() => {
+        if (typeof generating !== 'undefined' && generating) window.onVoltDone();
+      }, 80);
+    }
+    return r;
+  };
 })();
 
 </script>
