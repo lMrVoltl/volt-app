@@ -17,7 +17,7 @@
     --accTxt:#062e6f;
     --ok:#81c995;
     --warn:#f28b82;
-    --hero-bg:linear-gradient(135deg,#1d293e 0%,#261e38 55%,#1b232e 100%);
+    --hero-bg:linear-gradient(135deg,#132238 0%,#18293d 55%,#141d26 100%);
     --hero-bdr:rgba(168,199,250,.22);
     --hero-txt:#ffffff;
     --hero-sub:#b8c4d9;
@@ -39,7 +39,7 @@
     --accTxt:#ffffff;
     --ok:#15803d;
     --warn:#dc2626;
-    --hero-bg:linear-gradient(135deg,#eef4ff 0%,#f3efff 55%,#edf2f7 100%);
+    --hero-bg:linear-gradient(135deg,#e8f2ff 0%,#eef6fb 55%,#f1f5f9 100%);
     --hero-bdr:rgba(37,99,235,.18);
     --hero-txt:#111827;
     --hero-sub:#4b5563;
@@ -69,7 +69,7 @@
 
   main{flex:1;overflow-y:auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
   .welcome{margin:auto 0;padding:16px 4px;animation:welcomeFloat .55s var(--spring)}
-  .welcome h1{font-size:30px;font-weight:600;background:linear-gradient(90deg,var(--acc),#a78bfa,#60a5fa,var(--acc));background-size:240% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradFlow 5s ease infinite}
+  .welcome h1{font-size:30px;font-weight:600;background:linear-gradient(90deg,var(--acc),#38bdf8,#60a5fa,var(--acc));background-size:240% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradFlow 5s ease infinite}
   .welcome p{color:var(--sub);margin-top:8px;font-size:15px}
 
   .msg-u{align-self:flex-end;background:var(--surf2);color:var(--txt);padding:12px 16px;border-radius:22px 22px 6px 22px;max-width:85%;font-size:15px;line-height:1.45;word-break:break-word;cursor:pointer;transform-origin:bottom right;transition:transform .22s var(--spring),background .25s}
@@ -1285,6 +1285,32 @@
     padding:8px 16px max(16px, env(safe-area-inset-bottom));opacity:.85;
   }
 
+
+  /* === AI PROVIDERS HUB & POLISHED UI === */
+  .hub-card{background:linear-gradient(180deg,var(--card) 0%,var(--surf) 100%);border:1px solid var(--bdr);border-radius:20px;padding:15px}
+  .hub-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .hub-badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(168,199,250,.14);color:var(--acc);display:inline-flex;align-items:center;gap:5px}
+  .hub-badge.ok{background:rgba(129,201,149,.16);color:var(--ok)}
+  .hub-badge.err{background:rgba(242,139,130,.16);color:var(--warn)}
+  .hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .hub-prov{position:relative;background:var(--surf2);border:1px solid var(--bdr);border-radius:14px;padding:10px 8px;text-align:left;color:var(--txt);cursor:pointer;transition:transform .2s var(--spring),border-color .2s,background .2s;display:flex;flex-direction:column;gap:2px}
+  .hub-prov:active{transform:scale(.94)}
+  .hub-prov.active{background:rgba(168,199,250,.14);border-color:var(--acc)}
+  .hub-prov-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hub-prov-sub{font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hub-key-dot{position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--ok);opacity:0;transition:opacity .2s}
+  .hub-prov.has-key .hub-key-dot{opacity:1}
+  .hub-inp-row{display:flex;gap:6px;align-items:center}
+  .hub-eye{height:40px;min-width:40px;border-radius:12px;border:1px solid var(--bdr);background:var(--surf2);color:var(--txt);font-size:14px;cursor:pointer;display:grid;place-items:center}
+  .hub-eye:active{transform:scale(.92)}
+  .hub-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .hub-btn-sec{background:var(--surf2);border:1px solid var(--bdr);color:var(--txt);padding:11px 12px;border-radius:14px;font-size:13px;font-weight:600;cursor:pointer;transition:transform .2s var(--spring),border-color .2s}
+  .hub-btn-sec:active{transform:scale(.95)}
+  .hub-status{margin-top:9px;font-size:12px;color:var(--sub);min-height:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .hub-quick-models{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .hub-mchip{background:var(--surf2);border:1px solid var(--bdr);color:var(--txt);font-size:11px;padding:5px 9px;border-radius:999px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hub-mchip.active{border-color:var(--acc);color:var(--acc);background:rgba(168,199,250,.12)}
+
 </style>
 </head>
 <body>
@@ -1924,37 +1950,85 @@
         </div>
       </div>
 
-      <div class="card" id="cloudApiCard" style="margin-top:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <div style="font-size:15px;font-weight:800">☁ Облачные провайдеры API</div>
+      <div class="hub-card" id="cloudApiCard" style="margin-top:12px">
+        <div class="hub-head">
+          <div>
+            <div style="font-size:15.5px;font-weight:800;letter-spacing:-.2px">Хаб AI-операторов</div>
+            <div class="set-hint" style="margin-top:2px">Подключай внешние API для чата и Агента без нагрузки на RAM</div>
+          </div>
           <label class="volt-switch">
             <input type="checkbox" id="cloudEnabledChk" onchange="saveCloudCfg()">
             <span class="sw-track"></span>
           </label>
         </div>
-        <div class="set-hint" style="margin-top:4px">Подключай внешние мощности (OpenRouter, Groq, DeepSeek, OpenAI, Gemini) напрямую без локальной нагрузки на RAM.</div>
 
-        <div class="cloud-preset-row" id="cloudPresets">
-          <button type="button" class="cloud-chip" data-p="groq" onclick="applyCloudPreset('groq')">Groq</button>
-          <button type="button" class="cloud-chip" data-p="openrouter" onclick="applyCloudPreset('openrouter')">OpenRouter</button>
-          <button type="button" class="cloud-chip" data-p="deepseek" onclick="applyCloudPreset('deepseek')">DeepSeek</button>
-          <button type="button" class="cloud-chip" data-p="openai" onclick="applyCloudPreset('openai')">OpenAI</button>
-          <button type="button" class="cloud-chip" data-p="gemini" onclick="applyCloudPreset('gemini')">Gemini</button>
+        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="hub-badge" id="cloudModeBadge">Локальный режим</span>
+          <span style="font-size:11px;color:var(--sub)" id="cloudPingBadge">Ключи сохраняются отдельно</span>
         </div>
 
-        <div style="margin-top:10px">
+        <div class="hub-grid" id="cloudPresets">
+          <button type="button" class="hub-prov" data-p="groq" onclick="applyCloudPreset('groq')">
+            <span class="hub-key-dot"></span>
+            <span class="hub-prov-name">Groq</span>
+            <span class="hub-prov-sub">Сверхбыстро</span>
+          </button>
+          <button type="button" class="hub-prov" data-p="openrouter" onclick="applyCloudPreset('openrouter')">
+            <span class="hub-key-dot"></span>
+            <span class="hub-prov-name">OpenRouter</span>
+            <span class="hub-prov-sub">Все модели</span>
+          </button>
+          <button type="button" class="hub-prov" data-p="deepseek" onclick="applyCloudPreset('deepseek')">
+            <span class="hub-key-dot"></span>
+            <span class="hub-prov-name">DeepSeek</span>
+            <span class="hub-prov-sub">Код и логика</span>
+          </button>
+          <button type="button" class="hub-prov" data-p="cerebras" onclick="applyCloudPreset('cerebras')">
+            <span class="hub-key-dot"></span>
+            <span class="hub-prov-name">Cerebras</span>
+            <span class="hub-prov-sub">1000+ ток/с</span>
+          </button>
+          <button type="button" class="hub-prov" data-p="gemini" onclick="applyCloudPreset('gemini')">
+            <span class="hub-key-dot"></span>
+            <span class="hub-prov-name">Gemini</span>
+            <span class="hub-prov-sub">Google API</span>
+          </button>
+          <button type="button" class="hub-prov" data-p="custom" onclick="applyCloudPreset('custom')">
+            <span class="hub-key-dot"></span>
+            <span class="hub-prov-name">Свой API</span>
+            <span class="hub-prov-sub">OpenAI / Ollama</span>
+          </button>
+        </div>
+
+        <div style="margin-top:12px">
           <div class="srv-lbl">Base URL (OpenAI-совместимый)</div>
           <input type="text" id="cloudUrlInp" class="srv-inp" placeholder="https://api.groq.com/openai/v1" oninput="saveCloudCfg()">
         </div>
-        <div style="margin-top:8px">
-          <div class="srv-lbl">API Key</div>
-          <input type="password" id="cloudKeyInp" class="srv-inp" placeholder="sk-..." oninput="saveCloudCfg()">
+
+        <div style="margin-top:9px">
+          <div class="srv-lbl">API Key (для выбранного оператора)</div>
+          <div class="hub-inp-row">
+            <input type="password" id="cloudKeyInp" class="srv-inp" style="flex:1" placeholder="sk-... / gsk_..." oninput="saveCloudCfg()">
+            <button type="button" class="hub-eye" id="cloudKeyEye" onclick="toggleCloudKeyVis()" title="Показать/скрыть ключ">👁</button>
+          </div>
         </div>
-        <div style="margin-top:8px">
-          <div class="srv-lbl">ID модели на сервере</div>
+
+        <div style="margin-top:9px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="srv-lbl">Модель на сервере</div>
+            <button type="button" style="background:none;border:none;color:var(--acc);font-size:11.5px;font-weight:600;cursor:pointer" onclick="testCloudProvider()">↻ Загрузить список</button>
+          </div>
           <input type="text" id="cloudModelInp" class="srv-inp" placeholder="llama-3.3-70b-versatile" oninput="saveCloudCfg()">
+          <select id="cloudModelSel" class="srv-inp" style="margin-top:6px;display:none" onchange="onCloudModelSelect(this.value)"></select>
+          <div class="hub-quick-models" id="cloudQuickModels"></div>
         </div>
-        <button type="button" class="btn" style="width:100%;margin-top:12px" onclick="activateCloudModel()">⚡ Использовать облачную модель</button>
+
+        <div class="hub-status" id="cloudTestStatus"></div>
+
+        <div class="hub-actions">
+          <button type="button" class="hub-btn-sec" onclick="testCloudProvider()">📡 Тест и модели</button>
+          <button type="button" class="btn" style="margin:0;padding:11px 12px;border-radius:14px;font-size:13px" onclick="activateCloudModel()">⚡ Включить в чат</button>
+        </div>
       </div>
     </div>
 
@@ -6390,20 +6464,91 @@ document.addEventListener('pointerdown', (e) => {
 /* --- CLOUD API & UNLOAD RAM & DEFAULT MODEL --- */
 const CLOUD_CFG_KEY = 'volt_cloud_api_v1';
 const DEF_MODEL_KEY = 'volt_default_model_v1';
-let cloudCfg = { enabled: false, url: 'https://api.groq.com/openai/v1', key: '', model: 'llama-3.3-70b-versatile' };
-try {
-  cloudCfg = Object.assign(cloudCfg, JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}'));
-} catch (_) {}
 
 const CLOUD_PRESETS = {
-  groq: { url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
-  openrouter: { url: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-3.5-sonnet' },
-  deepseek: { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-  openai: { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-  gemini: { url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' }
+  groq: {
+    name: 'Groq',
+    url: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
+    quick: ['llama-3.3-70b-versatile', 'qwen/qwen3-32b', 'llama-3.1-8b-instant']
+  },
+  openrouter: {
+    name: 'OpenRouter',
+    url: 'https://openrouter.ai/api/v1',
+    model: 'qwen/qwen3-32b:free',
+    quick: ['qwen/qwen3-32b:free', 'deepseek/deepseek-chat-v3-0324:free', 'google/gemini-2.5-flash']
+  },
+  deepseek: {
+    name: 'DeepSeek',
+    url: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    quick: ['deepseek-chat', 'deepseek-reasoner']
+  },
+  cerebras: {
+    name: 'Cerebras',
+    url: 'https://api.cerebras.ai/v1',
+    model: 'llama-3.3-70b',
+    quick: ['llama-3.3-70b', 'qwen-3-32b', 'llama3.1-8b']
+  },
+  gemini: {
+    name: 'Gemini',
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: 'gemini-2.5-flash',
+    quick: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash']
+  },
+  openai: {
+    name: 'OpenAI',
+    url: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    quick: ['gpt-4o-mini', 'gpt-4.1-mini']
+  },
+  custom: {
+    name: 'Свой API',
+    url: 'http://127.0.0.1:11434/v1',
+    model: 'qwen3:4b',
+    quick: []
+  }
 };
 
+let cloudCfg = {
+  enabled: false,
+  provider: 'groq',
+  url: 'https://api.groq.com/openai/v1',
+  key: '',
+  model: 'llama-3.3-70b-versatile',
+  profiles: {}
+};
+try {
+  const parsed = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || '{}');
+  cloudCfg = Object.assign(cloudCfg, parsed);
+  if (!cloudCfg.profiles || typeof cloudCfg.profiles !== 'object') cloudCfg.profiles = {};
+} catch (_) {}
+
+function detectProviderKey(url) {
+  const u = (url || '').toLowerCase();
+  if (u.includes('groq.com')) return 'groq';
+  if (u.includes('openrouter.ai')) return 'openrouter';
+  if (u.includes('deepseek.com')) return 'deepseek';
+  if (u.includes('cerebras.ai')) return 'cerebras';
+  if (u.includes('googleapis.com')) return 'gemini';
+  if (u.includes('openai.com')) return 'openai';
+  return 'custom';
+}
+
+function renderCloudQuickChips(pKey) {
+  const box = document.getElementById('cloudQuickModels');
+  if (!box) return;
+  const list = (CLOUD_PRESETS[pKey] && CLOUD_PRESETS[pKey].quick) ? CLOUD_PRESETS[pKey].quick : [];
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = list.map(m => {
+    const act = (cloudCfg.model === m) ? ' active' : '';
+    return `<button type="button" class="hub-mchip${act}" onclick="onCloudModelSelect('${vaEsc(m)}')">${vaEsc(m)}</button>`;
+  }).join('');
+}
+
 function syncCloudUi() {
+  const pKey = cloudCfg.provider || detectProviderKey(cloudCfg.url);
+  cloudCfg.provider = pKey;
   const chk = document.getElementById('cloudEnabledChk');
   const u = document.getElementById('cloudUrlInp');
   const k = document.getElementById('cloudKeyInp');
@@ -6412,18 +6557,61 @@ function syncCloudUi() {
   if (u && document.activeElement !== u) u.value = cloudCfg.url || '';
   if (k && document.activeElement !== k) k.value = cloudCfg.key || '';
   if (m && document.activeElement !== m) m.value = cloudCfg.model || '';
+
+  document.querySelectorAll('#cloudPresets .hub-prov').forEach(el => {
+    const dp = el.dataset.p;
+    el.classList.toggle('active', dp === pKey);
+    const prof = cloudCfg.profiles[dp];
+    const hasK = !!(prof && prof.key && prof.key.trim()) || (dp === pKey && !!(cloudCfg.key && cloudCfg.key.trim()));
+    el.classList.toggle('has-key', hasK);
+  });
+
+  const badge = document.getElementById('cloudModeBadge');
+  if (badge) {
+    if (cloudCfg.enabled && String(activeId || '').startsWith('cloud:')) {
+      badge.className = 'hub-badge ok';
+      badge.innerText = '● Облако активно';
+    } else if (cloudCfg.enabled) {
+      badge.className = 'hub-badge';
+      badge.innerText = 'Готово к запуску';
+    } else {
+      badge.className = 'hub-badge';
+      badge.innerText = 'Локальный режим';
+    }
+  }
+  renderCloudQuickChips(pKey);
 }
+
+window.toggleCloudKeyVis = function() {
+  const k = document.getElementById('cloudKeyInp');
+  const btn = document.getElementById('cloudKeyEye');
+  if (!k) return;
+  const show = (k.type === 'password');
+  k.type = show ? 'text' : 'password';
+  if (btn) btn.innerText = show ? '🙈' : '👁';
+};
 
 window.applyCloudPreset = function(pKey) {
   const p = CLOUD_PRESETS[pKey];
   if (!p) return;
-  cloudCfg.url = p.url;
-  cloudCfg.model = p.model;
+  const prevKey = cloudCfg.provider || detectProviderKey(cloudCfg.url);
+  cloudCfg.profiles[prevKey] = { url: cloudCfg.url, key: cloudCfg.key, model: cloudCfg.model };
+
+  const saved = cloudCfg.profiles[pKey] || {};
+  cloudCfg.provider = pKey;
+  cloudCfg.url = saved.url || p.url;
+  cloudCfg.key = saved.key || '';
+  cloudCfg.model = saved.model || p.model;
   cloudCfg.enabled = true;
   localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+
+  const sel = document.getElementById('cloudModelSel');
+  if (sel) sel.style.display = 'none';
+  const st = document.getElementById('cloudTestStatus');
+  if (st) st.innerText = '';
+
   syncCloudUi();
-  document.querySelectorAll('#cloudPresets .cloud-chip').forEach(el => el.classList.toggle('active', el.dataset.p === pKey));
-  showToast('Пресет ' + pKey.toUpperCase() + ' применён');
+  showToast('Оператор ' + p.name + ' выбран');
 };
 
 window.saveCloudCfg = function() {
@@ -6431,7 +6619,76 @@ window.saveCloudCfg = function() {
   cloudCfg.url = (document.getElementById('cloudUrlInp')?.value || '').trim();
   cloudCfg.key = (document.getElementById('cloudKeyInp')?.value || '').trim();
   cloudCfg.model = (document.getElementById('cloudModelInp')?.value || '').trim();
+  const pKey = cloudCfg.provider || detectProviderKey(cloudCfg.url);
+  cloudCfg.profiles[pKey] = { url: cloudCfg.url, key: cloudCfg.key, model: cloudCfg.model };
   localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+  syncCloudUi();
+};
+
+window.onCloudModelSelect = function(val) {
+  if (!val) return;
+  cloudCfg.model = val;
+  const inp = document.getElementById('cloudModelInp');
+  if (inp) inp.value = val;
+  saveCloudCfg();
+};
+
+window.testCloudProvider = function() {
+  saveCloudCfg();
+  const st = document.getElementById('cloudTestStatus');
+  const pingEl = document.getElementById('cloudPingBadge');
+  if (!cloudCfg.url) {
+    showToast('Укажи Base URL оператора');
+    return;
+  }
+  if (st) st.innerText = '⏳ Проверяю соединение и загружаю модели...';
+  const reqId = 'cm_' + Date.now();
+  if (window.VoltAndroid && VoltAndroid.fetchCloudModels) {
+    VoltAndroid.fetchCloudModels(reqId, cloudCfg.url, cloudCfg.key || '');
+  } else {
+    const t0 = performance.now();
+    const ep = cloudCfg.url.replace(/\/+$/, '') + '/models';
+    const headers = { 'Accept': 'application/json' };
+    if (cloudCfg.key) headers['Authorization'] = 'Bearer ' + cloudCfg.key;
+    fetch(ep, { headers })
+      .then(r => r.json().then(j => ({ ok: r.ok, status: r.status, j })))
+      .then(({ ok, status, j }) => {
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        if (!ok) {
+          window.onCloudModelsFetched(reqId, false, ms, 'HTTP ' + status);
+        } else {
+          const ids = (j.data || []).map(x => x.id).filter(Boolean).sort();
+          window.onCloudModelsFetched(reqId, true, ms, JSON.stringify(ids));
+        }
+      })
+      .catch(e => {
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        window.onCloudModelsFetched(reqId, false, ms, String(e.message || e));
+      });
+  }
+  if (pingEl) pingEl.innerText = 'Запрос...';
+};
+
+window.onCloudModelsFetched = function(reqId, ok, pingMs, payload) {
+  const st = document.getElementById('cloudTestStatus');
+  const pingEl = document.getElementById('cloudPingBadge');
+  const sel = document.getElementById('cloudModelSel');
+  if (!ok) {
+    if (pingEl) pingEl.innerText = 'Ошибка (' + pingMs + ' мс)';
+    if (st) st.innerHTML = '<span style="color:var(--warn)">✕ ' + vaEsc(String(payload || 'Нет ответа')) + '</span>';
+    showToast('Не удалось подключиться');
+    return;
+  }
+  let ids = [];
+  try { ids = JSON.parse(payload || '[]'); } catch (_) {}
+  if (pingEl) pingEl.innerText = '✓ Пинг ' + pingMs + ' мс';
+  if (st) st.innerHTML = '<span style="color:var(--ok)">✓ Подключено • найдено моделей: ' + ids.length + '</span>';
+  if (sel && ids.length) {
+    sel.style.display = 'block';
+    sel.innerHTML = '<option value="">— Выбрать из ' + ids.length + ' моделей —</option>' +
+      ids.map(id => `<option value="${vaEsc(id)}"${id === cloudCfg.model ? ' selected' : ''}>${vaEsc(id)}</option>`).join('');
+  }
+  VOLT_SFX.play('done');
 };
 
 window.activateCloudModel = function() {
@@ -6442,10 +6699,11 @@ window.activateCloudModel = function() {
   }
   cloudCfg.enabled = true;
   localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
-  syncCloudUi();
   activeId = 'cloud:' + cloudCfg.model;
   const curEl = document.getElementById('curModelName');
   if (curEl) curEl.innerText = '☁ ' + cloudCfg.model;
+  syncCloudUi();
+  updateRamModelStatus();
   VOLT_SFX.play('done');
   showToast('Активна облачная модель: ' + cloudCfg.model);
   closeSheets();
