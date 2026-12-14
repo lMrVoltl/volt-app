@@ -29,6 +29,7 @@ static int g_active_ctx = 2048;
 
 static void volt_write_gpu_log(const std::string& msg, bool truncate = false) {
     const char* logPath = getenv("VOLT_GPU_LOG_PATH");
+    if (!truncate && !g_logging_load.load(std::memory_order_relaxed)) return;
     if (!logPath || logPath[0] == '\0') return;
     std::lock_guard<std::mutex> lk(g_log_mtx);
     FILE* f = fopen(logPath, truncate ? "w" : "a");
@@ -208,8 +209,8 @@ static bool tryInitOnGpuDevice(
 
     auto cp = llama_context_default_params();
     cp.n_ctx = safeCtx;
-    cp.n_batch = isVulkan ? 128 : 256;
-    cp.n_ubatch = isVulkan ? 64 : 128;
+    cp.n_batch = isVulkan ? 32 : 256;
+    cp.n_ubatch = isVulkan ? 32 : 128;
     cp.n_threads = std::min(safeThreads, 4);
     cp.n_threads_batch = std::min(std::max(safeThreads, 4), 6);
     // Держим KV-кэш на CPU (Q8_0), чтобы Adreno 6xx не падал на storage buffer / FA шейдерах
@@ -265,8 +266,11 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     g_active_ctx = safeCtx;
     g_active_backend = "CPU";
 
-    volt_write_gpu_log("[VOLT] === Load start: nGpuLayers=" + std::to_string(nGpuLayers) + " ctx=" + std::to_string(safeCtx) + " ===", true);
-    g_logging_load.store(true, std::memory_order_relaxed);
+    bool logThisLoad = (nGpuLayers != 0);
+    if (logThisLoad) {
+        volt_write_gpu_log("[VOLT] === GPU Load start: nGpuLayers=" + std::to_string(nGpuLayers) + " ctx=" + std::to_string(safeCtx) + " ===", true);
+    }
+    g_logging_load.store(logThisLoad, std::memory_order_relaxed);
     ggml_log_set(volt_ggml_log_cb, nullptr);
     llama_log_set(volt_ggml_log_cb, nullptr);
 
@@ -313,18 +317,21 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         }
         volt_write_gpu_log("[VOLT] Devices: " + foundDevs);
 
-        // Коды: 0 = CPU, 100 = только OpenCL, 99 = только Vulkan, -1 = Авто (Vulkan -> CPU)
+        // Коды: 0 = CPU, 100 = OpenCL, 99 = Vulkan, -1 = Авто (OpenCL -> Vulkan -> CPU)
         bool wantGpu = (nGpuLayers != 0);
         if (wantGpu) {
             if (nGpuLayers == 100) {
                 tryInitOnGpuDevice(path, opencl_dev, cpu_dev, false, 99, safeCtx, safeThreads, failLog);
+            } else if (nGpuLayers == -1) {
+                if (!tryInitOnGpuDevice(path, opencl_dev, cpu_dev, false, 99, safeCtx, safeThreads, failLog)) {
+                    tryInitOnGpuDevice(path, vulkan_dev, cpu_dev, true, 20, safeCtx, safeThreads, failLog);
+                }
             } else {
-                // Сначала пробуем полную выгрузку на Vulkan, если не влезло — половину (20 слоёв)
                 int targetLayers = (nGpuLayers > 0 && nGpuLayers < 100) ? (int)nGpuLayers : 99;
                 if (!tryInitOnGpuDevice(path, vulkan_dev, cpu_dev, true, targetLayers, safeCtx, safeThreads, failLog)) {
-                    if (targetLayers > 20) {
-                        volt_write_gpu_log("[VOLT] Retrying Vulkan with 20 layers...");
-                        tryInitOnGpuDevice(path, vulkan_dev, cpu_dev, true, 20, safeCtx, safeThreads, failLog);
+                    if (targetLayers > 16) {
+                        volt_write_gpu_log("[VOLT] Retrying Vulkan with 16 layers...");
+                        tryInitOnGpuDevice(path, vulkan_dev, cpu_dev, true, 16, safeCtx, safeThreads, failLog);
                     }
                 }
             }
@@ -536,7 +543,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             }
         }
 
-        const int chunkSize = (g_active_backend.find("Vulkan") != std::string::npos) ? 64 : 256;
+        const int chunkSize = (g_active_backend.find("Vulkan") != std::string::npos) ? 32 : 256;
         for (int offset = (int)common; offset < (int)tokens.size(); offset += chunkSize) {
             if (g_stop) {
                 llama_memory_seq_rm(mem, 0, (llama_pos)g_cached_tokens.size(), -1);

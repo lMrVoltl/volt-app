@@ -2037,7 +2037,12 @@ class MainActivity : AppCompatActivity() {
             return try {
                 val f = java.io.File(filesDir, "gpu_last.log")
                 if (!f.exists()) "Лог GPU пуст — выбери GPU и загрузи модель."
-                else f.readLines().takeLast(30).joinToString("\n").ifBlank { "Лог GPU пуст." }
+                else {
+                    val all = f.readLines()
+                    val head = all.filter { it.contains("[VOLT]") || it.contains("ggml_vulkan") || it.contains("ggml_opencl") || it.contains("Adreno") }.take(15)
+                    val tail = all.takeLast(35)
+                    (head + listOf("--- TAIL ---") + tail).joinToString("\n").ifBlank { "Лог GPU пуст." }
+                }
             } catch (e: Exception) {
                 "Ошибка чтения лога: ${e.message}"
             }
