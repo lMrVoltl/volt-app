@@ -28,8 +28,8 @@ static std::string g_lastMtmdErr;
 static int g_active_ctx = 2048;
 
 static void volt_write_gpu_log(const std::string& msg, bool truncate = false) {
-    const char* logPath = getenv("VOLT_GPU_LOG_PATH");
     if (!truncate && !g_logging_load.load(std::memory_order_relaxed)) return;
+    const char* logPath = getenv("VOLT_GPU_LOG_PATH");
     if (!logPath || logPath[0] == '\0') return;
     std::lock_guard<std::mutex> lk(g_log_mtx);
     FILE* f = fopen(logPath, truncate ? "w" : "a");
@@ -207,26 +207,42 @@ static bool tryInitOnGpuDevice(
 
     volt_write_gpu_log("[VOLT] Model loaded on " + label + ", creating context...");
 
-    auto cp = llama_context_default_params();
-    cp.n_ctx = safeCtx;
-    cp.n_batch = isVulkan ? 32 : 256;
-    cp.n_ubatch = isVulkan ? 32 : 128;
-    cp.n_threads = std::min(safeThreads, 4);
-    cp.n_threads_batch = std::min(std::max(safeThreads, 4), 6);
-    // Держим KV-кэш на CPU (Q8_0), чтобы Adreno 6xx не падал на storage buffer / FA шейдерах
-    cp.type_k = GGML_TYPE_Q8_0;
-    cp.type_v = GGML_TYPE_Q8_0;
-    cp.offload_kqv = false;
-    cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
-    cp.no_perf = true;
-    cp.abort_callback = volt_abort_cb;
-    cp.abort_callback_data = nullptr;
+    auto makeCtxParams = [&](bool offloadKqv) {
+        auto cp = llama_context_default_params();
+        cp.n_ctx = safeCtx;
+        cp.n_batch = isVulkan ? 32 : 512;
+        cp.n_ubatch = isVulkan ? 32 : 256;
+        cp.n_threads = std::min(safeThreads, 4);
+        cp.n_threads_batch = std::min(std::max(safeThreads, 4), 6);
+        // F16 обязателен для type_v при LLAMA_FLASH_ATTN_TYPE_DISABLED
+        cp.type_k = GGML_TYPE_F16;
+        cp.type_v = GGML_TYPE_F16;
+        cp.offload_kqv = offloadKqv;
+        cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
+        cp.no_perf = true;
+        cp.abort_callback = volt_abort_cb;
+        cp.abort_callback_data = nullptr;
+        return cp;
+    };
 
     llama_context* ctx = nullptr;
+    bool kqvOnGpu = true;
     try {
+        auto cp = makeCtxParams(true);
         ctx = llama_init_from_model(mdl, cp);
     } catch (...) {
         ctx = nullptr;
+    }
+
+    if (!ctx) {
+        volt_write_gpu_log("[VOLT] Retrying context with offload_kqv=false (F16)...");
+        kqvOnGpu = false;
+        try {
+            auto cp = makeCtxParams(false);
+            ctx = llama_init_from_model(mdl, cp);
+        } catch (...) {
+            ctx = nullptr;
+        }
     }
 
     if (!ctx) {
@@ -237,10 +253,10 @@ static bool tryInitOnGpuDevice(
         return false;
     }
 
-    volt_write_gpu_log("[VOLT] SUCCESS on " + label);
+    volt_write_gpu_log("[VOLT] SUCCESS on " + label + (kqvOnGpu ? " [KQV:GPU]" : " [KQV:CPU]"));
     g_model = mdl;
     g_ctx = ctx;
-    g_active_backend = label;
+    g_active_backend = kqvOnGpu ? label : (label + " [KV:CPU]");
     return true;
 }
 
@@ -278,7 +294,6 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     std::string failLog;
 
     try {
-        // Безопасные флаги для стокового драйвера Adreno 6xx (Honor 90 / Snapdragon 7 Gen 1)
         unsetenv("GGML_VK_VISIBLE_DEVICES");
         setenv("GGML_VK_DISABLE_F16", "1", 1);
         setenv("GGML_VK_DISABLE_COOPMAT", "1", 1);
@@ -338,7 +353,9 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         }
 
         if (!g_model || !g_ctx) {
-            volt_write_gpu_log("[VOLT] Loading on CPU...");
+            volt_write_gpu_log("[VOLT] Falling back to CPU (stopping GPU log capture)");
+            g_logging_load.store(false, std::memory_order_relaxed);
+
             auto mp = llama_model_default_params();
             mp.n_gpu_layers = 0;
             ggml_backend_dev_t cpu_only[2] = { cpu_dev, nullptr };
@@ -366,7 +383,6 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
             } else {
                 g_active_backend = "CPU";
             }
-            volt_write_gpu_log("[VOLT] Final backend: " + g_active_backend);
         }
     } catch (...) {
         volt_write_gpu_log("[VOLT] C++ exception during load!");
