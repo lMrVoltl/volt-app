@@ -602,7 +602,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
 
         if (id == prev_id) {
             same_tok_count++;
-            if (same_tok_count >= 4) break;
+            if (same_tok_count >= 20) break;
         } else {
             same_tok_count = 0;
             prev_id = id;
