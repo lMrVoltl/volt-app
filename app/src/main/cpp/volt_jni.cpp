@@ -25,7 +25,7 @@ static std::atomic<bool> g_logging_load{false};
 static std::string g_active_backend = "CPU";
 static bool g_backend_inited = false;
 static std::string g_lastMtmdErr;
-static int g_active_ctx = 2048;
+static int g_active_ctx = 4096;
 
 static void volt_write_gpu_log(const std::string& msg, bool truncate = false) {
     if (!truncate && !g_logging_load.load(std::memory_order_relaxed)) return;
@@ -277,7 +277,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     g_lastMtmdErr.clear();
 
     const char* path = env->GetStringUTFChars(jpath, nullptr);
-    int safeCtx = (nCtx >= 512 && nCtx <= 8192) ? nCtx : 2048;
+    int safeCtx = (nCtx >= 512 && nCtx <= 16384) ? nCtx : 4096;
     int safeThreads = std::max(1, std::min((int)threads, 6));
     g_active_ctx = safeCtx;
     g_active_backend = "CPU";
@@ -591,7 +591,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     llama_sampler_chain_add(smpl, llama_sampler_init_dist(42));
 
     int generated = 0;
-    int limit = maxTokens > 0 ? maxTokens : 1024;
+    int limit = maxTokens > 0 ? maxTokens : 8192;
     llama_token prev_id = -1;
     int same_tok_count = 0;
     bool inBoxTag = false;
