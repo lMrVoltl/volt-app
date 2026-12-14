@@ -2235,7 +2235,7 @@
         </div>
         <div class="set-row">
           <div class="set-head"><span>Лимит длины ответа</span><b id="valMax">1024 ток.</b></div>
-          <input type="range" id="setMax" min="256" max="2048" step="128" oninput="document.getElementById('valMax').innerText=this.value+' ток.'">
+          <input type="range" id="setMax" min="256" max="16384" step="256" oninput="document.getElementById('valMax').innerText=this.value+' ток.'">
         </div>
       </div>
       <button class="btn" onclick="saveSettings()">Сохранить</button>
@@ -2292,7 +2292,10 @@
           <select id="setCtx">
             <option value="2048">2048 токенов — стабильно и экономит RAM (рекомендовано)</option>
             <option value="4096">4096 токенов — длинные диалоги (требует больше RAM)</option>
-          </select>
+          
+          <option value="8192">8192 токенов — большие файлы и код</option>
+          <option value="16384">16384 токенов — максимум (нужно много RAM)</option>
+        </select>
         </div>
       </div>
       <button class="btn" onclick="saveSettings()">Применить и перезагрузить модель</button>
@@ -9499,6 +9502,33 @@ setTimeout(updateMcpBtnBadge, 350);
       return res;
     };
   }
+})();
+
+</script>
+<script>
+
+/* === VOLT UNLIMITED SLIDER LABEL === */
+(function(){
+  const fixLbl = () => {
+    document.querySelectorAll('input[type="range"][max="16384"]').forEach(el => {
+      if (el.dataset.voltUnlimBound) return;
+      el.dataset.voltUnlimBound = '1';
+      const upd = () => {
+        const v = Number(el.value);
+        const row = el.closest('.set-row, .sheet-row, div')?.parentElement;
+        if (!row) return;
+        row.querySelectorAll('span, div').forEach(sp => {
+          if (/^\d+\s*ток\.?$|^∞ Безлимит$/.test(sp.textContent.trim())) {
+            sp.textContent = (v >= 16384) ? '∞ Безлимит' : (v + ' ток.');
+          }
+        });
+      };
+      el.addEventListener('input', upd);
+      setTimeout(upd, 300);
+    });
+  };
+  document.addEventListener('DOMContentLoaded', fixLbl);
+  setTimeout(fixLbl, 600);
 })();
 
 </script>
