@@ -2014,9 +2014,16 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setComputeBackend(mode: String) {
-            val m = if (gpuCrashRecovered) "cpu" else mode.lowercase().trim()
-            computeBackendMode = if (m in listOf("auto", "cpu", "gpu", "npu")) m else "cpu"
-            useVulkanGpu = (computeBackendMode == "gpu")
+            val raw = mode.lowercase().trim()
+            val normalized = when (raw) {
+                "vulkan", "gpu" -> "vulkan"
+                "opencl" -> "opencl"
+                "auto" -> "auto"
+                "cpu" -> "cpu"
+                else -> "cpu"
+            }
+            computeBackendMode = normalized
+            useVulkanGpu = (normalized == "vulkan" || normalized == "opencl" || normalized == "auto")
         }
 
         @JavascriptInterface
@@ -2029,8 +2036,7 @@ class MainActivity : AppCompatActivity() {
             val backend = try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
             val bLow = backend.lowercase()
             val moduleLabel = when {
-                bLow.contains("npu") || bLow.contains("hexagon") -> "NPU"
-                bLow.contains("opencl") -> "GPU OCL"
+                                bLow.contains("opencl") -> "GPU OCL"
                 bLow.contains("gpu") || bLow.contains("vulkan") -> "GPU VK"
                 else -> "CPU"
             }
@@ -2329,8 +2335,10 @@ class MainActivity : AppCompatActivity() {
                 val mmPath = if (mmFile.exists() && mmFile.length() > 10_000_000) mmFile.absolutePath else ""
                 val offloadCode = when (computeBackendMode) {
                     "npu" -> 200
-                    "gpu" -> 99
+                    "opencl" -> 100
+                    "vulkan", "gpu" -> 99
                     "auto" -> -1
+                    "cpu" -> 0
                     else -> if (useVulkanGpu) 99 else 0
                 }
                 val guardFile = java.io.File(filesDir, "gpu_crash_guard.flag")
