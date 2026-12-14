@@ -41,8 +41,11 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     std::lock_guard<std::mutex> lock(g_llama_mtx);
 
     if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
-    if (g_ctx) { g_cached_tokens.clear();
-        llama_free(g_ctx); g_ctx = nullptr; }
+    if (g_ctx) {
+        g_cached_tokens.clear();
+        llama_free(g_ctx);
+        g_ctx = nullptr;
+    }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_lastMtmdErr.clear();
 
@@ -63,8 +66,6 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
         ggml_backend_dev_t opencl_dev = nullptr;
         ggml_backend_dev_t vulkan_dev = nullptr;
-        ggml_backend_dev_t npu_dev = nullptr;
-        std::string foundDevs;
         for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
             ggml_backend_dev_t d = ggml_backend_dev_get(i);
             auto t = ggml_backend_dev_type(d);
@@ -72,12 +73,8 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
             const char* ds = ggml_backend_dev_description(d);
             std::string nms = nm ? std::string(nm) : "";
             std::string dss = ds ? std::string(ds) : "";
-            if (!foundDevs.empty()) foundDevs += ", ";
-            foundDevs += nms.empty() ? dss : nms;
 
-            if (!npu_dev && t == GGML_BACKEND_DEVICE_TYPE_ACCEL) {
-                npu_dev = d;
-            } else if (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU) {
+            if (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU) {
                 if (!opencl_dev && (nms.find("OpenCL") != std::string::npos || dss.find("OpenCL") != std::string::npos || nms.find("GPUOpenCL") != std::string::npos)) {
                     opencl_dev = d;
                 } else if (!vulkan_dev) {
@@ -88,21 +85,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
 
         auto mparams = llama_model_default_params();
         ggml_backend_dev_t devs[3] = { nullptr, nullptr, nullptr };
-        bool wantNpu = (nGpuLayers == 200 || nGpuLayers == -1);
-        bool wantGpu = (nGpuLayers > 0 && nGpuLayers < 200) || (nGpuLayers == -1);
-
-        if (wantNpu && npu_dev != nullptr) {
-            mparams = llama_model_default_params();
-            mparams.n_gpu_layers = 99;
-            devs[0] = npu_dev; devs[1] = cpu_dev; devs[2] = nullptr;
-            mparams.devices = devs;
-            g_model = llama_model_load_from_file(path, mparams);
-            if (g_model) {
-                usedGpu = true;
-                const char* desc = ggml_backend_dev_description(npu_dev);
-                g_active_backend = std::string("NPU (") + (desc ? desc : "Hexagon") + ")";
-            }
-        }
+        bool wantGpu = (nGpuLayers > 0) || (nGpuLayers == -1);
 
         if (!g_model && wantGpu && opencl_dev != nullptr) {
             mparams = llama_model_default_params();
@@ -157,13 +140,14 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     cparams.n_ctx = safeCtx;
     bool usedOpenCl = (g_active_backend.find("OpenCL") != std::string::npos);
     cparams.n_batch = 512;
-    cparams.n_ubatch = usedOpenCl ? 256 : (usedGpu ? 128 : 256);
+    cparams.n_ubatch = usedOpenCl ? 256 : (usedGpu ? 128 : 512);
     cparams.n_threads = std::min(safeThreads, 4);
-    cparams.n_threads_batch = std::max(safeThreads, 6);
+    cparams.n_threads_batch = std::min(std::max(safeThreads, 4), 6);
     cparams.type_k = usedGpu ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
     cparams.type_v = usedGpu ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
     cparams.offload_kqv = usedOpenCl;
     cparams.flash_attn_type = usedOpenCl ? LLAMA_FLASH_ATTN_TYPE_DISABLED : LLAMA_FLASH_ATTN_TYPE_AUTO;
+    cparams.no_perf = true;
     cparams.abort_callback = volt_abort_cb;
     cparams.abort_callback_data = nullptr;
 
@@ -173,7 +157,6 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         g_ctx = nullptr;
     }
 
-    // Если контекст не создался на GPU (например, не хватило VRAM/ошибка шейдера) — тихий откат на CPU
     if (!g_ctx && usedGpu) {
         llama_model_free(g_model);
         g_model = nullptr;
@@ -186,10 +169,11 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         g_model = llama_model_load_from_file(p2, mp2);
         env->ReleaseStringUTFChars(jpath, p2);
         if (g_model) {
-            cparams.n_ubatch = 256;
+            cparams.n_ubatch = 512;
             cparams.type_k = GGML_TYPE_Q8_0;
             cparams.type_v = GGML_TYPE_Q8_0;
             cparams.offload_kqv = false;
+            cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
             g_ctx = llama_init_from_model(g_model, cparams);
             g_active_backend = "CPU (GPU fallback)";
         }
@@ -213,14 +197,16 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     return JNI_TRUE;
 }
 
-
 extern "C" JNIEXPORT void JNICALL
 Java_com_voltage_ai_MainActivity_nativeUnloadModel(JNIEnv*, jobject) {
     g_stop = true;
     std::lock_guard<std::mutex> lock(g_llama_mtx);
     if (g_mtmd) { mtmd_free(g_mtmd); g_mtmd = nullptr; }
-    if (g_ctx) { g_cached_tokens.clear();
-        llama_free(g_ctx); g_ctx = nullptr; }
+    if (g_ctx) {
+        g_cached_tokens.clear();
+        llama_free(g_ctx);
+        g_ctx = nullptr;
+    }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_lastMtmdErr.clear();
 }
@@ -259,6 +245,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     const llama_vocab* vocab = llama_model_get_vocab(g_model);
     auto t_start = std::chrono::steady_clock::now();
     int visionState = 0;
+
     if (jrgbBytes != nullptr && imgW > 0 && imgH > 0) {
         llama_memory_clear(llama_get_memory(g_ctx), true);
         g_cached_tokens.clear();
@@ -314,18 +301,37 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     }
 
     if (visionState != 1) {
-        std::string prompt = "<|im_start|>system\n" + sysStr + "<|im_end|>\n" + userHistory + "<|im_start|>assistant\n";
-        std::vector<llama_token> tokens(prompt.size() + 64);
-        int n_tokens = llama_tokenize(vocab, prompt.c_str(), prompt.size(), tokens.data(), tokens.size(), true, true);
-        if (n_tokens <= 0) return;
-        tokens.resize(n_tokens);
+        std::string sysPart = "<|im_start|>system\n" + sysStr + "<|im_end|>\n";
+        std::string histPart = userHistory + "<|im_start|>assistant\n";
 
+        std::vector<llama_token> sysTokens(sysPart.size() + 32);
+        int n_sys = llama_tokenize(vocab, sysPart.c_str(), sysPart.size(), sysTokens.data(), sysTokens.size(), true, true);
+        if (n_sys < 0) n_sys = 0;
+        sysTokens.resize(n_sys);
+
+        std::vector<llama_token> histTokens(histPart.size() + 32);
+        int n_hist = llama_tokenize(vocab, histPart.c_str(), histPart.size(), histTokens.data(), histTokens.size(), false, true);
+        if (n_hist < 0) n_hist = 0;
+        histTokens.resize(n_hist);
+
+        // Сохраняем системный промпт в KV-кэше и подрезаем только старую историю
         int maxPromptTokens = std::max(128, g_active_ctx - 128);
-        if ((int)tokens.size() > maxPromptTokens) {
-            tokens.erase(tokens.begin(), tokens.end() - maxPromptTokens);
+        if ((int)(sysTokens.size() + histTokens.size()) > maxPromptTokens) {
+            int keepSys = std::min((int)sysTokens.size(), maxPromptTokens / 2);
+            sysTokens.resize(keepSys);
+            int keepHist = std::max(32, maxPromptTokens - keepSys);
+            if ((int)histTokens.size() > keepHist) {
+                histTokens.erase(histTokens.begin(), histTokens.end() - keepHist);
+            }
         }
 
-        // Prefix Caching: сохраняем совпавшую часть диалога в KV-кэше
+        std::vector<llama_token> tokens;
+        tokens.reserve(sysTokens.size() + histTokens.size());
+        tokens.insert(tokens.end(), sysTokens.begin(), sysTokens.end());
+        tokens.insert(tokens.end(), histTokens.begin(), histTokens.end());
+        if (tokens.empty()) return;
+
+        // Prefix Caching: сохраняем совпавшую часть (включая system prompt) в KV-кэше
         size_t common = 0;
         while (common < g_cached_tokens.size() && common < tokens.size() && g_cached_tokens[common] == tokens[common]) {
             common++;
@@ -423,7 +429,6 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     env->DeleteLocalRef(jerr);
     llama_sampler_free(smpl);
 }
-
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_voltage_ai_MainActivity_nativeGetBackendInfo(JNIEnv* env, jobject) {
