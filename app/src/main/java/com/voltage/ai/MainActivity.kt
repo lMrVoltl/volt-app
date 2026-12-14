@@ -52,6 +52,28 @@ import java.util.zip.ZipFile
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
+    @Volatile
+    private var pendingLaunchMode: String = ""
+
+    private fun extractLaunchMode(intent: Intent?): String {
+        if (intent == null) return ""
+        val extra = intent.getStringExtra("volt_launch_mode")
+        if (!extra.isNullOrBlank()) return extra
+        if (intent.action == Intent.ACTION_ASSIST) return "chat"
+        return ""
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val mode = extractLaunchMode(intent)
+        if (mode.isNotEmpty()) {
+            pendingLaunchMode = mode
+            try {
+                webView.evaluateJavascript("if(window.onVoltLaunchMode)window.onVoltLaunchMode('$mode')", null)
+            } catch (_: Exception) {}
+        }
+    }
     companion object {
         init { System.loadLibrary("volt_jni") }
         const val CATALOG_URL = "https://raw.githubusercontent.com/lMrVoltl/volt-models/main/models.json"
@@ -239,6 +261,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingLaunchMode = extractLaunchMode(intent)
         val guardFile = java.io.File(filesDir, "gpu_crash_guard.flag")
         if (guardFile.exists()) {
             guardFile.delete()
@@ -2486,6 +2509,13 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun captureScreenForAgent(): String = VoltAgentService.captureScreenDataUrl()
+
+        @JavascriptInterface
+        fun consumeLaunchMode(): String {
+            val m = pendingLaunchMode
+            pendingLaunchMode = ""
+            return m
+        }
 
         @JavascriptInterface
         fun getWorkspacePath(): String = workspaceDir().absolutePath

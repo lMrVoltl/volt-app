@@ -9395,5 +9395,32 @@ setTimeout(updateMcpBtnBadge, 350);
 })();
 
 </script>
+<script>
+
+/* === VOLT LAUNCHER / WIDGET / ASSIST HANDLER === */
+(function(){
+  window.onVoltLaunchMode = function(mode) {
+    if (!mode) return;
+    if (mode === 'agent') {
+      if (typeof openAgentStudio === 'function') openAgentStudio();
+    } else if (mode === 'chat' || mode === 'assist') {
+      if (typeof closeSheets === 'function') closeSheets();
+      setTimeout(() => {
+        const inp = document.getElementById('inp');
+        if (inp) inp.focus();
+      }, 180);
+    }
+  };
+  setTimeout(() => {
+    try {
+      if (window.VoltAndroid && typeof VoltAndroid.consumeLaunchMode === 'function') {
+        const m = VoltAndroid.consumeLaunchMode();
+        if (m) window.onVoltLaunchMode(m);
+      }
+    } catch (_) {}
+  }, 450);
+})();
+
+</script>
 </body>
 </html>
