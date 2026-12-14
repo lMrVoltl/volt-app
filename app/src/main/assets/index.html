@@ -4238,7 +4238,7 @@ function startVaDirectCodeGen(targetPath) {
 
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
-  VoltAndroid.sendPrompt(usrCode, sysCode, '', 0.25, 0.9, 2048);
+  VoltAndroid.sendPrompt(usrCode, sysCode, '', 0.25, 0.9, 16384);
 }
 
 function onVaModelDone() {
@@ -9419,6 +9419,86 @@ setTimeout(updateMcpBtnBadge, 350);
       }
     } catch (_) {}
   }, 450);
+})();
+
+</script>
+<script>
+
+/* === VOLT UNLIMITED TOKENS & SMART CODE FALLBACK === */
+(function(){
+  // Безлимитные токены для локального движка (16384) и безопасный максимум для облака (8192)
+  if (window.VoltAndroid && typeof VoltAndroid.sendPrompt === 'function') {
+    const _prevSend = VoltAndroid.sendPrompt.bind(VoltAndroid);
+    VoltAndroid.sendPrompt = function(prompt, sysPrompt, imgData, temp, topP, maxTokens) {
+      const isCloud = typeof activeId !== 'undefined' && String(activeId || '').startsWith('cloud:');
+      const unlim = isCloud ? 8192 : 16384;
+      const finalMax = Math.max(Number(maxTokens) || 0, unlim);
+      return _prevSend(prompt, sysPrompt, imgData, temp, topP, finalMax);
+    };
+  }
+
+  if (window.VoltAndroid && typeof VoltAndroid.sendCloudPrompt === 'function') {
+    const _prevCloud = VoltAndroid.sendCloudPrompt.bind(VoltAndroid);
+    VoltAndroid.sendCloudPrompt = function(url, key, model, msgsJson, temp, topP, maxTokens) {
+      const finalMax = Math.max(Number(maxTokens) || 0, 8192);
+      return _prevCloud(url, key, model, msgsJson, temp, topP, finalMax);
+    };
+  }
+
+  // Fallback-парсер: если модель вместо JSON вернула обычный блок кода ```html / ```py / ```js
+  if (typeof window.parseVaJson === 'function') {
+    const _origParseVaJson = window.parseVaJson;
+    window.parseVaJson = function(raw) {
+      const res = _origParseVaJson.apply(this, arguments);
+      if (res && res.cmd && (res.cmd.action || res.cmd.cmd)) return res;
+
+      const clean = (res && res.rawText ? res.rawText : String(raw || ''))
+        .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim();
+
+      const fences = [...clean.matchAll(/```([a-zA-Z0-9_-]*)\s*\n([\s\S]*?)(?:```|$)/g)]
+        .sort((a, b) => b[2].length - a[2].length);
+
+      let code = '';
+      let lang = '';
+      if (fences.length && fences[0][2].trim().length >= 30) {
+        lang = (fences[0][1] || '').toLowerCase();
+        code = fences[0][2].trim();
+      } else if (/<!DOCTYPE|<html/i.test(clean)) {
+        const iDoc = clean.search(/<!DOCTYPE|<html/i);
+        code = clean.slice(iDoc).trim();
+        lang = 'html';
+      }
+
+      if (code) {
+        let guess = '';
+        try {
+          const histText = (typeof vaHistory !== 'undefined' && Array.isArray(vaHistory))
+            ? vaHistory.slice(-4).join(' ') : '';
+          const mFile = (histText + ' ' + clean).match(/([a-zA-Z0-9_-]+\.(?:html?|css|js|py|json|md|txt|sh))/i);
+          if (mFile) guess = mFile[1];
+        } catch (_) {}
+
+        if (!guess) {
+          if (lang === 'py' || lang === 'python') guess = 'script.py';
+          else if (lang === 'js' || lang === 'javascript') guess = 'script.js';
+          else if (lang === 'css') guess = 'style.css';
+          else guess = 'index.html';
+        }
+
+        return {
+          cmd: {
+            action: 'write_file',
+            target: guess,
+            value: code,
+            thought: (res && res.think) ? res.think : ('Извлечён код из ответа модели → ' + guess)
+          },
+          think: (res && res.think) || '',
+          rawText: clean
+        };
+      }
+      return res;
+    };
+  }
 })();
 
 </script>
