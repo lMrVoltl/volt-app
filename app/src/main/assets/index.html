@@ -7626,7 +7626,7 @@ function buildMcpSystemPromptBlock() {
   });
   if (!lines.length) return '';
   return '\n\n[ДОСТУПНЫЕ ИНСТРУМЕНТЫ (MCP / ПОИСК)]:\n' + lines.join('\n') +
-    '\nЕсли нужно вызвать инструмент, верни ТОЛЬКО тег: <tool_call>{"name":"имя","arguments":{...}}</tool_call>';
+    '\nВызывай web_search ТОЛЬКО если пользователь просит найти актуальные данные в интернете (НИКОГДА не вызывай для приветствий и обычного общения). Если поиск действительно нужен, верни ТОЛЬКО тег: <tool_call>{"name":"имя","arguments":{...}}</tool_call>';
 }
 
 // Встраиваем список инструментов в applyPersonaAndThink
