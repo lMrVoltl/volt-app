@@ -3140,7 +3140,7 @@ function renderCurrentChat(animateLast) {
   const am = models.find(x => x.id === activeId);
   if (!c || !c.messages.length) {
     const freeGb = (freeRamMb / 1024).toFixed(1);
-    const hint = am
+    const hint = String(activeId || '').startsWith('cloud:') ? ('☁ Облако: ' + String(activeId).slice(6) + ' готова к работе.') : am
       ? (am.name + ' (' + (am.base_model || am.params) + ') готова к работе.')
       : ('Свободно ' + freeGb + ' ГБ RAM. Выбери модель сверху.');
     box.innerHTML = '<div class="welcome" id="welcome"><h1>Вас приветствует VoltAI</h1><p id="ramHint">' + hint + '</p></div>';
@@ -3471,7 +3471,16 @@ async function send() {
     const inp = document.getElementById('inp');
     const txt = inp.value.trim();
     if (!txt && !pendingAttachment) return;
-    if (!activeId) { openSheet('modelSheet'); return; }
+    if (!activeId) {
+      if (typeof cloudCfg !== 'undefined' && cloudCfg && cloudCfg.enabled && cloudCfg.url && cloudCfg.model) {
+        activeId = 'cloud:' + cloudCfg.model;
+        const _ce = document.getElementById('curModelName');
+        if (_ce) _ce.innerText = '☁ ' + cloudCfg.model;
+      } else {
+        openSheet('modelSheet');
+        return;
+      }
+    }
     window._voltStopReq = false;
 
     let c = chats.find(x => x.id === currentChatId);
@@ -3824,7 +3833,7 @@ function vaEsc(s) {
 function openAgentStudio() {
   const am = models.find(x => x.id === activeId);
   const badge = document.getElementById('vaModelBadge');
-  if (badge) badge.innerText = am ? getModelDisplayName(am) : '⚠️ Модель не выбрана';
+  if (badge) badge.innerText = String(activeId || '').startsWith('cloud:') ? ('☁ ' + String(activeId).slice(6)) : (am ? getModelDisplayName(am) : '⚠️ Модель не выбрана');
   const hasAcc = (window.VoltAndroid && VoltAndroid.isAgentAccessibilityEnabled) ? VoltAndroid.isAgentAccessibilityEnabled() : false;
   const accBtn = document.getElementById('vaAccBtn');
   if (accBtn) accBtn.style.display = (vaMode !== 'code' && !hasAcc) ? 'inline-block' : 'none';
@@ -8935,7 +8944,7 @@ setTimeout(updateMcpBtnBadge, 350);
 
 <script>
 
-/* === VOLT AGENT STUDIO PRO: CLOUD ENGINE, FILE EDITOR, PRESETS & SANDBOX SELF-HEAL === */
+/* === VOLT AGENT STUDIO PRO & CLOUD QUICK SELECTOR === */
 (function(){
   const VA_ENG_KEY = 'volt_va_engine_v1';
   let vaEnginePref = localStorage.getItem(VA_ENG_KEY) || 'auto';
@@ -8960,6 +8969,61 @@ setTimeout(updateMcpBtnBadge, 350);
 
   function hasValidCloud() {
     return typeof cloudCfg !== 'undefined' && !!(cloudCfg && cloudCfg.enabled && cloudCfg.url && cloudCfg.model);
+  }
+
+  // Авто-активация облачной модели при включении тумблера или изменении полей в Хабе
+  if (typeof window.saveCloudCfg === 'function') {
+    const _origSaveCloudCfg = window.saveCloudCfg;
+    window.saveCloudCfg = function() {
+      _origSaveCloudCfg.apply(this, arguments);
+      if (typeof cloudCfg !== 'undefined' && cloudCfg) {
+        const curEl = document.getElementById('curModelName');
+        if (cloudCfg.enabled && cloudCfg.url && cloudCfg.model) {
+          activeId = 'cloud:' + cloudCfg.model;
+          if (curEl) curEl.innerText = '☁ ' + cloudCfg.model;
+        } else if (!cloudCfg.enabled && String(activeId || '').startsWith('cloud:')) {
+          activeId = '';
+          if (curEl) curEl.innerText = 'Выбрать модель';
+        }
+        if (typeof syncCloudUi === 'function') syncCloudUi();
+        if (typeof updateRamModelStatus === 'function') updateRamModelStatus();
+        if (typeof window.renderModels === 'function') window.renderModels();
+        if (typeof window.syncVaEngineUi === 'function') window.syncVaEngineUi();
+      }
+    };
+  }
+
+  // Добавляем карточку облачного оператора прямо наверх списка «Быстрый выбор»
+  if (typeof window.renderModels === 'function') {
+    const _origRenderModels = window.renderModels;
+    window.renderModels = function() {
+      _origRenderModels.apply(this, arguments);
+      const box = document.getElementById('modelsList');
+      if (box && typeof cloudCfg !== 'undefined' && cloudCfg && cloudCfg.url && cloudCfg.model) {
+        const isCloudAct = String(activeId || '') === ('cloud:' + cloudCfg.model);
+        const pName = (typeof CLOUD_PRESETS !== 'undefined' && CLOUD_PRESETS[cloudCfg.provider])
+          ? CLOUD_PRESETS[cloudCfg.provider].name : 'Cloud API';
+        const card = document.createElement('div');
+        card.className = 'm-item' + (isCloudAct ? ' active' : '');
+        card.style.cssText = 'border:1px solid ' + (isCloudAct ? 'var(--acc)' : 'var(--bdr)') + ';margin-bottom:8px;cursor:pointer';
+        card.innerHTML =
+          '<div class="m-info">' +
+            '<div class="m-name">☁ ' + vaEsc(cloudCfg.model) + '</div>' +
+            '<div class="m-meta">Оператор: ' + vaEsc(pName) + (cloudCfg.key ? ' • API-ключ сохранён' : ' • Нажми, чтобы ввести ключ') + '</div>' +
+          '</div>' +
+          '<div class="m-dot' + (isCloudAct ? ' on' : '') + '"></div>';
+        card.onclick = () => {
+          if (!cloudCfg.key && !cloudCfg.url.includes('127.0.0.1') && !cloudCfg.url.includes('localhost')) {
+            if (typeof showToast === 'function') showToast('Укажи API-ключ в Настройках → Хаб AI-операторов');
+            if (typeof closeSheets === 'function') closeSheets();
+            if (typeof openSettings === 'function') openSettings();
+            return;
+          }
+          if (typeof window.activateCloudModel === 'function') window.activateCloudModel();
+        };
+        box.insertBefore(card, box.firstChild);
+      }
+    };
   }
 
   window.getVaEffectiveEngine = function() {
@@ -9289,7 +9353,10 @@ setTimeout(updateMcpBtnBadge, 350);
     }
   });
 
-  setTimeout(() => { window.syncVaEngineUi(); }, 260);
+  setTimeout(() => {
+    if (typeof window.renderModels === 'function') window.renderModels();
+    window.syncVaEngineUi();
+  }, 260);
 })();
 
 </script>
