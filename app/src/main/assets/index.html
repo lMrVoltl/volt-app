@@ -1463,7 +1463,7 @@
         <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg> <span>Файлы</span></button>
         <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> <span>Спросить</span></button>
         <button type="button" class="va-pill" id="vaRecBtn" onclick="openRecModelsSheet()" title="Рекомендованные модели для агента"><svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> <span>Модели</span></button>
-        <button type="button" class="va-pill on" id="vaEngineBtn" onclick="toggleVaEngine()" title="Переключить движок агента: Облачный провайдер или Локальный CPU"><span>⚡ Авто-движок</span></button>
+        <button type="button" class="va-pill on" id="vaEngineBtn" onclick="toggleVaEngine()" title="Движок агента: Облако или Локальный CPU"><span>⚡ Авто</span></button>
         <select id="vaMaxStepsSel" class="va-pill" onchange="setVaMaxSteps(this.value)" title="Лимит шагов агента" style="width:auto;flex:0 0 auto;padding:4px 8px;background:var(--card);color:var(--txt)"><option value="5">5 шагов</option><option value="10" selected>10 шагов</option><option value="15">15 шагов</option><option value="25">25 шагов</option><option value="50">50 шагов</option><option value="999">∞ шагов</option></select>
         <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span>Доступ</span></button>
       </div>
@@ -1476,11 +1476,26 @@
         <button type="button" class="va-pill" onclick="refreshVaFiles()">↻</button>
       </div>
       <div id="vaFilesList"></div>
+      <div id="vaFileEditorBar" style="display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+        <span id="vaFileActiveName" style="font-size:11.5px;font-weight:700;color:var(--acc);overflow:hidden;text-overflow:ellipsis"></span>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="va-pill" id="vaFileRunBtn" style="display:none" onclick="runActiveVaFile()">▶ Запустить</button>
+          <button type="button" class="va-pill" id="vaFileEditBtn" onclick="toggleVaFileEditor()">✏️ Код</button>
+          <button type="button" class="va-pill on" id="vaFileSaveBtn" style="display:none" onclick="saveActiveVaFile()">💾 Сохранить</button>
+        </div>
+      </div>
+      <textarea id="vaFileEditor" style="display:none;width:100%;min-height:190px;margin-top:6px;background:var(--code-bg);color:var(--code-txt);border:1px solid var(--bdr);border-radius:10px;padding:9px;font-family:monospace;font-size:11.5px;line-height:1.4;resize:vertical;outline:none" spellcheck="false"></textarea>
       <pre id="vaFilePreview" style="display:none;margin-top:8px;background:var(--code-bg);color:var(--code-txt);padding:9px;border-radius:10px;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;max-height:180px"></pre>
     </div>
 
     <div class="va-timeline" id="vaTimeline"></div>
 
+    <div id="vaQuickIterBar" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none">
+      <button type="button" class="va-pill" onclick="runLastHtmlFromStudio()">▶ Превью HTML</button>
+      <button type="button" class="va-pill" onclick="vaQuickFollowup('Улучши визуальный дизайн, адаптивность под смартфон и плавность анимаций в текущем проекте, сохрани изменения.')">✨ Улучши UI</button>
+      <button type="button" class="va-pill" onclick="vaQuickFollowup('Проверь код проекта на баги, крайние случаи и ошибки JS, исправь их и сохрани рабочую версию.')">🐛 Фикс багов</button>
+      <button type="button" class="va-pill" onclick="vaQuickFollowup('Добавь полезную новую фичу в этот проект, чтобы он стал интереснее и удобнее на телефоне.')">🚀 Добавить фичу</button>
+    </div>
     <div class="va-dock">
       <textarea id="vaInp" rows="1" placeholder="Опиши задачу для агента (код, файлы, команды)..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
       <button type="button" class="send" id="vaSendBtn" onclick="sendVaTask()">
@@ -8150,40 +8165,6 @@ setTimeout(updateMcpBtnBadge, 350);
 
   // 2. Живая песочница для HTML/JS файлов агента
   let _lastSbFile = '', _lastSbCwd = '.';
-  let _lastSbError = '';
-  let _sbWide = false;
-
-  window.toggleVaSandboxWidth = function() {
-    _sbWide = !_sbWide;
-    const frame = document.getElementById('vaSbFrame');
-    const btn = document.getElementById('vaSbWidthBtn');
-    if (frame) {
-      frame.style.maxWidth = _sbWide ? '100%' : '460px';
-      frame.style.width = '100%';
-      frame.style.margin = _sbWide ? '0' : '0 auto';
-      frame.style.borderLeft = _sbWide ? 'none' : '1px solid var(--brd)';
-      frame.style.borderRight = _sbWide ? 'none' : '1px solid var(--brd)';
-    }
-    if (btn) btn.innerText = _sbWide ? '💻' : '📱';
-  };
-
-  window.fixSandboxErrorWithAgent = function() {
-    const errTxt = _lastSbError || 'Ошибка выполнения в превью';
-    const targetFile = _lastSbFile || 'index.html';
-    closeVaSandbox();
-    if (typeof openAgentStudio === 'function') openAgentStudio();
-    setTimeout(() => {
-      const inp = document.getElementById('vaInp');
-      const prompt = 'Файл ' + targetFile + ' упал в превью с ошибкой: ' + errTxt + '. Прочитай файл, исправь причину и сохрани рабочий код.';
-      if (inp) {
-        inp.value = prompt;
-        inp.style.height = 'auto';
-        inp.style.height = Math.min(140, inp.scrollHeight) + 'px';
-      }
-      if (typeof sendVaTask === 'function') sendVaTask();
-    }, 180);
-  };
-
   window.openVaHtmlSandbox = function(fileName, cwd) {
     if (!window.VoltAndroid || !VoltAndroid.readWorkspaceFilePreview) {
       if (typeof showToast === 'function') showToast('Чтение файла недоступно');
@@ -8191,33 +8172,19 @@ setTimeout(updateMcpBtnBadge, 350);
     }
     _lastSbFile = fileName;
     _lastSbCwd = cwd || (typeof vaCwd !== 'undefined' ? vaCwd : '.');
-    _lastSbError = '';
     const code = VoltAndroid.readWorkspaceFilePreview(fileName, _lastSbCwd) || '';
     const sb = document.getElementById('vaHtmlSandbox');
     const frame = document.getElementById('vaSbFrame');
     const cons = document.getElementById('vaSbConsole');
-    const fixBtn = document.getElementById('vaSbFixBtn');
-    if (fixBtn) fixBtn.style.display = 'none';
     document.getElementById('vaSbTitle').innerText = fileName;
-    if (cons) {
-      cons.style.color = '#94a3b8';
-      cons.innerText = 'Консоль: запущено, ошибок нет';
-    }
-    if (frame) {
-      frame.style.maxWidth = _sbWide ? '100%' : '460px';
-      frame.style.width = '100%';
-      frame.style.margin = _sbWide ? '0' : '0 auto';
-    }
+    cons.style.color = '#94a3b8';
+    cons.innerText = 'Консоль: запущено, ошибок нет';
 
-    const hook = '<script>(function(){' +
-      'function rep(msg){try{parent.postMessage({voltSbErr:String(msg)},"*");}catch(_){}}' +
-      'window.onerror=function(m,s,l){rep(m+" (строка "+l+")");};' +
-      'window.addEventListener("unhandledrejection",function(ev){rep("Promise: "+(ev.reason&&(ev.reason.message||ev.reason)||"ошибка"));});' +
-      'var _ce=console.error;console.error=function(){try{rep(Array.from(arguments).map(function(x){return typeof x==="object"?JSON.stringify(x):String(x);}).join(" "));}catch(_){}if(_ce)_ce.apply(console,arguments);};' +
-      '})();<' + '/script>';
+    // Инжектируем перехватчик ошибок JS внутрь iframe
+    const hook = '<script>window.onerror=function(m,s,l){parent.postMessage({voltSbErr:m+" (строка "+l+")"},"*");};<\/script>';
     const doc = code.includes('<head>') ? code.replace('<head>', '<head>' + hook) : (hook + code);
-    if (frame) frame.srcdoc = doc;
-    if (sb) sb.style.display = 'flex';
+    frame.srcdoc = doc;
+    sb.style.display = 'flex';
     if (typeof playVoltTone === 'function') playVoltTone('sheet_open');
   };
 
@@ -8235,11 +8202,8 @@ setTimeout(updateMcpBtnBadge, 350);
 
   window.addEventListener('message', (e) => {
     if (e.data && e.data.voltSbErr) {
-      _lastSbError = String(e.data.voltSbErr);
       const cons = document.getElementById('vaSbConsole');
-      const fixBtn = document.getElementById('vaSbFixBtn');
-      if (cons) { cons.style.color = '#f87171'; cons.innerText = 'Ошибка JS: ' + _lastSbError; }
-      if (fixBtn) fixBtn.style.display = 'inline-flex';
+      if (cons) { cons.style.color = '#f87171'; cons.innerText = 'Ошибка JS: ' + e.data.voltSbErr; }
     }
   });
 
@@ -8472,172 +8436,7 @@ setTimeout(updateMcpBtnBadge, 350);
         document.getElementById('vaSbTitle').innerText = fileName + ' (JS)';
         cons.style.color = '#94a3b8';
         cons.innerText = 'Выполнение JS...';
-        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out"><script>
-
-/* === VOLT AGENT STUDIO PRO: ENGINE SWITCHER, STARTER PRESETS & CLOUD BRIDGE === */
-(function(){
-  const VA_ENG_KEY = 'volt_va_engine_v1';
-  let vaEnginePref = localStorage.getItem(VA_ENG_KEY) || 'auto'; // 'auto' | 'cloud' | 'local'
-  let vaCloudDoneTimer = null;
-
-  function hasValidCloud() {
-    return typeof cloudCfg !== 'undefined' && !!(cloudCfg && cloudCfg.enabled && cloudCfg.url && cloudCfg.model);
-  }
-
-  window.getVaEffectiveEngine = function() {
-    if (vaEnginePref === 'cloud') return hasValidCloud() ? 'cloud' : 'local';
-    if (vaEnginePref === 'local') return 'local';
-    if (typeof activeId !== 'undefined' && String(activeId || '').startsWith('cloud:') && hasValidCloud()) return 'cloud';
-    if ((!activeId || activeId === '') && hasValidCloud()) return 'cloud';
-    return 'local';
-  };
-
-  window.syncVaEngineUi = function() {
-    const btn = document.getElementById('vaEngineBtn');
-    const badge = document.getElementById('vaModelBadge');
-    const eff = window.getVaEffectiveEngine();
-    if (btn) {
-      if (vaEnginePref === 'cloud') {
-        btn.className = 'va-pill on';
-        btn.innerHTML = '<span>☁ Облако</span>';
-      } else if (vaEnginePref === 'local') {
-        btn.className = 'va-pill';
-        btn.innerHTML = '<span>🖥 CPU</span>';
-      } else {
-        btn.className = 'va-pill' + (eff === 'cloud' ? ' on' : '');
-        btn.innerHTML = eff === 'cloud' ? '<span>⚡ Авто: Облако</span>' : '<span>⚡ Авто: CPU</span>';
-      }
-    }
-    if (badge) {
-      if (eff === 'cloud' && typeof cloudCfg !== 'undefined') {
-        const pName = (typeof CLOUD_PRESETS !== 'undefined' && CLOUD_PRESETS[cloudCfg.provider]) ? CLOUD_PRESETS[cloudCfg.provider].name : 'Cloud';
-        badge.innerText = '☁ ' + pName + ' • ' + (cloudCfg.model || '');
-      } else if (typeof activeId !== 'undefined' && activeId && typeof models !== 'undefined') {
-        const m = models.find(x => x.id === activeId);
-        badge.innerText = '🖥 ' + (m ? (m.name || m.id) : activeId);
-      } else {
-        badge.innerText = hasValidCloud() ? '☁ Готово к облаку' : 'Выбери модель';
-      }
-    }
-  };
-
-  window.toggleVaEngine = function() {
-    const order = ['auto', 'cloud', 'local'];
-    vaEnginePref = order[(order.indexOf(vaEnginePref) + 1) % order.length];
-    localStorage.setItem(VA_ENG_KEY, vaEnginePref);
-    window.syncVaEngineUi();
-    if (vaEnginePref === 'cloud' && !hasValidCloud()) {
-      if (typeof showToast === 'function') showToast('Настрой провайдер и модель в Хабе API');
-    } else if (typeof showToast === 'function') {
-      const labels = { auto: 'Авто (Облако если активно, иначе CPU)', cloud: 'Принудительно Облако', local: 'Принудительно Локальный CPU' };
-      showToast(labels[vaEnginePref]);
-    }
-  };
-
-  // Перехватываем отправку промпта из Агента: если выбран облачный движок, шлём через sendCloudPrompt
-  if (window.VoltAndroid && typeof VoltAndroid.sendPrompt === 'function' && typeof VoltAndroid.sendCloudPrompt === 'function') {
-    const _origSendPrompt = VoltAndroid.sendPrompt.bind(VoltAndroid);
-    VoltAndroid.sendPrompt = function(prompt, sysPrompt, imgData, temp, topP, maxTokens) {
-      if (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent' && window.getVaEffectiveEngine() === 'cloud' && hasValidCloud()) {
-        const msgs = [
-          { role: 'system', content: sysPrompt || 'Ты автономный агент Volt AI.' },
-          { role: 'user', content: prompt || '' }
-        ];
-        clearTimeout(vaCloudDoneTimer);
-        vaCloudDoneTimer = setTimeout(() => {
-          if (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent' && typeof window.onVaModelDone === 'function') {
-            window.onVaModelDone();
-          }
-        }, 45000);
-        try {
-          VoltAndroid.sendCloudPrompt(
-            cloudCfg.url,
-            cloudCfg.key || '',
-            cloudCfg.model,
-            JSON.stringify(msgs),
-            Number(temp) || 0.2,
-            Number(topP) || 0.9,
-            Number(maxTokens) || 2048
-          );
-          return;
-        } catch (e) {
-          clearTimeout(vaCloudDoneTimer);
-        }
-      }
-      return _origSendPrompt(prompt, sysPrompt, imgData, temp, topP, maxTokens);
-    };
-  }
-
-  // Завершаем шаг агента по onNativeStats в облачном режиме, если onVoltDone не вызван
-  const _origOnStats = window.onNativeStats;
-  if (typeof _origOnStats === 'function') {
-    window.onNativeStats = function() {
-      const r = _origOnStats.apply(this, arguments);
-      if (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent' && window.getVaEffectiveEngine() === 'cloud') {
-        clearTimeout(vaCloudDoneTimer);
-        setTimeout(() => {
-          if (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent' && typeof window.onVaModelDone === 'function') {
-            window.onVaModelDone();
-          }
-        }, 120);
-      }
-      return r;
-    };
-  }
-
-  // Обогащаем пустой экран студии быстрыми карточками-шаблонами
-  const _origRenderEmpty = window.renderVaEmptyIfNeeded;
-  if (typeof _origRenderEmpty === 'function') {
-    window.renderVaEmptyIfNeeded = function() {
-      _origRenderEmpty.apply(this, arguments);
-      window.syncVaEngineUi();
-      const tl = document.getElementById('vaTimeline');
-      if (tl && !tl.dataset.proStarterDone && tl.children.length > 0) {
-        tl.dataset.proStarterDone = '1';
-        const bar = document.createElement('div');
-        bar.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px';
-        const starters = [
-          ['🧮 Калькулятор + графики', 'Создай в воркспейсе файл calculator.html с тёмным современным интерфейсом, базовым калькулятором, историей вычислений и быстрыми кнопками степеней/корня.'],
-          ['🎮 Неоновая аркада', 'Создай в воркспейсе файл arcade.html — плавную 2D-игру на HTML5 Canvas с управлением касаниями и свайпами для смартфона, счётом и рестартом.'],
-          ['🐍 Python-утилита', 'Создай в воркспейсе скрипт analyzer.py для анализа текстовых файлов и логов (подсчёт строк, слов, частых ошибок) с понятным выводом.'],
-          ['📁 Список файлов', 'Проверь файлы в текущем каталоге воркспейса и кратко расскажи, что сейчас есть в проекте.']
-        ];
-        starters.forEach(([title, task]) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'hub-prov';
-          b.style.padding = '9px 10px';
-          b.innerHTML = '<span class="hub-prov-name">' + title + '</span><span class="hub-prov-sub">Запустить в студии</span>';
-          b.onclick = () => {
-            const inp = document.getElementById('vaInp');
-            if (inp) { inp.value = task; }
-            if (typeof sendVaTask === 'function') sendVaTask();
-          };
-          bar.appendChild(b);
-        });
-        tl.appendChild(bar);
-      }
-    };
-  }
-
-  // Закрепляем CPU по умолчанию и убираем навязчивое <tool_call> в обычном чате
-  if (!localStorage.getItem('volt_compute_backend')) {
-    localStorage.setItem('volt_compute_backend', 'cpu');
-    if (typeof computeBackend !== 'undefined') computeBackend = 'cpu';
-    if (window.VoltAndroid && VoltAndroid.setComputeBackend) {
-      try { VoltAndroid.setComputeBackend('cpu'); } catch (_) {}
-    }
-  }
-  html = html.replace(
-    "'\nЕсли нужно вызвать инструмент, верни ТОЛЬКО тег: <tool_call>{"name":"имя","arguments":{...}}</tool_call>';",
-    "''"
-  );
-
-  setTimeout(() => { window.syncVaEngineUi(); }, 250);
-})();
-
-</script>
-</body><script>' +
+        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out"></body><script>' +
           'const out=document.getElementById("out");' +
           'console.log=(...a)=>{out.textContent+=a.map(x=>typeof x==="object"?JSON.stringify(x,null,2):String(x)).join(" ")+"\\n";};' +
           'window.onerror=(m,s,l)=>{out.textContent+="ОШИБКА: "+m+" (стр. "+l+")\\n";parent.postMessage({voltSbErr:m+" (строка "+l+")"},"*");};' +
@@ -9123,7 +8922,7 @@ setTimeout(updateMcpBtnBadge, 350);
       <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="vaSbTitle">Предпросмотр</div>
       <div style="font-size:11px;color:var(--sub)">Живой запуск HTML/CSS/JS</div>
     </div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+    <div style="display:flex;gap:8px">
       <button type="button" class="btn sec" id="vaSbWidthBtn" style="width:auto;padding:6px 9px;font-size:11.5px" onclick="toggleVaSandboxWidth()">📱</button>
       <button type="button" class="btn sec" id="vaSbFixBtn" style="display:none;width:auto;padding:6px 10px;font-size:11.5px;border-color:var(--warn);color:var(--warn)" onclick="fixSandboxErrorWithAgent()">🛠 Исправить</button>
       <button type="button" class="btn sec" style="width:auto;padding:6px 10px;font-size:12px" onclick="reloadVaSandbox()">↻</button>
@@ -9134,5 +8933,365 @@ setTimeout(updateMcpBtnBadge, 350);
   <div id="vaSbConsole" style="max-height:90px;overflow-y:auto;padding:6px 12px;font-family:monospace;font-size:11px;background:#111318;color:#94a3b8;border-top:1px solid var(--brd)">Консоль: ошибок нет</div>
 </div>
 
+<script>
+
+/* === VOLT AGENT STUDIO PRO: CLOUD ENGINE, FILE EDITOR, PRESETS & SANDBOX SELF-HEAL === */
+(function(){
+  const VA_ENG_KEY = 'volt_va_engine_v1';
+  let vaEnginePref = localStorage.getItem(VA_ENG_KEY) || 'auto';
+  let vaCloudWaiting = false;
+  let vaCloudDoneTimer = null;
+  let _proLastSbFile = '';
+  let _proLastSbCwd = '.';
+  let _proLastSbErr = '';
+  let _proSbWide = false;
+  let _vaActiveFile = '';
+  let _vaActiveFileCwd = '.';
+  let _vaEditorOpen = false;
+
+  if (!localStorage.getItem('volt_cpu_default_v1')) {
+    localStorage.setItem('volt_cpu_default_v1', '1');
+    localStorage.setItem('volt_compute_backend', 'cpu');
+    if (typeof computeBackend !== 'undefined') computeBackend = 'cpu';
+    if (window.VoltAndroid && typeof VoltAndroid.setComputeBackend === 'function') {
+      try { VoltAndroid.setComputeBackend('cpu'); } catch (_) {}
+    }
+  }
+
+  function hasValidCloud() {
+    return typeof cloudCfg !== 'undefined' && !!(cloudCfg && cloudCfg.enabled && cloudCfg.url && cloudCfg.model);
+  }
+
+  window.getVaEffectiveEngine = function() {
+    if (vaEnginePref === 'cloud') return hasValidCloud() ? 'cloud' : 'local';
+    if (vaEnginePref === 'local') return 'local';
+    if (typeof activeId !== 'undefined' && String(activeId || '').startsWith('cloud:') && hasValidCloud()) return 'cloud';
+    if ((typeof activeId === 'undefined' || !activeId) && hasValidCloud()) return 'cloud';
+    return 'local';
+  };
+
+  window.syncVaEngineUi = function() {
+    const btn = document.getElementById('vaEngineBtn');
+    const badge = document.getElementById('vaModelBadge');
+    const eff = window.getVaEffectiveEngine();
+    if (btn) {
+      if (vaEnginePref === 'cloud') {
+        btn.className = 'va-pill on';
+        btn.innerHTML = '<span>☁ Облако</span>';
+      } else if (vaEnginePref === 'local') {
+        btn.className = 'va-pill';
+        btn.innerHTML = '<span>🖥 CPU</span>';
+      } else {
+        btn.className = 'va-pill' + (eff === 'cloud' ? ' on' : '');
+        btn.innerHTML = eff === 'cloud' ? '<span>⚡ Авто: Облако</span>' : '<span>⚡ Авто: CPU</span>';
+      }
+    }
+    if (badge) {
+      if (eff === 'cloud' && typeof cloudCfg !== 'undefined') {
+        const pName = (typeof CLOUD_PRESETS !== 'undefined' && CLOUD_PRESETS[cloudCfg.provider]) ? CLOUD_PRESETS[cloudCfg.provider].name : 'Cloud';
+        badge.innerText = '☁ ' + pName + ' • ' + (cloudCfg.model || '');
+      } else if (typeof activeId !== 'undefined' && activeId && typeof models !== 'undefined') {
+        const m = models.find(x => x.id === activeId);
+        badge.innerText = '🖥 ' + (m ? (m.name || m.id) : activeId);
+      } else {
+        badge.innerText = hasValidCloud() ? '☁ Готово к облаку' : 'Выбери модель';
+      }
+    }
+  };
+
+  window.toggleVaEngine = function() {
+    const order = ['auto', 'cloud', 'local'];
+    vaEnginePref = order[(order.indexOf(vaEnginePref) + 1) % order.length];
+    localStorage.setItem(VA_ENG_KEY, vaEnginePref);
+    window.syncVaEngineUi();
+    if (vaEnginePref === 'cloud' && !hasValidCloud()) {
+      if (typeof showToast === 'function') showToast('Сначала настрой оператора в Хабе API');
+    } else if (typeof showToast === 'function') {
+      const labels = { auto: 'Авто (Облако если активно, иначе CPU)', cloud: 'Принудительно Облако', local: 'Принудительно Локальный CPU' };
+      showToast(labels[vaEnginePref]);
+    }
+  };
+
+  if (typeof window.sendVaTask === 'function') {
+    const _origSendVaTask = window.sendVaTask;
+    window.sendVaTask = function() {
+      if ((typeof activeId === 'undefined' || !activeId) && window.getVaEffectiveEngine() === 'cloud' && hasValidCloud()) {
+        activeId = 'cloud:' + cloudCfg.model;
+      }
+      window.syncVaEngineUi();
+      return _origSendVaTask.apply(this, arguments);
+    };
+  }
+
+  if (typeof window.onVaModelDone === 'function') {
+    const _origVaDone = window.onVaModelDone;
+    window.onVaModelDone = function() {
+      vaCloudWaiting = false;
+      clearTimeout(vaCloudDoneTimer);
+      return _origVaDone.apply(this, arguments);
+    };
+  }
+
+  if (typeof window.onNativeToken !== 'function') {
+    window.onNativeToken = function(tok) {
+      if (typeof window.onVoltToken === 'function') window.onVoltToken(tok);
+    };
+  }
+
+  if (window.VoltAndroid && typeof VoltAndroid.sendPrompt === 'function' && typeof VoltAndroid.sendCloudPrompt === 'function') {
+    const _origSendPrompt = VoltAndroid.sendPrompt.bind(VoltAndroid);
+    VoltAndroid.sendPrompt = function(prompt, sysPrompt, imgData, temp, topP, maxTokens) {
+      if (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent' && window.getVaEffectiveEngine() === 'cloud' && hasValidCloud()) {
+        const msgs = [
+          { role: 'system', content: sysPrompt || 'Ты автономный агент Volt AI.' },
+          { role: 'user', content: prompt || '' }
+        ];
+        vaCloudWaiting = true;
+        clearTimeout(vaCloudDoneTimer);
+        vaCloudDoneTimer = setTimeout(() => {
+          if (vaCloudWaiting && typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent' && typeof window.onVaModelDone === 'function') {
+            window.onVaModelDone();
+          }
+        }, 65000);
+        try {
+          VoltAndroid.sendCloudPrompt(
+            cloudCfg.url,
+            cloudCfg.key || '',
+            cloudCfg.model,
+            JSON.stringify(msgs),
+            Number(temp) || 0.2,
+            Number(topP) || 0.9,
+            Number(maxTokens) || 3072
+          );
+          return;
+        } catch (_) {
+          vaCloudWaiting = false;
+          clearTimeout(vaCloudDoneTimer);
+        }
+      }
+      return _origSendPrompt(prompt, sysPrompt, imgData, temp, topP, maxTokens);
+    };
+  }
+
+  if (typeof window.onNativeStats === 'function') {
+    const _origOnStats = window.onNativeStats;
+    window.onNativeStats = function() {
+      const r = _origOnStats.apply(this, arguments);
+      if (vaCloudWaiting && typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent') {
+        setTimeout(() => {
+          if (vaCloudWaiting && typeof window.onVaModelDone === 'function') {
+            window.onVaModelDone();
+          }
+        }, 120);
+      }
+      return r;
+    };
+  }
+
+  if (window.VoltAndroid && typeof VoltAndroid.readWorkspaceFilePreview === 'function') {
+    const _origReadPrev = VoltAndroid.readWorkspaceFilePreview.bind(VoltAndroid);
+    VoltAndroid.readWorkspaceFilePreview = function(relPath, subDir) {
+      const txt = _origReadPrev(relPath, subDir);
+      if (relPath) {
+        _vaActiveFile = String(relPath);
+        _vaActiveFileCwd = subDir || (typeof vaCwd !== 'undefined' ? vaCwd : '.');
+        _vaEditorOpen = false;
+        const bar = document.getElementById('vaFileEditorBar');
+        const nm = document.getElementById('vaFileActiveName');
+        const runBtn = document.getElementById('vaFileRunBtn');
+        const ed = document.getElementById('vaFileEditor');
+        const saveBtn = document.getElementById('vaFileSaveBtn');
+        const editBtn = document.getElementById('vaFileEditBtn');
+        if (bar) bar.style.display = 'flex';
+        if (nm) nm.innerText = _vaActiveFile;
+        if (runBtn) runBtn.style.display = /\.(html?|htm|js)$/i.test(_vaActiveFile) ? 'inline-flex' : 'none';
+        if (ed) ed.style.display = 'none';
+        if (saveBtn) saveBtn.style.display = 'none';
+        if (editBtn) editBtn.innerText = '✏️ Код';
+      }
+      return txt;
+    };
+  }
+
+  window.toggleVaFileEditor = function() {
+    if (!_vaActiveFile) return;
+    const prev = document.getElementById('vaFilePreview');
+    const ed = document.getElementById('vaFileEditor');
+    const saveBtn = document.getElementById('vaFileSaveBtn');
+    const editBtn = document.getElementById('vaFileEditBtn');
+    _vaEditorOpen = !_vaEditorOpen;
+    if (_vaEditorOpen) {
+      if (ed) {
+        ed.value = prev ? prev.innerText : '';
+        ed.style.display = 'block';
+      }
+      if (prev) prev.style.display = 'none';
+      if (saveBtn) saveBtn.style.display = 'inline-flex';
+      if (editBtn) editBtn.innerText = '👁 Просмотр';
+    } else {
+      if (ed) ed.style.display = 'none';
+      if (prev) prev.style.display = 'block';
+      if (saveBtn) saveBtn.style.display = 'none';
+      if (editBtn) editBtn.innerText = '✏️ Код';
+    }
+  };
+
+  window.saveActiveVaFile = function() {
+    if (!_vaActiveFile || !window.VoltAndroid || !VoltAndroid.executeAgentAction) return;
+    const ed = document.getElementById('vaFileEditor');
+    const prev = document.getElementById('vaFilePreview');
+    const content = ed ? ed.value : '';
+    try {
+      const res = VoltAndroid.executeAgentAction(JSON.stringify({
+        action: 'write_file',
+        target: _vaActiveFile,
+        content: content,
+        cwd: _vaActiveFileCwd || '.'
+      }));
+      if (prev) prev.innerText = content;
+      if (typeof showToast === 'function') showToast('💾 Сохранено: ' + _vaActiveFile);
+      if (typeof refreshVaFiles === 'function') refreshVaFiles();
+      return res;
+    } catch (e) {
+      if (typeof showToast === 'function') showToast('Ошибка сохранения: ' + e);
+    }
+  };
+
+  window.runActiveVaFile = function() {
+    if (_vaActiveFile && typeof window.openVaHtmlSandbox === 'function') {
+      window.openVaHtmlSandbox(_vaActiveFile, _vaActiveFileCwd || '.');
+    }
+  };
+
+  window.runLastHtmlFromStudio = function() {
+    if (_proLastSbFile && typeof window.openVaHtmlSandbox === 'function') {
+      window.openVaHtmlSandbox(_proLastSbFile, _proLastSbCwd || '.');
+      return;
+    }
+    if (_vaActiveFile && /\.(html?|htm|js)$/i.test(_vaActiveFile) && typeof window.openVaHtmlSandbox === 'function') {
+      window.openVaHtmlSandbox(_vaActiveFile, _vaActiveFileCwd || '.');
+      return;
+    }
+    try {
+      if (window.VoltAndroid && VoltAndroid.getWorkspaceFilesJson) {
+        const cwd = typeof vaCwd !== 'undefined' ? vaCwd : '.';
+        const data = JSON.parse(VoltAndroid.getWorkspaceFilesJson(cwd));
+        const files = (data && data.files) ? data.files : [];
+        const htmlFile = files.find(f => !f.isDir && /\.html?$/i.test(f.name || ''));
+        if (htmlFile && typeof window.openVaHtmlSandbox === 'function') {
+          window.openVaHtmlSandbox(htmlFile.name, cwd);
+          return;
+        }
+      }
+    } catch (_) {}
+    if (typeof showToast === 'function') showToast('Сначала создай HTML-файл в воркспейсе');
+  };
+
+  window.vaQuickFollowup = function(promptText) {
+    const inp = document.getElementById('vaInp');
+    if (inp) {
+      inp.value = promptText;
+      inp.style.height = 'auto';
+      inp.style.height = Math.min(130, inp.scrollHeight) + 'px';
+    }
+    if (typeof sendVaTask === 'function') sendVaTask();
+  };
+
+  if (typeof window.renderVaEmptyIfNeeded === 'function') {
+    const _origRenderEmpty = window.renderVaEmptyIfNeeded;
+    window.renderVaEmptyIfNeeded = function() {
+      _origRenderEmpty.apply(this, arguments);
+      window.syncVaEngineUi();
+      const tl = document.getElementById('vaTimeline');
+      if (tl && !tl.dataset.proStarterDone && tl.children.length > 0) {
+        tl.dataset.proStarterDone = '1';
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px';
+        const starters = [
+          ['🧮 Калькулятор + графики', 'Создай в воркспейсе файл calculator.html с тёмным современным интерфейсом, калькулятором, историей вычислений и кнопками степеней/корня.'],
+          ['🎮 Неоновая аркада', 'Создай в воркспейсе файл arcade.html — плавную 2D-игру на HTML5 Canvas с управлением касаниями и свайпами, счётом и рестартом.'],
+          ['📐 Симулятор физики', 'Создай в воркспейсе файл physics_lab.html — интерактивный симулятор броска тела под углом с ползунками скорости, угла, гравитации и траекторией на Canvas.'],
+          ['🐍 Python-анализатор', 'Создай в воркспейсе скрипт analyzer.py для анализа текстовых файлов и логов (подсчёт строк, слов и частых ошибок).']
+        ];
+        starters.forEach(([title, task]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'hub-prov';
+          b.style.padding = '9px 10px';
+          b.innerHTML = '<span class="hub-prov-name">' + title + '</span><span class="hub-prov-sub">Запустить в студии</span>';
+          b.onclick = () => window.vaQuickFollowup(task);
+          bar.appendChild(b);
+        });
+        tl.appendChild(bar);
+      }
+    };
+  }
+
+  window.toggleVaSandboxWidth = function() {
+    _proSbWide = !_proSbWide;
+    const frame = document.getElementById('vaSbFrame');
+    const btn = document.getElementById('vaSbWidthBtn');
+    if (frame) {
+      frame.style.maxWidth = _proSbWide ? '100%' : '460px';
+      frame.style.width = '100%';
+      frame.style.margin = _proSbWide ? '0' : '0 auto';
+      frame.style.borderLeft = _proSbWide ? 'none' : '1px solid var(--brd)';
+      frame.style.borderRight = _proSbWide ? 'none' : '1px solid var(--brd)';
+    }
+    if (btn) btn.innerText = _proSbWide ? '💻' : '📱';
+  };
+
+  window.fixSandboxErrorWithAgent = function() {
+    const errTxt = _proLastSbErr || 'Ошибка выполнения в превью';
+    const targetFile = _proLastSbFile || 'index.html';
+    if (typeof closeVaSandbox === 'function') closeVaSandbox();
+    if (typeof openAgentStudio === 'function') openAgentStudio();
+    setTimeout(() => {
+      window.vaQuickFollowup('Файл ' + targetFile + ' упал в превью с ошибкой: ' + errTxt + '. Прочитай файл, исправь причину и сохрани рабочий код.');
+    }, 180);
+  };
+
+  if (typeof window.openVaHtmlSandbox === 'function') {
+    const _prevOpenSb = window.openVaHtmlSandbox;
+    window.openVaHtmlSandbox = function(fileName, cwd) {
+      _proLastSbFile = fileName || '';
+      _proLastSbCwd = cwd || (typeof vaCwd !== 'undefined' ? vaCwd : '.');
+      _proLastSbErr = '';
+      const fixBtn = document.getElementById('vaSbFixBtn');
+      if (fixBtn) fixBtn.style.display = 'none';
+      const res = _prevOpenSb.apply(this, arguments);
+      const frame = document.getElementById('vaSbFrame');
+      if (frame) {
+        frame.style.maxWidth = _proSbWide ? '100%' : '460px';
+        frame.style.width = '100%';
+        frame.style.margin = _proSbWide ? '0' : '0 auto';
+        const curDoc = frame.srcdoc || '';
+        if (curDoc && !curDoc.includes('__voltProSbHook')) {
+          const openTag = '<scr' + 'ipt>';
+          const closeTag = '</scr' + 'ipt>';
+          const extraHook = openTag + 'window.__voltProSbHook=1;(function(){' +
+            'function rep(m){try{parent.postMessage({voltSbErr:String(m)},"*");}catch(_){}}' +
+            'window.addEventListener("unhandledrejection",function(ev){rep("Promise: "+(ev.reason&&(ev.reason.message||ev.reason)||"ошибка"));});' +
+            'var _ce=console.error;console.error=function(){try{rep(Array.from(arguments).map(function(x){return typeof x==="object"?JSON.stringify(x):String(x);}).join(" "));}catch(_){}if(_ce)_ce.apply(console,arguments);};' +
+            '})();' + closeTag;
+          frame.srcdoc = curDoc.includes('<head>') ? curDoc.replace('<head>', '<head>' + extraHook) : (extraHook + curDoc);
+        }
+      }
+      return res;
+    };
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.voltSbErr) {
+      _proLastSbErr = String(e.data.voltSbErr);
+      const fixBtn = document.getElementById('vaSbFixBtn');
+      if (fixBtn) fixBtn.style.display = 'inline-flex';
+    }
+  });
+
+  setTimeout(() => { window.syncVaEngineUi(); }, 260);
+})();
+
+</script>
 </body>
 </html>
