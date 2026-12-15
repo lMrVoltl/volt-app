@@ -3506,7 +3506,7 @@ async function send() {
           visionDataUrl = pendingAttachment.dataUrl;
           llmText = (txt ? txt + '. ' : '') + 'Опиши словами на русском языке, что изображено на этой фотографии (без координат).';
         } else {
-          llmText = (txt || 'Что на фото?') + (pendingAttachment.extracted ? '\n\n[Текст с фото]:\n' + pendingAttachment.extracted : '\n\n[Внимание: включена текстовая модель ' + activeModelObj.name + ' без Vision.]');
+          llmText = (txt || 'Что на фото?') + (pendingAttachment.extracted ? '\n\n[Текст с фото]:\n' + pendingAttachment.extracted : '\n\n[Внимание: включена текстовая модель ' + (activeModelObj ? activeModelObj.name : String(activeId || 'Cloud').replace(/^cloud:/, '')) + ' без Vision.]');
         }
       }
       clearAttachment();
@@ -3558,15 +3558,15 @@ async function send() {
       const obs = getScreenObservation();
       const appsCtx = getRealAppsContext();
       const agentPrompt = `<|im_start|>user\nЦель: ${agentGoal}\nШаг ${agentStep}/${MAX_AGENT_STEPS}.\n${appsCtx}\nЭкран: ${obs.text}<|im_end|>\n<|im_start|>assistant\n`;
-      VoltAndroid.sendPrompt(agentPrompt, AGENT_SYS_PROMPT, visionDataUrl, 0.1, cfg.topP, 384);
+      window.voltSendPrompt(agentPrompt, AGENT_SYS_PROMPT, visionDataUrl, 0.1, cfg.topP, 384);
     } else {
       const recent = c.messages.slice(-8).map(m =>
         m.role === 'user'
           ? '<|im_start|>user\n' + m.llmText + '<|im_end|>\n'
           : '<|im_start|>assistant\n' + m.text + '<|im_end|>\n'
       ).join('');
-      const fullSysPrompt = buildSystemPrompt(activeModelObj);
-      VoltAndroid.sendPrompt(recent, fullSysPrompt, visionDataUrl, cfg.temp, cfg.topP, cfg.maxTokens);
+      const fullSysPrompt = buildSystemPrompt(activeModelObj || { id: activeId, name: String(activeId || 'Cloud').replace(/^cloud:/, ''), vision: false });
+      window.voltSendPrompt(recent, fullSysPrompt, visionDataUrl, cfg.temp, cfg.topP, cfg.maxTokens);
     }
   } catch (err) {
     setGenerating(false);
@@ -3717,7 +3717,7 @@ window.onVoltDone = () => {
           }
           const nextPrompt = `<|im_start|>user\nЦель: ${agentGoal}\nСделано:\n${agentHistory.join('\n')}\n\nШаг ${agentStep}/${MAX_AGENT_STEPS}. Экран:\n${obs.text}<|im_end|>\n<|im_start|>assistant\n`;
           appendBotPlaceholder(nextVisionImg ? ('👁 Шаг ' + agentStep + '/' + MAX_AGENT_STEPS + ' (смотрю экран)...') : ('🤖 Шаг ' + agentStep + '/' + MAX_AGENT_STEPS + '...'));
-          VoltAndroid.sendPrompt(nextPrompt, AGENT_SYS_PROMPT, nextVisionImg, 0.1, cfg.topP, 384);
+          window.voltSendPrompt(nextPrompt, AGENT_SYS_PROMPT, nextVisionImg, 0.1, cfg.topP, 384);
         }, 1200);
         return;
       } catch (e) {}
@@ -4192,7 +4192,7 @@ function runVaNextStep() {
 
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
-  VoltAndroid.sendPrompt(userPrompt, buildVaSystemPrompt(), '', vaMode === 'device' ? 0.15 : 0.2, 0.9, vaMode === 'device' ? 640 : 2048);
+  window.voltSendPrompt(userPrompt, buildVaSystemPrompt(), '', vaMode === 'device' ? 0.15 : 0.2, 0.9, vaMode === 'device' ? 640 : 2048);
 }
 
 function onVaToken(tok) {
@@ -4241,7 +4241,7 @@ function startVaDirectCodeGen(targetPath) {
 
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
-  VoltAndroid.sendPrompt(usrCode, sysCode, '', 0.25, 0.9, 16384);
+  window.voltSendPrompt(usrCode, sysCode, '', 0.25, 0.9, 16384);
 }
 
 function onVaModelDone() {
@@ -9532,6 +9532,63 @@ setTimeout(updateMcpBtnBadge, 350);
   document.addEventListener('DOMContentLoaded', fixLbl);
   setTimeout(fixLbl, 600);
 })();
+
+</script>
+<script>
+
+/* === VOLT CLOUD/LOCAL DISPATCHER === */
+window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens) {
+  const isAgent = (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent');
+  const hasCloud = (typeof cloudCfg !== 'undefined' && cloudCfg && cloudCfg.url && cloudCfg.model);
+  let useCloud = false;
+  if (isAgent) {
+    if (typeof window.getVaEffectiveEngine === 'function') {
+      useCloud = (window.getVaEffectiveEngine() === 'cloud') && hasCloud;
+    } else {
+      useCloud = String(activeId || '').startsWith('cloud:') && hasCloud;
+    }
+  } else {
+    useCloud = String(activeId || '').startsWith('cloud:') && hasCloud;
+  }
+
+  if (useCloud && window.VoltAndroid && typeof VoltAndroid.sendCloudPrompt === 'function') {
+    const msgs = [];
+    if (sysPrompt) msgs.push({ role: 'system', content: String(sysPrompt) });
+    const raw = String(formattedHistory || '');
+    if (raw.includes('<|im_start|>')) {
+      const parts = raw.split('<|im_start|>');
+      for (const p of parts) {
+        if (p.startsWith('user\n')) {
+          const u = p.slice(5).replace(/<\|im_end\|>[\s\S]*$/, '').trim();
+          if (u) msgs.push({ role: 'user', content: u });
+        } else if (p.startsWith('assistant\n')) {
+          const a = p.slice(10).replace(/<\|im_end\|>[\s\S]*$/, '').trim();
+          if (a) msgs.push({ role: 'assistant', content: a });
+        }
+      }
+    } else if (raw.trim()) {
+      msgs.push({ role: 'user', content: raw.trim() });
+    }
+    if (!msgs.some(m => m.role === 'user')) {
+      msgs.push({ role: 'user', content: raw.trim() || 'Привет' });
+    }
+    const cloudMaxTok = Math.min(Math.max(Number(maxTokens) || 2048, 256), 8192);
+    VoltAndroid.sendCloudPrompt(
+      cloudCfg.url,
+      cloudCfg.key || '',
+      cloudCfg.model,
+      JSON.stringify(msgs),
+      Number(temp) || 0.4,
+      Number(topP) || 0.9,
+      cloudMaxTok
+    );
+    return;
+  }
+
+  if (window.VoltAndroid && typeof VoltAndroid.sendPrompt === 'function') {
+    VoltAndroid.sendPrompt(formattedHistory, sysPrompt, imgBase64 || '', Number(temp) || 0.4, Number(topP) || 0.9, Number(maxTokens) || 2048);
+  }
+};
 
 </script>
 </body>

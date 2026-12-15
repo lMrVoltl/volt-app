@@ -2794,7 +2794,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun stopGeneration() { nativeStop(); stopCloudGeneration(); }
+        fun stopGeneration() {
+            try { cloudCall?.cancel() } catch (_: Exception) {} nativeStop(); stopCloudGeneration(); }
 
         @JavascriptInterface
         fun unloadModel() {
@@ -2892,6 +2893,7 @@ class MainActivity : AppCompatActivity() {
                     val ttft = if (firstTokenMs > tStart) (firstTokenMs - tStart) else 0L
                     runOnUiThread {
                         webView.evaluateJavascript("window.onNativeStats($tokenCount, $tps, ${elapsedSec}, 0, '')", null)
+                        webView.evaluateJavascript("if(typeof window.onVoltDone==='function' && (typeof activeGenTarget==='undefined' || activeGenTarget!=='agent')) window.onVoltDone();", null)
                     }
                 } catch (e: Exception) {
                     if (cloudCall?.isCanceled() != true) {
@@ -2899,6 +2901,7 @@ class MainActivity : AppCompatActivity() {
                         runOnUiThread {
                             webView.evaluateJavascript("window.onNativeToken('\n⚠️ ' + $qErr)", null)
                             webView.evaluateJavascript("window.onNativeStats(0, 0.0, 0.0, 0, '')", null)
+                            webView.evaluateJavascript("if(typeof window.onVoltDone==='function' && (typeof activeGenTarget==='undefined' || activeGenTarget!=='agent')) window.onVoltDone();", null)
                         }
                     }
                 } finally {
