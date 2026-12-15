@@ -2874,7 +2874,7 @@ class MainActivity : AppCompatActivity() {
                                 val choices = obj.optJSONArray("choices") ?: continue
                                 if (choices.length() == 0) continue
                                 val delta = choices.getJSONObject(0).optJSONObject("delta") ?: continue
-                                val chunk = delta.optString("content", "")
+                                val chunk = if (delta.isNull("content")) "" else delta.optString("content", "")
                                 if (chunk.isNotEmpty()) {
                                     if (firstTokenMs == 0L) firstTokenMs = System.currentTimeMillis()
                                     tokenCount++

@@ -6739,6 +6739,8 @@ window.activateCloudModel = function() {
   if (curEl) curEl.innerText = '☁ ' + cloudCfg.model;
   syncCloudUi();
   updateRamModelStatus();
+  if (typeof renderCurrentChat === 'function') renderCurrentChat();
+  if (typeof syncVaEngineUi === 'function') syncVaEngineUi();
   VOLT_SFX.play('done');
   showToast('Активна облачная модель: ' + cloudCfg.model);
   closeSheets();
