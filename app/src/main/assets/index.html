@@ -1312,6 +1312,123 @@
   .hub-mchip.active{border-color:var(--acc);color:var(--acc);background:rgba(168,199,250,.12)}
 
 </style>
+
+<style id="voltVizStyles">
+.vv-card {
+  margin: 10px 0;
+  border-radius: 16px;
+  border: 1px solid var(--brd, rgba(255,255,255,.12));
+  background: #111318;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0,0,0,.25);
+}
+.vv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(255,255,255,.04);
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+.vv-title {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vv-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.vv-btn {
+  background: rgba(255,255,255,.08);
+  color: #e2e8f0;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.vv-btn:active { opacity: .7; transform: scale(.96); }
+.vv-stage {
+  position: relative;
+  width: 100%;
+  height: 310px;
+  overflow: hidden;
+  touch-action: none;
+  background: #111318;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.vv-svg-wrap {
+  transform-origin: center center;
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.vv-svg-wrap svg {
+  max-width: 96%;
+  max-height: 96%;
+  width: auto;
+  height: auto;
+  display: block;
+}
+.vv-iframe {
+  width: 100%;
+  height: 360px;
+  border: 0;
+  display: block;
+  background: #111318;
+}
+#voltVizModal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #0b0d12;
+  display: none;
+  flex-direction: column;
+}
+#voltVizModal.open { display: flex; }
+.vv-m-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  background: #141821;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+  color: #f1f5f9;
+  font-size: 14px;
+  font-weight: 600;
+}
+.vv-m-body {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vv-m-body .vv-stage { height: 100%; }
+.vv-m-body .vv-iframe { height: 100%; }
+</style>
+
 </head>
 <body>
 <div class="vu-ambient" id="voltAmbientBg" data-grad="gemini" aria-hidden="true">
@@ -3506,7 +3623,7 @@ async function send() {
           visionDataUrl = pendingAttachment.dataUrl;
           llmText = (txt ? txt + '. ' : '') + 'Опиши словами на русском языке, что изображено на этой фотографии (без координат).';
         } else {
-          llmText = (txt || 'Что на фото?') + (pendingAttachment.extracted ? '\n\n[Текст с фото]:\n' + pendingAttachment.extracted : '\n\n[Внимание: включена текстовая модель ' + (activeModelObj ? activeModelObj.name : String(activeId || 'Cloud').replace(/^cloud:/, '')) + ' без Vision.]');
+          llmText = (txt || 'Что на фото?') + (pendingAttachment.extracted ? '\n\n[Текст с фото]:\n' + pendingAttachment.extracted : '\n\n[Внимание: включена текстовая модель ' + (activeModelObj ? (activeModelObj ? activeModelObj.name : String(activeId || 'Cloud').replace(/^cloud:/, '')) : String(activeId || 'Cloud').replace(/^cloud:/, '')) + ' без Vision.]');
         }
       }
       clearAttachment();
@@ -9589,6 +9706,286 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     VoltAndroid.sendPrompt(formattedHistory, sysPrompt, imgBase64 || '', Number(temp) || 0.4, Number(topP) || 0.9, Number(maxTokens) || 2048);
   }
 };
+
+</script>
+<script>
+
+/* === VOLT INTERACTIVE VECTOR ENGINE === */
+(function() {
+  // 1. Добавляем инструкцию по векторной графике в buildSystemPrompt
+  if (typeof window.buildSystemPrompt === 'function') {
+    const _origBuildSys = window.buildSystemPrompt;
+    window.buildSystemPrompt = function(modelObj) {
+      const base = _origBuildSys.apply(this, arguments) || '';
+      const vizHint =
+        '\n\nИНТЕРАКТИВНАЯ ВЕКТОРНАЯ ГРАФИКА:\n' +
+        'Если пользователь просит построить график, схему, чертёж, физическую/оптическую модель или интерактивную визуализацию:\n' +
+        '1) Для статичной схемы или чертежа используй блок ```svg с тегом <svg viewBox="0 0 600 400" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)"> (тёмный фон #111318, чёткие контрастные линии и подписи на русском).\n' +
+        '2) Для интерактивного графика (с зумом, сдвигом и координатами) или физической/оптической симуляции (например, перетаскивание линз, изменение фокусного расстояния, ползунки) используй блок ```volt-viz с компактным самодостаточным HTML+SVG+JS (без внешних CDN, с поддержкой touch/pointer: pointerdown/pointermove/pointerup, touch-action:none, ширина 100%, тёмная тема #111318).';
+      return base + vizHint;
+    };
+  }
+
+  function ensureModal() {
+    let m = document.getElementById('voltVizModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'voltVizModal';
+    m.innerHTML =
+      '<div class="vv-m-head">' +
+        '<span id="vvModalTitle">Интерактивная графика</span>' +
+        '<div class="vv-tools">' +
+          '<button type="button" class="vv-btn" id="vvModalReset" style="display:none">↻ Сброс</button>' +
+          '<button type="button" class="vv-btn" id="vvModalClose">✕ Закрыть</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vv-m-body" id="vvModalBody"></div>';
+    document.body.appendChild(m);
+    document.getElementById('vvModalClose').onclick = () => {
+      m.classList.remove('open');
+      document.getElementById('vvModalBody').innerHTML = '';
+    };
+    return m;
+  }
+
+  function wrapVizDoc(raw) {
+    if (/<html[\s>]/i.test(raw) || /<!doctype\s+html/i.test(raw)) return raw;
+    return '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
+      '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:#111318;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:none;}</style>' +
+      '</head><body>' + raw + '</body></html>';
+  }
+
+  function attachPanZoom(stage, wrap, zoomLabel) {
+    let scale = 1, tx = 0, ty = 0;
+    let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+    let pinchDist = 0, pinchScale = 1;
+
+    const apply = () => {
+      scale = Math.min(6, Math.max(0.4, scale));
+      wrap.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      if (zoomLabel) zoomLabel.textContent = Math.round(scale * 100) + '%';
+    };
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        dragging = true;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        stx = tx; sty = ty;
+      } else if (e.touches.length === 2) {
+        dragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchDist = Math.hypot(dx, dy) || 1;
+        pinchScale = scale;
+      }
+    }, { passive: true });
+
+    stage.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && dragging) {
+        tx = stx + (e.touches[0].clientX - sx);
+        ty = sty + (e.touches[0].clientY - sy);
+        apply();
+      } else if (e.touches.length === 2 && pinchDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        scale = pinchScale * (Math.hypot(dx, dy) / pinchDist);
+        apply();
+      }
+    }, { passive: false });
+
+    stage.addEventListener('touchend', () => { dragging = false; pinchDist = 0; });
+
+    stage.addEventListener('mousedown', (e) => {
+      dragging = true; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      tx = stx + (e.clientX - sx); ty = sty + (e.clientY - sy); apply();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      scale *= (e.deltaY < 0 ? 1.15 : 0.87);
+      apply();
+    }, { passive: false });
+
+    return {
+      zoomIn: () => { scale *= 1.25; apply(); },
+      zoomOut: () => { scale *= 0.8; apply(); },
+      reset: () => { scale = 1; tx = 0; ty = 0; apply(); }
+    };
+  }
+
+  function openFullscreen(mode, raw, title) {
+    const modal = ensureModal();
+    const body = document.getElementById('vvModalBody');
+    const resetBtn = document.getElementById('vvModalReset');
+    document.getElementById('vvModalTitle').textContent = title;
+    body.innerHTML = '';
+
+    if (mode === 'viz') {
+      const ifr = document.createElement('iframe');
+      ifr.className = 'vv-iframe';
+      ifr.setAttribute('sandbox', 'allow-scripts');
+      ifr.srcdoc = wrapVizDoc(raw);
+      body.appendChild(ifr);
+      resetBtn.style.display = 'inline-block';
+      resetBtn.onclick = () => { ifr.srcdoc = wrapVizDoc(raw); };
+    } else {
+      const stage = document.createElement('div');
+      stage.className = 'vv-stage';
+      const wrap = document.createElement('div');
+      wrap.className = 'vv-svg-wrap';
+      wrap.innerHTML = raw;
+      stage.appendChild(wrap);
+      body.appendChild(stage);
+      const ctrl = attachPanZoom(stage, wrap, null);
+      resetBtn.style.display = 'inline-block';
+      resetBtn.onclick = () => ctrl.reset();
+    }
+    modal.classList.add('open');
+  }
+
+  function detectLang(pre, codeEl) {
+    const cls = ((codeEl && codeEl.className) || '') + ' ' + (pre.className || '');
+    const m = cls.match(/language-([a-z0-9_-]+)/i);
+    if (m) return m[1].toLowerCase();
+    const prev = pre.previousElementSibling;
+    if (prev && prev.textContent) {
+      const t = prev.textContent.toLowerCase();
+      if (t.includes('volt-viz')) return 'volt-viz';
+      if (/\bsvg\b/.test(t)) return 'svg';
+    }
+    return '';
+  }
+
+  function buildCard(mode, raw, codeHost) {
+    const card = document.createElement('div');
+    card.className = 'vv-card';
+
+    const bar = document.createElement('div');
+    bar.className = 'vv-bar';
+    const title = mode === 'viz' ? '⚡ Интерактивная сцена' : '📐 Векторная графика (SVG)';
+    bar.innerHTML = '<div class="vv-title">' + title + '</div><div class="vv-tools"></div>';
+    const tools = bar.querySelector('.vv-tools');
+    card.appendChild(bar);
+
+    if (mode === 'viz') {
+      const ifr = document.createElement('iframe');
+      ifr.className = 'vv-iframe';
+      ifr.setAttribute('sandbox', 'allow-scripts');
+      ifr.srcdoc = wrapVizDoc(raw);
+      card.appendChild(ifr);
+
+      const bReset = document.createElement('button');
+      bReset.type = 'button'; bReset.className = 'vv-btn'; bReset.textContent = '↻';
+      bReset.title = 'Сбросить';
+      bReset.onclick = () => { ifr.srcdoc = wrapVizDoc(raw); };
+      tools.appendChild(bReset);
+    } else {
+      const stage = document.createElement('div');
+      stage.className = 'vv-stage';
+      const wrap = document.createElement('div');
+      wrap.className = 'vv-svg-wrap';
+      wrap.innerHTML = raw;
+      stage.appendChild(wrap);
+      card.appendChild(stage);
+
+      const bOut = document.createElement('button');
+      bOut.type = 'button'; bOut.className = 'vv-btn'; bOut.textContent = '−';
+      const bPct = document.createElement('button');
+      bPct.type = 'button'; bPct.className = 'vv-btn'; bPct.textContent = '100%';
+      const bIn = document.createElement('button');
+      bIn.type = 'button'; bIn.className = 'vv-btn'; bIn.textContent = '+';
+
+      const ctrl = attachPanZoom(stage, wrap, bPct);
+      bOut.onclick = () => ctrl.zoomOut();
+      bPct.onclick = () => ctrl.reset();
+      bIn.onclick = () => ctrl.zoomIn();
+      tools.append(bOut, bPct, bIn);
+    }
+
+    const bFull = document.createElement('button');
+    bFull.type = 'button'; bFull.className = 'vv-btn'; bFull.textContent = '⛶';
+    bFull.title = 'На весь экран';
+    bFull.onclick = () => openFullscreen(mode, raw, title);
+
+    const bCode = document.createElement('button');
+    bCode.type = 'button'; bCode.className = 'vv-btn'; bCode.textContent = '</>';
+    bCode.title = 'Показать/скрыть код';
+    codeHost.style.display = 'none';
+    bCode.onclick = () => {
+      codeHost.style.display = (codeHost.style.display === 'none') ? '' : 'none';
+    };
+
+    tools.append(bFull, bCode);
+    return card;
+  }
+
+  window.voltUpgradeVectorBlocks = function() {
+    if (typeof generating !== 'undefined' && generating) return;
+    const chat = document.getElementById('chat');
+    if (!chat) return;
+    chat.querySelectorAll('pre').forEach(pre => {
+      if (pre.dataset.voltVizDone) return;
+      const codeEl = pre.querySelector('code') || pre;
+      const raw = (codeEl.textContent || '').trim();
+      if (!raw || raw.length < 30) return;
+
+      const lang = detectLang(pre, codeEl);
+      let mode = '';
+      if (lang === 'volt-viz' || lang === 'viz' || lang === 'interactive') {
+        mode = 'viz';
+      } else if (/<svg[\s>]/i.test(raw) && /<\/svg>/i.test(raw)) {
+        mode = /<script[\s>]/i.test(raw) ? 'viz' : 'svg';
+      } else if (lang === 'svg') {
+        mode = 'svg';
+      }
+      if (!mode) return;
+
+      pre.dataset.voltVizDone = '1';
+      const host = (pre.parentElement && /code/i.test(pre.parentElement.className || '')) ? pre.parentElement : pre;
+      const card = buildCard(mode, raw, host);
+      host.parentNode.insertBefore(card, host);
+    });
+  };
+
+  // Автозапуск после завершения генерации и при перерисовке чата
+  if (typeof window.onVoltDone === 'function') {
+    const _prevDone = window.onVoltDone;
+    window.onVoltDone = function() {
+      const r = _prevDone.apply(this, arguments);
+      setTimeout(window.voltUpgradeVectorBlocks, 120);
+      return r;
+    };
+  }
+  if (typeof window.renderCurrentChat === 'function') {
+    const _prevRender = window.renderCurrentChat;
+    window.renderCurrentChat = function() {
+      const r = _prevRender.apply(this, arguments);
+      setTimeout(window.voltUpgradeVectorBlocks, 120);
+      return r;
+    };
+  }
+
+  let obsTimer = 0;
+  const startObs = () => {
+    const chat = document.getElementById('chat');
+    if (!chat) { setTimeout(startObs, 500); return; }
+    new MutationObserver(() => {
+      if (typeof generating !== 'undefined' && generating) return;
+      clearTimeout(obsTimer);
+      obsTimer = setTimeout(window.voltUpgradeVectorBlocks, 250);
+    }).observe(chat, { childList: true, subtree: true });
+    setTimeout(window.voltUpgradeVectorBlocks, 400);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObs);
+  else startObs();
+})();
 
 </script>
 </body>
