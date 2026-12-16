@@ -9926,6 +9926,13 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     return card;
   }
 
+  function extractRawCode(codeEl) {
+    const clone = codeEl.cloneNode(true);
+    clone.querySelectorAll('button, .code-copy, .code-hdr').forEach(el => el.remove());
+    clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    return (clone.textContent || '').replace(/\r\n/g, '\n').trim();
+  }
+
   window.voltUpgradeVectorBlocks = function() {
     if (typeof generating !== 'undefined' && generating) return;
     const chat = document.getElementById('chat');
@@ -9933,10 +9940,17 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     chat.querySelectorAll('pre').forEach(pre => {
       if (pre.dataset.voltVizDone) return;
       const codeEl = pre.querySelector('code') || pre;
-      const raw = (codeEl.textContent || '').trim();
+      let raw = extractRawCode(codeEl);
       if (!raw || raw.length < 30) return;
 
-      const lang = detectLang(pre, codeEl);
+      let leadLang = '';
+      const leadMatch = raw.match(/^(volt-viz|viz|interactive|svg|html)\b[ \t]*(?:\n+|(?=<))/i);
+      if (leadMatch) {
+        leadLang = leadMatch[1].toLowerCase();
+        raw = raw.slice(leadMatch[0].length).trim();
+      }
+
+      const lang = leadLang || detectLang(pre, codeEl);
       let mode = '';
       if (lang === 'volt-viz' || lang === 'viz' || lang === 'interactive') {
         mode = 'viz';
