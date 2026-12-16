@@ -2795,7 +2795,8 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun stopGeneration() {
-            try { cloudCall?.cancel() } catch (_: Exception) {} nativeStop(); stopCloudGeneration(); }
+            try { cloudCall?.cancel() } catch (_: Exception) {}
+            nativeStop(); stopCloudGeneration(); }
 
         @JavascriptInterface
         fun unloadModel() {
