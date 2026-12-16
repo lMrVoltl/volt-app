@@ -9845,8 +9845,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       const ifr = document.createElement('iframe');
       ifr.className = 'vv-iframe';
       ifr.setAttribute('sandbox', 'allow-scripts');
-      ifr.srcdoc = wrapVizDoc(raw);
       body.appendChild(ifr);
+      requestAnimationFrame(() => { ifr.srcdoc = wrapVizDoc(raw); });
       resetBtn.style.display = 'inline-block';
       resetBtn.onclick = () => { ifr.srcdoc = wrapVizDoc(raw); };
     } else {
