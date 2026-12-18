@@ -3010,7 +3010,7 @@ window.addEventListener('focus', () => {
 });
 
 const DEFAULT_CFG = {
-  temp: 0.6, topP: 0.9, maxTokens: 1024, threads: 4, ctx: 2048, showStats: true, lightTheme: false, thinking: false, modelNaming: 'volt',
+  temp: 0.6, topP: 0.9, maxTokens: 2048, threads: 4, ctx: 4096, showStats: true, lightTheme: false, thinking: false, modelNaming: 'volt',
   sysPrompt: 'Отвечай чётко, структурированно и по делу на русском языке, используя Markdown.'
 };
 let cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('volt_cfg') || '{}'));
@@ -9950,10 +9950,12 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
   }
 
   window.voltUpgradeVectorBlocks = function() {
-    if (typeof generating !== 'undefined' && generating) return;
     const chat = document.getElementById('chat');
     if (!chat) return;
+    const isGen = (typeof generating !== 'undefined' && generating);
+    const lastMsg = isGen ? chat.lastElementChild : null;
     chat.querySelectorAll('pre').forEach(pre => {
+      if (lastMsg && lastMsg.contains(pre)) return;
       if (pre.dataset.voltVizDone) return;
       const codeEl = pre.querySelector('code') || pre;
       let raw = extractRawCode(codeEl);
@@ -10008,9 +10010,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     const chat = document.getElementById('chat');
     if (!chat) { setTimeout(startObs, 500); return; }
     new MutationObserver(() => {
-      if (typeof generating !== 'undefined' && generating) return;
       clearTimeout(obsTimer);
-      obsTimer = setTimeout(window.voltUpgradeVectorBlocks, 250);
+      obsTimer = setTimeout(window.voltUpgradeVectorBlocks, 200);
     }).observe(chat, { childList: true, subtree: true });
     setTimeout(window.voltUpgradeVectorBlocks, 400);
   };
@@ -10401,7 +10402,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
         const title = is35 ? 'Volt Quantum 3.5 Flash' : 'Volt Quantum 3';
         let sys = 'Ты — ' + title + ' (Volt AI, бренд VOLTAGE). Отвечай на русском, точно и по делу. ' +
           'Для файлов используй <write_file path="...">, для интерактивной графики — блок ```volt-viz ' +
-          '(без символов $ в тексте; в оптике рисуй минимум 3 луча с преломлением в F и перетаскиванием через pointerdown/pointermove). ' +
+          '(без символов $ в тексте; для графиков используй <polyline> или <path>, а не <polygon>, и всегда закрывай </svg>, </div> и ```; в задачах именно про линзы добавляй лучи через фокус F). ' +
           'Если нужны свежие факты, цены, погода или новости — выдай только <search>краткий запрос</search> и жди <search_result>.';
         if (thinkLevel === 'off') sys += '\n/no_think';
         return sys;
@@ -10467,7 +10468,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
           sysPrompt: String(sysPrompt || ''),
           temp: Number(temp || 0.4),
           topP: Number(topP || 0.9),
-          maxTokens: Number(maxTokens || 1024)
+          maxTokens: Number(maxTokens || 2048)
         };
       }
       return _origVoltSend.apply(this, arguments);
@@ -10588,7 +10589,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
     const refineHist = _lastPromptCtx.recent +
       '<|im_start|>assistant\n' + r1Answer + '<|im_end|>\n' +
-      '<|im_start|>user\n[SELF_REFINE] Проверь свой ответ выше на ошибки в физике, математике, логике или коде (проверь формулы, закрытые теги; в volt-viz убери $ и проверь pointerdown/pointermove и 3 луча в оптике). Выдай только исправленный и улучшенный финальный ответ без упоминания проверки.<|im_end|>\n';
+      '<|im_start|>user\n[SELF_REFINE] Проверь свой ответ выше на ошибки в физике, математике, логике или коде (проверь формулы, математическую форму кривой и закрытые теги </svg>, </div>, ```; в volt-viz не используй символ $). Выдай только исправленный и улучшенный финальный ответ без упоминания проверки.<|im_end|>\n';
 
     _origVoltSend(
       refineHist,
@@ -11057,6 +11058,51 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 })();
 </script>
 <!-- VOLT_QUANT_PICKER_END -->
+
+
+<!-- VOLT_VIZ_FS_FIX_START -->
+<style id="volt-viz-fs-fix">
+  #voltVizModal {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    padding: 0 !important;
+    flex-direction: column !important;
+  }
+  #voltVizModal .vv-m-head {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px 14px !important;
+  }
+  #vvModalBody {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+  #vvModalBody > iframe.vv-iframe,
+  #vvModalBody > svg,
+  #vvModalBody > div {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    border: 0 !important;
+    display: block !important;
+  }
+</style>
+<!-- VOLT_VIZ_FS_FIX_END -->
 
 </body>
 </html>
