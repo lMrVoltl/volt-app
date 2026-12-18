@@ -158,9 +158,9 @@ jobs:
           path: |
             app/src/main/cpp/llama.cpp
             app/.cxx
-          key: llama-cxx-v2-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/volt_jni.cpp', 'app/build.gradle.kts') }}
+          key: llama-cxx-v3-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/volt_jni.cpp', 'app/build.gradle.kts') }}
           restore-keys: |
-            llama-cxx-v2-
+            llama-cxx-v3-
 
       - name: Clone llama.cpp (if not cached)
         run: |

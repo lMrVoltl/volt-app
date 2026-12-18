@@ -9977,7 +9977,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
       pre.dataset.voltVizDone = '1';
       const host = (pre.parentElement && /code/i.test(pre.parentElement.className || '')) ? pre.parentElement : pre;
-      const card = buildCard(mode, raw, host);
+      const _safeRaw = (mode === 'viz' && typeof window.voltSanitizeVizHtml === 'function') ? window.voltSanitizeVizHtml(raw) : raw;
+      const card = buildCard(mode, _safeRaw, host);
       host.parentNode.insertBefore(card, host);
     });
   };
@@ -10016,5 +10017,414 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 })();
 
 </script>
+
+<!-- VOLT_Q35_FLASH_PACK_START -->
+<style id="volt-think-pop-css">
+  #voltThinkPopover {
+    position: fixed;
+    z-index: 9999;
+    min-width: 176px;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--card, #181c24);
+    border: 1px solid var(--border, rgba(255,255,255,0.12));
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+  }
+  #voltThinkPopover.open { display: flex; }
+  .v-think-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--txt, #f1f5f9);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background .15s, color .15s;
+  }
+  .v-think-opt:hover, .v-think-opt:active {
+    background: rgba(148,163,184,0.14);
+  }
+  .v-think-opt.active {
+    background: rgba(56,189,248,0.16);
+    color: #38bdf8;
+  }
+  .v-think-opt.active[data-lvl="max"] {
+    background: rgba(168,85,247,0.18);
+    color: #c084fc;
+  }
+  .v-think-opt .v-t-chk {
+    margin-left: auto;
+    opacity: 0;
+  }
+  .v-think-opt.active .v-t-chk {
+    opacity: 1;
+  }
+</style>
+<script id="volt-q35-pack">
+(function() {
+  /* === 1. Санитация volt-viz (чистка $F$, защита HUD и touch-action) === */
+  window.voltSanitizeVizHtml = function(rawHtml) {
+    if (!rawHtml) return rawHtml;
+    const parts = String(rawHtml).split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/gi);
+    const cleaned = parts.map(function(chunk, idx) {
+      if (idx % 2 === 1) return chunk;
+      return chunk.replace(/\$([^$\n]{1,32})\$/g, '<i>$1</i>');
+    }).join('');
+    const guardCss =
+      '<style id="volt-viz-guard">' +
+      '*,*::before,*::after{box-sizing:border-box;}' +
+      'html,body{max-width:100%;overflow-x:hidden;}' +
+      'svg,canvas{display:block;max-width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;}' +
+      '[class*="hud"],[class*="badge"],[class*="status"],[class*="state"]{max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;}' +
+      '</style>';
+    return /<\/head>/i.test(cleaned)
+      ? cleaned.replace(/<\/head>/i, guardCss + '</head>')
+      : (guardCss + cleaned);
+  };
+
+  /* === 2. Меню 3 режимов размышлений (Отключено / Средне / Максимум) === */
+  function loadThinkLevel() {
+    const saved = localStorage.getItem('volt_think_level');
+    if (saved === 'off' || saved === 'medium' || saved === 'max') return saved;
+    return (typeof cfg !== 'undefined' && cfg && cfg.thinking) ? 'medium' : 'off';
+  }
+
+  let thinkLevel = loadThinkLevel();
+
+  function syncThinkCfg() {
+    localStorage.setItem('volt_think_level', thinkLevel);
+    if (typeof cfg !== 'undefined' && cfg) {
+      cfg.thinking = (thinkLevel !== 'off');
+      cfg.thinkLevel = thinkLevel;
+      try { localStorage.setItem('volt_cfg', JSON.stringify(cfg)); } catch (_) {}
+    }
+    const btn = document.getElementById('thinkToggleBtn');
+    if (btn) {
+      if (thinkLevel === 'off') {
+        btn.style.opacity = '0.55';
+        btn.style.color = '';
+        btn.style.filter = '';
+        btn.title = 'Размышления: Отключено';
+      } else if (thinkLevel === 'medium') {
+        btn.style.opacity = '1';
+        btn.style.color = '#38bdf8';
+        btn.style.filter = 'drop-shadow(0 0 6px rgba(56,189,248,0.45))';
+        btn.title = 'Размышления: Средне';
+      } else {
+        btn.style.opacity = '1';
+        btn.style.color = '#c084fc';
+        btn.style.filter = 'drop-shadow(0 0 7px rgba(192,132,252,0.55))';
+        btn.title = 'Размышления: Максимум';
+      }
+    }
+    const pop = document.getElementById('voltThinkPopover');
+    if (pop) {
+      pop.querySelectorAll('.v-think-opt').forEach(function(el) {
+        el.classList.toggle('active', el.getAttribute('data-lvl') === thinkLevel);
+      });
+    }
+  }
+
+  function ensureThinkPopover() {
+    let pop = document.getElementById('voltThinkPopover');
+    if (pop) return pop;
+    pop = document.createElement('div');
+    pop.id = 'voltThinkPopover';
+    const chk = '<svg class="v-t-chk" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const items = [
+      {
+        lvl: 'off',
+        label: 'Отключено',
+        ico: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6 18.4 18.4"/></svg>'
+      },
+      {
+        lvl: 'medium',
+        label: 'Средне',
+        ico: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04Z"/></svg>'
+      },
+      {
+        lvl: 'max',
+        label: 'Максимум',
+        ico: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 5.9L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-2.1L12 2z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>'
+      }
+    ];
+    pop.innerHTML = items.map(function(it) {
+      return '<button type="button" class="v-think-opt" data-lvl="' + it.lvl + '">' +
+        it.ico + '<span>' + it.label + '</span>' + chk + '</button>';
+    }).join('');
+    pop.addEventListener('click', function(e) {
+      const btn = e.target.closest('.v-think-opt');
+      if (!btn) return;
+      thinkLevel = btn.getAttribute('data-lvl') || 'off';
+      syncThinkCfg();
+      pop.classList.remove('open');
+    });
+    document.body.appendChild(pop);
+    document.addEventListener('click', function(e) {
+      if (!pop.classList.contains('open')) return;
+      const trig = document.getElementById('thinkToggleBtn');
+      if (pop.contains(e.target) || (trig && trig.contains(e.target))) return;
+      pop.classList.remove('open');
+    });
+    return pop;
+  }
+
+  window.getVoltThinkLevel = function() { return thinkLevel; };
+
+  window.toggleThinkingMode = function() {
+    const pop = ensureThinkPopover();
+    const isOpen = pop.classList.contains('open');
+    if (isOpen) {
+      pop.classList.remove('open');
+      return;
+    }
+    const trig = document.getElementById('thinkToggleBtn');
+    if (trig) {
+      const r = trig.getBoundingClientRect();
+      pop.style.left = Math.max(10, Math.min(r.left, window.innerWidth - 196)) + 'px';
+      pop.style.bottom = Math.max(64, (window.innerHeight - r.top + 8)) + 'px';
+    }
+    syncThinkCfg();
+    pop.classList.add('open');
+  };
+
+  /* === 3. Компактный системный промпт для Volt Quantum 3 / 3.5 Flash === */
+  if (typeof window.isQwen3Model === 'function') {
+    const _origIsQ3 = window.isQwen3Model;
+    window.isQwen3Model = function(m) {
+      if (_origIsQ3.apply(this, arguments)) return true;
+      const s = ((m && (m.id || '') + ' ' + (m.name || '')) || '').toLowerCase();
+      return s.includes('quantum') || s.includes('qwen3');
+    };
+  }
+
+  if (typeof window.buildSystemPrompt === 'function') {
+    const _prevBuildSys = window.buildSystemPrompt;
+    window.buildSystemPrompt = function(modelObj) {
+      const fullName = ((modelObj && ((modelObj.name || '') + ' ' + (modelObj.id || ''))) || '').toLowerCase();
+      if (fullName.includes('quantum')) {
+        const is35 = fullName.includes('3.5') || fullName.includes('flash');
+        const title = is35 ? 'Volt Quantum 3.5 Flash' : 'Volt Quantum 3';
+        let sys = 'Ты — ' + title + ' (Volt AI, бренд VOLTAGE). Отвечай на русском, точно и по делу. ' +
+          'Для файлов используй <write_file path="...">, для интерактивной графики — блок ```volt-viz ' +
+          '(без символов $ в тексте; в оптике рисуй минимум 3 луча с преломлением в F и перетаскиванием через pointerdown/pointermove). ' +
+          'Если нужны свежие факты, цены, погода или новости — выдай только <search>краткий запрос</search> и жди <search_result>.';
+        if (thinkLevel === 'off') sys += '\n/no_think';
+        return sys;
+      }
+      let out = _prevBuildSys.apply(this, arguments) || '';
+      if (thinkLevel === 'off') {
+        if (!out.includes('/no_think') && typeof window.isQwen3Model === 'function' && window.isQwen3Model(modelObj)) {
+          out += '\n/no_think';
+        }
+      } else {
+        out = out.replace(/\n?\/no_think/g, '');
+      }
+      return out;
+    };
+  }
+
+  /* === 4. Пайплайн <search> и второго круга для режима «Максимум» === */
+  let _lastPromptCtx = null;
+  let _pipe = null; // { mode: 'search' | 'refine', buf: '', msgObj: ..., chat: ..., draft: '', hops: 0, statsText: '' }
+  let _rafId = 0;
+
+  const _origVoltSend = window.voltSendPrompt;
+  if (typeof _origVoltSend === 'function') {
+    window.voltSendPrompt = function(recent, sysPrompt, img, temp, topP, maxTokens) {
+      if (typeof activeGenTarget === 'undefined' || activeGenTarget !== 'agent') {
+        _lastPromptCtx = {
+          recent: String(recent || '').replace(/<\|im_start\|>assistant\s*$/i, ''),
+          sysPrompt: String(sysPrompt || ''),
+          temp: Number(temp || 0.4),
+          topP: Number(topP || 0.9),
+          maxTokens: Number(maxTokens || 1024)
+        };
+      }
+      return _origVoltSend.apply(this, arguments);
+    };
+  }
+
+  function updateLiveLastBubble(text) {
+    const chatEl = document.getElementById('chat');
+    if (!chatEl) return;
+    const bubbles = chatEl.querySelectorAll('.msg.bot .md, .msg.assistant .md, .bot-text, .msg-body');
+    const target = bubbles.length ? bubbles[bubbles.length - 1] : null;
+    if (target && typeof window.formatMd === 'function') {
+      target.innerHTML = window.formatMd(text);
+    } else if (typeof window.renderCurrentChat === 'function') {
+      window.renderCurrentChat(false);
+    }
+  }
+
+  function handlePipeToken(tok) {
+    if (!_pipe) return false;
+    _pipe.buf += String(tok || '');
+    _pipe.msgObj.text = _pipe.buf;
+    if (!_rafId) {
+      _rafId = requestAnimationFrame(function() {
+        _rafId = 0;
+        if (_pipe) updateLiveLastBubble(_pipe.buf);
+      });
+    }
+    return true;
+  }
+
+  const _prevNatTok = window.onNativeToken;
+  window.onNativeToken = function(tok) {
+    if (_pipe) return handlePipeToken(tok);
+    if (typeof _prevNatTok === 'function') return _prevNatTok.apply(this, arguments);
+    if (typeof window.onVoltToken === 'function') return window.onVoltToken.apply(this, arguments);
+  };
+
+  const _prevVoltTok = window.onVoltToken;
+  window.onVoltToken = function(tok) {
+    if (_pipe) return handlePipeToken(tok);
+    if (typeof _prevVoltTok === 'function') return _prevVoltTok.apply(this, arguments);
+  };
+
+  const _prevNatStats = window.onNativeStats;
+  window.onNativeStats = function(tokens, tps, totalSec, visionState, err) {
+    if (_pipe) {
+      _pipe.statsText = (tps ? Number(tps).toFixed(1) + ' ток/с • ' : '') + tokens + ' ток • ' + Number(totalSec || 0).toFixed(1) + ' с';
+      return;
+    }
+    if (typeof _prevNatStats === 'function') return _prevNatStats.apply(this, arguments);
+  };
+
+  async function runSearchContinuation(chatObj, msgObj, query, hops) {
+    if (!_origVoltSend || !_lastPromptCtx) return;
+    msgObj.text = '🔍 Поиск: «' + query + '»...';
+    if (typeof window.renderCurrentChat === 'function') window.renderCurrentChat(false);
+    if (typeof window.setGenerating === 'function') window.setGenerating(true);
+
+    let snippetText = 'Результаты не найдены.';
+    try {
+      const wc = (typeof window.getMcpWebCfg === 'function') ? window.getMcpWebCfg() : {};
+      const res = await window.callNativeMcp(
+        'webSearchUncensored',
+        (wc && wc.engine) || 'ddg',
+        query,
+        (wc && wc.searxUrl) || '',
+        (wc && wc.braveKey) || ''
+      );
+      if (res && res.ok && Array.isArray(res.results) && res.results.length) {
+        snippetText = res.results.slice(0, 4).map(function(r, i) {
+          return (i + 1) + '. ' + (r.title || '') + ': ' + String(r.snippet || '').slice(0, 220);
+        }).join('\n').slice(0, 1100);
+      }
+    } catch (_) {
+      snippetText = 'Ошибка сети при поиске.';
+    }
+
+    if (window._voltStopReq) {
+      msgObj.text = '⏹ Поиск остановлен.';
+      if (typeof window.setGenerating === 'function') window.setGenerating(false);
+      if (typeof window.renderCurrentChat === 'function') window.renderCurrentChat(false);
+      return;
+    }
+
+    const nextHist = _lastPromptCtx.recent +
+      '<|im_start|>assistant\n<search>' + query + '</search><|im_end|>\n' +
+      '<|im_start|>user\n<search_result>' + snippetText + '</search_result><|im_end|>\n';
+
+    _lastPromptCtx.recent = nextHist;
+    _pipe = { mode: 'search', buf: '', msgObj: msgObj, chat: chatObj, draft: '', hops: hops + 1, statsText: '' };
+    _origVoltSend(nextHist, _lastPromptCtx.sysPrompt, '', _lastPromptCtx.temp, _lastPromptCtx.topP, _lastPromptCtx.maxTokens);
+  }
+
+  function runMaxRefinePass(chatObj, msgObj, draft) {
+    if (!_origVoltSend || !_lastPromptCtx) return;
+    if (typeof window.setGenerating === 'function') window.setGenerating(true);
+    msgObj.text = draft + '\n\n*Улучшаю и проверяю ответ...*';
+    if (typeof window.renderCurrentChat === 'function') window.renderCurrentChat(false);
+
+    const refineHist = _lastPromptCtx.recent +
+      '<|im_start|>assistant\n' + draft + '<|im_end|>\n' +
+      '<|im_start|>user\n[SELF_REFINE] Проверь свой ответ выше на ошибки в физике, математике, логике или коде (проверь формулы, закрытые теги; в volt-viz убери $ и проверь pointerdown/pointermove и 3 луча в оптике). Выдай только исправленный и улучшенный финальный ответ без упоминания проверки.<|im_end|>\n';
+
+    _pipe = { mode: 'refine', buf: '', msgObj: msgObj, chat: chatObj, draft: draft, hops: 0, statsText: '' };
+    _origVoltSend(
+      refineHist,
+      _lastPromptCtx.sysPrompt,
+      '',
+      Math.max(0.2, (_lastPromptCtx.temp || 0.4) - 0.1),
+      _lastPromptCtx.topP,
+      _lastPromptCtx.maxTokens
+    );
+  }
+
+  const _prevVoltDone = window.onVoltDone;
+  window.onVoltDone = function() {
+    if (_pipe) {
+      const donePipe = _pipe;
+      _pipe = null;
+      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = 0; }
+      const finalOut = donePipe.buf.trim() || donePipe.draft || 'Готово.';
+      donePipe.msgObj.text = finalOut;
+      if (donePipe.statsText) donePipe.msgObj.stats = donePipe.statsText;
+
+      // Если после поиска модель выдала ещё один <search> (до 2 запросов подряд)
+      const nextSearch = !window._voltStopReq && donePipe.mode === 'search' && donePipe.hops < 2
+        ? finalOut.match(/<search>([\s\S]*?)<\/search>/i)
+        : null;
+      if (nextSearch) {
+        runSearchContinuation(donePipe.chat, donePipe.msgObj, nextSearch[1].trim(), donePipe.hops);
+        return;
+      }
+
+      if (typeof window.saveChats === 'function') window.saveChats();
+      if (typeof window.setGenerating === 'function') window.setGenerating(false);
+      if (typeof window.renderCurrentChat === 'function') window.renderCurrentChat(false);
+      if (typeof window.voltUpgradeVectorBlocks === 'function') setTimeout(window.voltUpgradeVectorBlocks, 120);
+      return;
+    }
+
+    const r = (typeof _prevVoltDone === 'function') ? _prevVoltDone.apply(this, arguments) : undefined;
+
+    if (window._voltStopReq || (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent')) return r;
+    if (typeof chats === 'undefined' || typeof currentChatId === 'undefined') return r;
+
+    const c = chats.find(function(x) { return x.id === currentChatId; });
+    if (!c || !c.messages || !c.messages.length) return r;
+    const lastMsg = c.messages[c.messages.length - 1];
+    if (!lastMsg || lastMsg.role !== 'assistant' || !lastMsg.text) return r;
+
+    // 1) Перехват <search>...</search>
+    const sMatch = String(lastMsg.text).match(/<search>([\s\S]*?)<\/search>/i);
+    if (sMatch && typeof window.callNativeMcp === 'function') {
+      runSearchContinuation(c, lastMsg, sMatch[1].trim(), 0);
+      return r;
+    }
+
+    // 2) Второй круг в режиме «Максимум»
+    if (thinkLevel === 'max' && String(lastMsg.text).trim().length >= 12) {
+      runMaxRefinePass(c, lastMsg, String(lastMsg.text).trim());
+      return r;
+    }
+
+    return r;
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncThinkCfg);
+  } else {
+    syncThinkCfg();
+  }
+  setTimeout(syncThinkCfg, 350);
+})();
+</script>
+<!-- VOLT_Q35_FLASH_PACK_END -->
 </body>
 </html>

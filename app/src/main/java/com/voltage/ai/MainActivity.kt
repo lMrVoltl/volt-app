@@ -155,7 +155,7 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) {
             thread {
                 try {
-                    val rawName = uri.lastPathSegment?.substringAfterLast('/') ?: "custom-model.gguf"
+                    val rawName = resolveDisplayNameFromUri(uri, "custom-model.gguf")
                     val cleanName = if (rawName.endsWith(".gguf", true)) rawName else "$rawName.gguf"
                     val id = "custom-" + cleanName.removeSuffix(".gguf").replace(Regex("[^a-zA-Z0-9._-]"), "_")
                     val target = File(modelsDir(), "$id.gguf")
@@ -195,7 +195,7 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) {
             thread {
                 try {
-                    val rawName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "custom_sd.safetensors"
+                    val rawName = resolveDisplayNameFromUri(uri, "custom_sd.safetensors")
                     val ext = when {
                         rawName.endsWith(".gguf", true) -> ".gguf"
                         rawName.endsWith(".ckpt", true) -> ".ckpt"
@@ -1096,6 +1096,27 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun resolveDisplayNameFromUri(uri: Uri, fallback: String): String {
+        try {
+            if (uri.scheme == "content") {
+                contentResolver.query(
+                    uri,
+                    arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                    null, null, null
+                )?.use { cur ->
+                    if (cur.moveToFirst()) {
+                        val idx = cur.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) {
+                            val name = cur.getString(idx)
+                            if (!name.isNullOrBlank()) return name.substringAfterLast('/')
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: fallback
     }
 
     inner class VoltBridge {

@@ -213,7 +213,7 @@ static bool tryInitOnGpuDevice(
         cp.n_batch = isVulkan ? 32 : 512;
         cp.n_ubatch = isVulkan ? 32 : 256;
         cp.n_threads = std::min(safeThreads, 4);
-        cp.n_threads_batch = std::min(std::max(safeThreads, 4), 6);
+        cp.n_threads_batch = std::min(safeThreads, 4);
         // F16 обязателен для type_v при LLAMA_FLASH_ATTN_TYPE_DISABLED
         cp.type_k = GGML_TYPE_F16;
         cp.type_v = GGML_TYPE_F16;
@@ -365,9 +365,9 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
                 auto cp = llama_context_default_params();
                 cp.n_ctx = safeCtx;
                 cp.n_batch = 512;
-                cp.n_ubatch = 512;
+                cp.n_ubatch = 256;
                 cp.n_threads = std::min(safeThreads, 4);
-                cp.n_threads_batch = std::min(std::max(safeThreads, 4), 6);
+                cp.n_threads_batch = std::min(safeThreads, 4);
                 cp.type_k = GGML_TYPE_Q8_0;
                 cp.type_v = GGML_TYPE_Q8_0;
                 cp.offload_kqv = false;
