@@ -594,7 +594,9 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     int limit = maxTokens > 0 ? maxTokens : 8192;
     llama_token prev_id = -1;
     int same_tok_count = 0;
+    int hidden_tok_count = 0;
     bool inBoxTag = false;
+    std::string tail_buf;
 
     for (int i = 0; i < limit && !g_stop; i++) {
         llama_token id = llama_sampler_sample(smpl, g_ctx, -1);
@@ -602,7 +604,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
 
         if (id == prev_id) {
             same_tok_count++;
-            if (same_tok_count >= 20) break;
+            if (same_tok_count >= 16) break;
         } else {
             same_tok_count = 0;
             prev_id = id;
@@ -610,41 +612,53 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
 
         char buf[256];
         int n = llama_token_to_piece(vocab, id, buf, sizeof(buf), 0, true);
+        bool stopAfterDecode = false;
+
         if (n > 0) {
             std::string piece(buf, n);
             if (piece.find("<|thought>") != std::string::npos) {
                 emitText("<think>");
-                if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
-                g_cached_tokens.push_back(id);
-                continue;
-            }
-            if (piece.find("<thought|>") != std::string::npos) {
+                hidden_tok_count = 0;
+            } else if (piece.find("<thought|>") != std::string::npos) {
                 emitText("</think>");
-                if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
-                g_cached_tokens.push_back(id);
-                continue;
-            }
-            if (piece.find("<|im_") != std::string::npos ||
-                piece.find("<|endoftext|>") != std::string::npos ||
-                piece.find("<end_of_turn>") != std::string::npos ||
-                piece.find("<turn|>") != std::string::npos ||
-                piece.find("<|eot_id|>") != std::string::npos) {
-                if (generated > 0) break;
-                if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
-                g_cached_tokens.push_back(id);
-                continue;
-            }
-            if (piece.find("<|box_start|>") != std::string::npos) { inBoxTag = true; continue; }
-            if (piece.find("<|box_end|>") != std::string::npos) { inBoxTag = false; continue; }
-            if (piece.find("<|object_ref_") != std::string::npos) { continue; }
-
-            if (!inBoxTag && piece.find("<|") == std::string::npos) {
+                hidden_tok_count = 0;
+            } else if (piece.find("<|im_") != std::string::npos ||
+                       piece.find("<|endoftext|>") != std::string::npos ||
+                       piece.find("<end_of_turn>") != std::string::npos ||
+                       piece.find("<turn|>") != std::string::npos ||
+                       piece.find("<|eot_id|>") != std::string::npos ||
+                       piece.find("<|end|>") != std::string::npos ||
+                       piece.find("</s>") != std::string::npos) {
+                if (generated > 0 || i >= 4) break;
+                hidden_tok_count++;
+            } else if (piece.find("<|box_start|>") != std::string::npos) {
+                inBoxTag = true;
+                hidden_tok_count++;
+            } else if (piece.find("<|box_end|>") != std::string::npos) {
+                inBoxTag = false;
+                hidden_tok_count++;
+            } else if (piece.find("<|object_ref_") != std::string::npos ||
+                       inBoxTag ||
+                       piece.find("<|") != std::string::npos) {
+                hidden_tok_count++;
+            } else {
+                hidden_tok_count = 0;
                 generated++;
                 emitText(piece);
+                tail_buf += piece;
+                if (tail_buf.size() > 64) tail_buf.erase(0, tail_buf.size() - 64);
+                if (tail_buf.find("</search>") != std::string::npos) {
+                    stopAfterDecode = true;
+                }
             }
+        } else {
+            hidden_tok_count++;
         }
+
+        if (hidden_tok_count >= 12 && (generated > 0 || i >= 12)) break;
         if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
         g_cached_tokens.push_back(id);
+        if (stopAfterDecode) break;
     }
 
     auto t_end = std::chrono::steady_clock::now();
