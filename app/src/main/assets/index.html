@@ -1577,6 +1577,7 @@
     <div class="va-bar">
       <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
         <button type="button" class="va-pill" id="vaCwdBtn" onclick="changeVaCwd()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg> <span>.</span></button>
+        <button type="button" class="va-pill" id="vaQuickHtmlBtn" onclick="runLastHtmlFromStudio()" title="Запустить последний HTML">▶ HTML</button>
         <button type="button" class="va-pill" id="vaFilesBtn" onclick="toggleVaFiles()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg> <span>Файлы</span></button>
         <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> <span>Спросить</span></button>
         <button type="button" class="va-pill" id="vaRecBtn" onclick="openRecModelsSheet()" title="Рекомендованные модели для агента"><svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> <span>Модели</span></button>
@@ -1606,13 +1607,6 @@
     </div>
 
     <div class="va-timeline" id="vaTimeline"></div>
-
-    <div id="vaQuickIterBar" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none">
-      <button type="button" class="va-pill" onclick="runLastHtmlFromStudio()">▶ Превью HTML</button>
-      <button type="button" class="va-pill" onclick="vaQuickFollowup('Улучши визуальный дизайн, адаптивность под смартфон и плавность анимаций в текущем проекте, сохрани изменения.')">✨ Улучши UI</button>
-      <button type="button" class="va-pill" onclick="vaQuickFollowup('Проверь код проекта на баги, крайние случаи и ошибки JS, исправь их и сохрани рабочую версию.')">🐛 Фикс багов</button>
-      <button type="button" class="va-pill" onclick="vaQuickFollowup('Добавь полезную новую фичу в этот проект, чтобы он стал интереснее и удобнее на телефоне.')">🚀 Добавить фичу</button>
-    </div>
     <div class="va-dock">
       <textarea id="vaInp" rows="1" placeholder="Опиши задачу для агента (код, файлы, команды)..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
       <button type="button" class="send" id="vaSendBtn" onclick="sendVaTask()">
@@ -3065,6 +3059,7 @@ function saveChats() {
   try {
     const slim = chats.slice(0, 20).map(c => ({
       id: c.id,
+      kind: c.kind || (String(c.id || '').startsWith('va_') ? 'agent' : (String(c.id || '').startsWith('sd_') ? 'studio' : '')),
       title: c.title,
       messages: c.messages.slice(-24).map(m => {
         const copy = Object.assign({}, m);
@@ -3239,7 +3234,7 @@ function renderChatList() {
     const div = document.createElement('div');
     div.className = 'chat-item' + (c.id === currentChatId ? ' active' : '');
     div.onclick = () => switchChat(c.id);
-    div.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">' + c.title + '</span>' +
+    div.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">' + ((c.kind === 'agent' || String(c.id || '').startsWith('va_')) ? '⚡ ' : '') + c.title + '</span>' +
       '<span onclick="deleteChat(event,\'' + c.id + '\')" style="color:var(--sub);padding-left:8px">✕</span>';
     list.appendChild(div);
   });
@@ -8660,6 +8655,9 @@ setTimeout(updateMcpBtnBadge, 350);
 
   // 5. СОХРАНЕНИЕ СЕССИЙ VOLT AGENT И VOLT СТУДИИ В ОБЩУЮ ИСТОРИЮ ЧАТОВ
   let _vaChatId = null;
+  window.__voltSetVaChatId = (id) => { _vaChatId = id; };
+  window.__voltGetVaChatId = () => _vaChatId;
+  window.__voltVaRestoring = false;
 
   const _origResetVa = window.resetVaSession;
   if (typeof _origResetVa === 'function') {
@@ -8692,7 +8690,7 @@ setTimeout(updateMcpBtnBadge, 350);
   if (typeof _origVaFinal === 'function') {
     window.vaAppendFinal = function(text, isNote) {
       const res = _origVaFinal.apply(this, arguments);
-      if (_vaChatId && Array.isArray(chats)) {
+      if (!window.__voltVaRestoring && _vaChatId && Array.isArray(chats)) {
         const ch = chats.find(c => c.id === _vaChatId);
         if (ch) {
           const stepsSummary = (Array.isArray(vaHistory) && vaHistory.length)
@@ -11103,6 +11101,403 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
   }
 </style>
 <!-- VOLT_VIZ_FS_FIX_END -->
+
+
+
+<!-- VOLT_AGENT_STUDIO_PRO_START -->
+<style id="volt-agent-studio-pro-css">
+  /* Полноэкранная просторная Агентная студия */
+  #agentStudioSheet {
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+  #agentStudioSheet .va-sheet {
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    padding: 0 !important;
+    background: var(--bg) !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  #agentStudioSheet .sheet-grab,
+  #agentStudioSheet #vaModeHint {
+    display: none !important;
+  }
+  #agentStudioSheet .sheet-head {
+    padding: 10px 14px 6px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid var(--bdr);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  #agentStudioSheet .sheet-head-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0;
+  }
+  #agentStudioSheet .sheet-head-left h3 {
+    font-size: 15.5px !important;
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+  #agentStudioSheet #vaModelBadge {
+    font-size: 11.5px !important;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surf);
+    border: 1px solid var(--bdr);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 52vw;
+  }
+  #agentStudioSheet .va-tabs {
+    margin: 6px 12px 4px !important;
+    padding: 3px !important;
+    border-radius: 12px !important;
+    flex-shrink: 0;
+  }
+  #agentStudioSheet .va-tab {
+    padding: 6px 6px !important;
+    font-size: 12px !important;
+    border-radius: 9px !important;
+  }
+  /* Однострочная прокручиваемая панель инструментов вместо 2-3 рядов */
+  #agentStudioSheet .va-bar {
+    margin: 2px 12px 6px !important;
+    padding: 4px 6px !important;
+    border-radius: 12px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    flex-shrink: 0;
+  }
+  #agentStudioSheet .va-bar::-webkit-scrollbar { display: none; }
+  #agentStudioSheet .va-bar > div {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+  }
+  #agentStudioSheet .va-bar .va-pill,
+  #agentStudioSheet .va-bar select.va-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 5px 9px !important;
+    font-size: 11.5px !important;
+    border-radius: 9px !important;
+  }
+  #agentStudioSheet .va-files-box {
+    margin: 0 12px 6px !important;
+    max-height: 44dvh !important;
+    overflow-y: auto !important;
+    flex-shrink: 0;
+  }
+  /* Просторная лента диалога агента */
+  #agentStudioSheet #vaTimeline {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 10px 14px 16px !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+  }
+  #agentStudioSheet .va-user {
+    font-size: 14.5px !important;
+    padding: 10px 14px !important;
+    max-width: 86% !important;
+  }
+  #agentStudioSheet .va-tool {
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+  }
+  /* Аккуратная строка ввода внизу как в основном чате */
+  #agentStudioSheet .va-dock {
+    margin: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 6px 6px 6px 14px !important;
+    border-radius: 26px !important;
+    background: var(--surf) !important;
+    border: 1px solid var(--bdr) !important;
+    align-items: flex-end !important;
+    gap: 8px !important;
+    flex-shrink: 0;
+  }
+  #agentStudioSheet #vaInp {
+    font-size: 15px !important;
+    line-height: 1.4 !important;
+    padding: 6px 0 !important;
+    max-height: 130px !important;
+    background: transparent !important;
+    border: none !important;
+  }
+</style>
+<script id="volt-agent-studio-pro-js">
+(function() {
+  const VA_KEY = 'volt_va_engine_v1';
+
+  // === 1. ОТКРЫТИЕ АГЕНТНЫХ ЧАТОВ ИЗ ИСТОРИИ СРАЗУ В АГЕНТНОЙ СТУДИИ ===
+  function isAgentChatObj(c) {
+    return !!(c && (c.kind === 'agent' || String(c.id || '').startsWith('va_')));
+  }
+
+  function openSavedAgentChat(ch) {
+    if (!ch) return;
+    if (typeof closeDrawer === 'function') closeDrawer();
+    if (typeof vaRunning !== 'undefined' && vaRunning && typeof stopVaRun === 'function') {
+      try { stopVaRun(); } catch (_) {}
+    }
+    const tl = document.getElementById('vaTimeline');
+    if (tl) tl.innerHTML = '';
+    if (typeof vaHistory !== 'undefined' && Array.isArray(vaHistory)) vaHistory.length = 0;
+
+    window.__voltVaRestoring = true;
+    try {
+      const msgs = Array.isArray(ch.messages) ? ch.messages : [];
+      let lastGoal = '';
+      msgs.forEach(function(m) {
+        if (!m) return;
+        const txt = String(m.displayText || m.text || '').trim();
+        if (!txt) return;
+        if (m.role === 'user') {
+          lastGoal = txt;
+          if (tl) {
+            const u = document.createElement('div');
+            u.className = 'va-user';
+            u.innerText = txt;
+            tl.appendChild(u);
+          }
+          if (typeof vaHistory !== 'undefined' && Array.isArray(vaHistory)) {
+            vaHistory.push('Пользователь: ' + txt.slice(0, 260));
+          }
+        } else {
+          if (typeof window.vaAppendFinal === 'function') {
+            window.vaAppendFinal(txt, false);
+          } else if (tl) {
+            const a = document.createElement('div');
+            a.className = 'va-tool';
+            a.innerText = txt;
+            tl.appendChild(a);
+          }
+          if (typeof vaHistory !== 'undefined' && Array.isArray(vaHistory)) {
+            vaHistory.push('Агент: ' + txt.slice(0, 320));
+          }
+        }
+      });
+      if (typeof vaGoal !== 'undefined') vaGoal = lastGoal;
+    } finally {
+      window.__voltVaRestoring = false;
+    }
+
+    if (typeof window.__voltSetVaChatId === 'function') window.__voltSetVaChatId(ch.id);
+    if (typeof currentChatId !== 'undefined') currentChatId = ch.id;
+    if (typeof renderChatList === 'function') renderChatList();
+    if (typeof openAgentStudio === 'function') openAgentStudio();
+    if (typeof vaScroll === 'function') setTimeout(vaScroll, 60);
+  }
+
+  if (typeof window.switchChat === 'function') {
+    const _prevSwitchChat = window.switchChat;
+    window.switchChat = function(id) {
+      const ch = (typeof chats !== 'undefined' && Array.isArray(chats))
+        ? chats.find(function(x) { return x && x.id === id; })
+        : null;
+      if (isAgentChatObj(ch)) {
+        openSavedAgentChat(ch);
+        return;
+      }
+      const agSheet = document.getElementById('agentStudioSheet');
+      if (agSheet && agSheet.classList.contains('open') && typeof closeSheets === 'function') {
+        closeSheets();
+      }
+      return _prevSwitchChat.apply(this, arguments);
+    };
+  }
+
+  // === 2. НАДЁЖНАЯ РАБОТА ОБЛАКА В АГЕНТНОЙ СТУДИИ ===
+  function vaCloudReady() {
+    if (typeof cloudCfg === 'undefined' || !cloudCfg) return false;
+    const url = String(cloudCfg.url || '').trim();
+    const model = String(cloudCfg.model || '').trim();
+    return !!(url && model);
+  }
+
+  function getVaPref() {
+    try { return localStorage.getItem(VA_KEY) || 'auto'; } catch (_) { return 'auto'; }
+  }
+
+  window.getVaEffectiveEngine = function() {
+    const pref = getVaPref();
+    if (pref === 'cloud') return vaCloudReady() ? 'cloud' : 'local';
+    if (pref === 'local') return 'local';
+    const act = (typeof activeId !== 'undefined') ? String(activeId || '') : '';
+    if ((act.startsWith('cloud:') || !act) && vaCloudReady()) return 'cloud';
+    return 'local';
+  };
+
+  window.syncVaEngineUi = function() {
+    const pref = getVaPref();
+    const eff = window.getVaEffectiveEngine();
+    const btn = document.getElementById('vaEngineBtn');
+    const badge = document.getElementById('vaModelBadge');
+    if (btn) {
+      if (pref === 'cloud') {
+        btn.className = 'va-pill on';
+        btn.innerHTML = '<span>☁ Облако</span>';
+      } else if (pref === 'local') {
+        btn.className = 'va-pill';
+        btn.innerHTML = '<span>🖥 CPU</span>';
+      } else {
+        btn.className = 'va-pill' + (eff === 'cloud' ? ' on' : '');
+        btn.innerHTML = eff === 'cloud' ? '<span>⚡ Авто: Облако</span>' : '<span>⚡ Авто: CPU</span>';
+      }
+    }
+    if (badge) {
+      if (eff === 'cloud' && vaCloudReady()) {
+        const pName = (typeof CLOUD_PRESETS !== 'undefined' && CLOUD_PRESETS[cloudCfg.provider])
+          ? CLOUD_PRESETS[cloudCfg.provider].name : 'Cloud';
+        badge.innerText = '☁ ' + pName + ' • ' + cloudCfg.model;
+      } else if (typeof activeId !== 'undefined' && activeId && typeof models !== 'undefined') {
+        const m = models.find(function(x) { return x && x.id === activeId; });
+        badge.innerText = '🖥 ' + (m ? (typeof getModelDisplayName === 'function' ? getModelDisplayName(m) : (m.name || m.id)) : activeId);
+      } else {
+        badge.innerText = vaCloudReady() ? '☁ Готово к облаку' : 'Выбери модель';
+      }
+    }
+  };
+
+  window.toggleVaEngine = function() {
+    const order = ['auto', 'cloud', 'local'];
+    const cur = getVaPref();
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    try { localStorage.setItem(VA_KEY, next); } catch (_) {}
+    window.syncVaEngineUi();
+    if (next === 'cloud' && !vaCloudReady()) {
+      if (typeof showToast === 'function') showToast('Сначала настрой оператора и модель в Настройках → Хаб API');
+    } else if (typeof showToast === 'function') {
+      const labels = { auto: 'Авто (Облако если активно, иначе CPU)', cloud: 'Принудительно Облако', local: 'Принудительно Локальный CPU' };
+      showToast(labels[next]);
+    }
+  };
+
+  if (typeof window.openAgentStudio === 'function') {
+    const _prevOpenStudio = window.openAgentStudio;
+    window.openAgentStudio = function() {
+      const r = _prevOpenStudio.apply(this, arguments);
+      window.syncVaEngineUi();
+      return r;
+    };
+  }
+
+  if (typeof window.sendVaTask === 'function') {
+    const _prevSendTask = window.sendVaTask;
+    window.sendVaTask = function() {
+      if (window.getVaEffectiveEngine() === 'cloud' && vaCloudReady()) {
+        if (typeof activeId === 'undefined' || !activeId) {
+          activeId = 'cloud:' + cloudCfg.model;
+        }
+      }
+      window.syncVaEngineUi();
+      return _prevSendTask.apply(this, arguments);
+    };
+  }
+
+  // Прямой диспатч облака для Агента + защита от зависаний/ошибок
+  let _vaCloudInFlight = false;
+  let _vaCloudGotToken = false;
+  let _vaCloudIdleTimer = 0;
+
+  function clearVaCloudWatch() {
+    _vaCloudInFlight = false;
+    _vaCloudGotToken = false;
+    if (_vaCloudIdleTimer) { clearTimeout(_vaCloudIdleTimer); _vaCloudIdleTimer = 0; }
+  }
+
+  if (typeof window.onVaModelDone === 'function') {
+    const _prevVaModelDone = window.onVaModelDone;
+    window.onVaModelDone = function() {
+      clearVaCloudWatch();
+      return _prevVaModelDone.apply(this, arguments);
+    };
+  }
+
+  if (typeof window.onVoltToken === 'function') {
+    const _prevTok = window.onVoltToken;
+    window.onVoltToken = function(tok) {
+      if (_vaCloudInFlight && typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent') {
+        _vaCloudGotToken = true;
+        if (_vaCloudIdleTimer) clearTimeout(_vaCloudIdleTimer);
+        _vaCloudIdleTimer = setTimeout(function() {
+          if (_vaCloudInFlight && _vaCloudGotToken && typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent') {
+            clearVaCloudWatch();
+            if (typeof window.onVaModelDone === 'function') window.onVaModelDone();
+          }
+        }, 5000);
+      }
+      return _prevTok.apply(this, arguments);
+    };
+  }
+
+  function handleAgentCloudError(errMsg) {
+    if (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent') {
+      clearVaCloudWatch();
+      activeGenTarget = 'chat';
+      if (typeof vaRunning !== 'undefined') vaRunning = false;
+      if (typeof setVaRunningUi === 'function') {
+        try { setVaRunningUi(false); } catch (_) {}
+      }
+      if (typeof window.vaAppendFinal === 'function') {
+        window.vaAppendFinal('⚠️ Ошибка облака: ' + String(errMsg || 'нет ответа от сервера'), true);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  ['onVoltError', 'onCloudError'].forEach(function(fnName) {
+    const prev = window[fnName];
+    window[fnName] = function(err) {
+      if (handleAgentCloudError(err)) return;
+      if (typeof prev === 'function') return prev.apply(this, arguments);
+    };
+  });
+
+  if (typeof window.voltSendPrompt === 'function') {
+    const _prevVoltSend = window.voltSendPrompt;
+    window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens) {
+      const isAgent = (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent');
+      if (isAgent && window.getVaEffectiveEngine() === 'cloud' && vaCloudReady() && window.VoltAndroid && typeof VoltAndroid.sendCloudPrompt === 'function') {
+        const msgs = [];
+        if (sysPrompt) msgs.push({ role: 'system', content: String(sysPrompt) });
+        const raw = String(formattedHistory || '').trim();
+        msgs.push({ role: 'user', content: raw || 'Продолжай выполнение задачи.' });
+        // 4096 безопасно принимают почти все облачные API (в отличие от 16384/8192)
+        const safeMaxTok = Math.min(Math.max(Number(maxTokens) || 2048, 512), 4096);
+        clearVaCloudWatch();
+        _vaCloudInFlight = true;
+        VoltAndroid.sendCloudPrompt(
+          String(cloudCfg.url).trim(),
+          String(cloudCfg.key || '').trim(),
+          String(cloudCfg.model).trim(),
+          JSON.stringify(msgs),
+          Number(temp) || 0.25,
+          Number(topP) || 0.9,
+          safeMaxTok
+        );
+        return;
+      }
+      return _prevVoltSend.apply(this, arguments);
+    };
+  }
+
+  setTimeout(window.syncVaEngineUi, 350);
+})();
+</script>
+<!-- VOLT_AGENT_STUDIO_PRO_END -->
 
 </body>
 </html>
