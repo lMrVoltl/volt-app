@@ -3459,11 +3459,11 @@ function renderModels() {
 
 function downloadViaBrowser(id, url, mmUrl) {
   if (window.VoltAndroid && VoltAndroid.openExternalUrl) {
-    VoltAndroid.openExternalUrl(url);
+    window.voltPickOrOpen(url);
     if (mmUrl) {
       setTimeout(() => {
         if (confirm('Для модели с Vision нужен второй файл (mmproj). Открыть его скачивание в браузере?')) {
-          VoltAndroid.openExternalUrl(mmUrl);
+          window.voltPickOrOpen(mmUrl);
         }
       }, 800);
     }
@@ -3507,7 +3507,7 @@ function startDownload(id, url, mmUrl) {
   const el2 = document.getElementById('act-ver-' + id);
   if (el1) el1.innerHTML = barHtml;
   if (el2) el2.innerHTML = barHtml;
-  VoltAndroid.downloadModel(id, url, mmUrl || '');
+  window.voltPickOrDownload(id, url, mmUrl || '');
 }
 window.onDownloadProgress = (id, pct) => {
   const m = models.find(x => x.id === id);
@@ -10673,6 +10673,390 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 })();
 </script>
 <!-- VOLT_Q35_FLASH_PACK_END -->
+
+
+
+<!-- VOLT_QUANT_PICKER_START -->
+<style id="volt-quant-css">
+  #voltQuantBg {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  #voltQuantBg.open { display: flex; }
+  #voltQuantSheet {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card, #171a21);
+    border: 1px solid var(--bdr, rgba(255,255,255,0.12));
+    border-radius: 24px;
+    padding: 16px 16px 18px;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.52);
+    animation: vqSlideUp .22s cubic-bezier(.22,1,.36,1);
+    color: var(--txt, #f1f5f9);
+  }
+  @keyframes vqSlideUp {
+    from { opacity: 0; transform: translateY(20px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .vq-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .vq-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+  .vq-sub { font-size: 12.5px; color: var(--sub, #94a3b8); margin-top: 3px; }
+  .vq-close {
+    border: 1px solid var(--bdr, rgba(255,255,255,0.12));
+    background: var(--surf, #1f2430);
+    color: var(--txt, #f1f5f9);
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .vq-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .vq-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 12px 13px;
+    border-radius: 16px;
+    border: 1.5px solid var(--bdr, rgba(255,255,255,0.12));
+    background: var(--surf, #1f2430);
+    color: var(--txt, #f1f5f9);
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, transform .14s ease;
+  }
+  .vq-opt:active { transform: scale(.985); }
+  .vq-opt.selected {
+    border-color: var(--acc, #38bdf8);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .vq-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--sub, #94a3b8);
+    margin-top: 2px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .vq-opt.selected .vq-radio {
+    border-color: var(--acc, #38bdf8);
+  }
+  .vq-opt.selected .vq-radio::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--acc, #38bdf8);
+  }
+  .vq-main { flex: 1; min-width: 0; }
+  .vq-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .vq-name { font-size: 14.5px; font-weight: 800; }
+  .vq-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--acc, #38bdf8);
+  }
+  .vq-badge.fast {
+    background: rgba(129, 201, 149, 0.18);
+    color: var(--ok, #81c995);
+  }
+  .vq-size {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub, #94a3b8);
+    white-space: nowrap;
+  }
+  .vq-desc {
+    font-size: 12px;
+    color: var(--sub, #94a3b8);
+    margin-top: 4px;
+    line-height: 1.38;
+  }
+  #voltQuantGo {
+    width: 100%;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 14px;
+    background: var(--acc, #38bdf8);
+    color: var(--accTxt, #08121f);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .14s ease, opacity .14s ease;
+  }
+  #voltQuantGo:active { transform: scale(.985); }
+</style>
+<script id="volt-quant-picker">
+(function() {
+  const Q35_QUANTS = [
+    {
+      id: 'Q4_0',
+      label: 'Q4_0',
+      badge: 'Быстрая',
+      size_mb: 1179,
+      desc: 'Максимальная скорость генерации на ARM CPU (KleidiAI) и OpenCL.',
+      download_url: 'https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf'
+    },
+    {
+      id: 'Q4_K_M',
+      label: 'Q4_K_M',
+      badge: 'Качество',
+      size_mb: 1262,
+      desc: 'Выше точность кода, логики и volt-viz (+83 МБ).',
+      download_url: 'https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_K_M.gguf'
+    }
+  ];
+
+  const Q35_SINGLE = {
+    id: 'volt-quantum-3.5-flash',
+    name: 'Volt Quantum 3.5 Flash',
+    family: 'Volt Quantum',
+    family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
+    params: '2B',
+    tier: 'Flash 2B',
+    base_model: 'Qwen3.5-2B',
+    size_mb: 1179,
+    min_free_ram_mb: 1800,
+    vision: false,
+    thinking: true,
+    tags: ['fast', 'code', 'think', 'volt'],
+    description: 'Быстрая модель нового поколения от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): volt-viz, <search> и режим «Максимум». Выбор квантизации при скачивании: Q4_0 (1.15 ГБ) или Q4_K_M (1.23 ГБ).',
+    download_url: Q35_QUANTS[0].download_url,
+    mmproj_url: '',
+    quants: Q35_QUANTS
+  };
+
+  function vqEsc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtGb(mb) {
+    const n = Number(mb || 0);
+    return n > 0 ? ('~' + (n / 1024).toFixed(2) + ' ГБ') : '';
+  }
+
+  function readPref(id) {
+    try { return localStorage.getItem('volt_quant_' + id) || ''; } catch (_) { return ''; }
+  }
+
+  function writePref(id, qid) {
+    try { localStorage.setItem('volt_quant_' + id, qid); } catch (_) {}
+  }
+
+  // Гарантируем одну карточку с массивом quants, даже если кэш models_cache.json устарел
+  if (typeof window.onCatalogLoaded === 'function') {
+    const _prevCat = window.onCatalogLoaded;
+    window.onCatalogLoaded = function(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.models)) {
+          let found = null;
+          const cleaned = [];
+          parsed.models.forEach(function(m) {
+            const idLow = String((m && m.id) || '').toLowerCase();
+            if (idLow.startsWith('volt-quantum-3.5-flash')) {
+              if (!found) {
+                found = Object.assign({}, m);
+                if (!Array.isArray(found.quants) || found.quants.length < 2) {
+                  found.quants = Q35_QUANTS;
+                }
+                if (!found.size_mb || found.size_mb === 1260) found.size_mb = 1179;
+                cleaned.push(found);
+              }
+            } else {
+              cleaned.push(m);
+            }
+          });
+          if (!found) {
+            cleaned.unshift(Object.assign({ downloaded: false }, Q35_SINGLE));
+          }
+          parsed.models = cleaned;
+          raw = JSON.stringify(parsed);
+        }
+      } catch (_) {}
+      return _prevCat.call(this, raw);
+    };
+  }
+
+  function findQuantModel(id, urlStr) {
+    const idLow = String(id || '').toLowerCase();
+    const uLow = String(urlStr || '').toLowerCase();
+    if (typeof models !== 'undefined' && Array.isArray(models)) {
+      const m = models.find(function(x) {
+        if (!x) return false;
+        if (idLow && String(x.id || '').toLowerCase() === idLow) return true;
+        if (uLow && String(x.download_url || '').toLowerCase() === uLow) return true;
+        if (uLow && Array.isArray(x.quants)) {
+          return x.quants.some(function(q) { return String(q.download_url || '').toLowerCase() === uLow; });
+        }
+        return false;
+      });
+      if (m && Array.isArray(m.quants) && m.quants.length > 1) return m;
+    }
+    if (idLow.startsWith('volt-quantum-3.5-flash') || uLow.indexOf('quantum-3.5-flash') !== -1) {
+      return Q35_SINGLE;
+    }
+    return null;
+  }
+
+  let _vqBg = null;
+  let _vqCb = null;
+  let _vqModel = null;
+  let _vqSelected = null;
+
+  function updateGoBtn() {
+    const btn = document.getElementById('voltQuantGo');
+    if (!btn || !_vqSelected) return;
+    btn.textContent = 'Скачать ' + _vqSelected.label + ' (' + fmtGb(_vqSelected.size_mb) + ')';
+  }
+
+  function closeQuantPicker() {
+    if (_vqBg) _vqBg.classList.remove('open');
+    _vqCb = null;
+    _vqModel = null;
+    _vqSelected = null;
+  }
+
+  function ensureQuantModal() {
+    if (_vqBg) return _vqBg;
+    _vqBg = document.createElement('div');
+    _vqBg.id = 'voltQuantBg';
+    _vqBg.innerHTML =
+      '<div id="voltQuantSheet" role="dialog" aria-modal="true">' +
+        '<div class="vq-head">' +
+          '<div>' +
+            '<div class="vq-title" id="vqTitle">Выбор квантизации</div>' +
+            '<div class="vq-sub">Определяет баланс скорости и качества ответа</div>' +
+          '</div>' +
+          '<button type="button" class="vq-close" id="vqClose" aria-label="Закрыть">×</button>' +
+        '</div>' +
+        '<div class="vq-list" id="vqList"></div>' +
+        '<button type="button" id="voltQuantGo">Скачать</button>' +
+      '</div>';
+    _vqBg.addEventListener('click', function(e) {
+      if (e.target === _vqBg) closeQuantPicker();
+    });
+    document.body.appendChild(_vqBg);
+    document.getElementById('vqClose').addEventListener('click', closeQuantPicker);
+    document.getElementById('voltQuantGo').addEventListener('click', function() {
+      const m = _vqModel;
+      const q = _vqSelected;
+      const cb = _vqCb;
+      closeQuantPicker();
+      if (m && q && typeof cb === 'function') {
+        writePref(m.id, q.id);
+        cb(q);
+      }
+    });
+    return _vqBg;
+  }
+
+  window.voltOpenQuantPicker = function(modelObj, onPick) {
+    const quants = (modelObj && Array.isArray(modelObj.quants) && modelObj.quants.length) ? modelObj.quants : Q35_QUANTS;
+    const bg = ensureQuantModal();
+    _vqModel = modelObj;
+    _vqCb = onPick;
+    const pref = readPref(modelObj.id);
+    _vqSelected = quants.find(function(q) { return q.id === pref; }) || quants[0];
+
+    document.getElementById('vqTitle').textContent = modelObj.name || 'Выбор квантизации';
+    const listEl = document.getElementById('vqList');
+    listEl.innerHTML = quants.map(function(q) {
+      const sel = q.id === _vqSelected.id ? ' selected' : '';
+      const fastCls = String(q.id || '').toUpperCase() === 'Q4_0' ? ' fast' : '';
+      const badgeHtml = q.badge ? ('<span class="vq-badge' + fastCls + '">' + vqEsc(q.badge) + '</span>') : '';
+      const sizeTxt = q.size_mb ? (q.size_mb + ' МБ') : '';
+      return '<button type="button" class="vq-opt' + sel + '" data-qid="' + vqEsc(q.id) + '">' +
+        '<span class="vq-radio"></span>' +
+        '<span class="vq-main">' +
+          '<span class="vq-row"><span class="vq-name">' + vqEsc(q.label || q.id) + '</span>' + badgeHtml + '<span class="vq-size">' + vqEsc(sizeTxt) + '</span></span>' +
+          (q.desc ? ('<div class="vq-desc">' + vqEsc(q.desc) + '</div>') : '') +
+        '</span>' +
+      '</button>';
+    }).join('');
+
+    listEl.querySelectorAll('.vq-opt').forEach(function(el) {
+      el.addEventListener('click', function() {
+        const qid = el.getAttribute('data-qid');
+        const next = quants.find(function(q) { return q.id === qid; });
+        if (!next) return;
+        _vqSelected = next;
+        listEl.querySelectorAll('.vq-opt').forEach(function(x) { x.classList.remove('selected'); });
+        el.classList.add('selected');
+        updateGoBtn();
+      });
+    });
+
+    updateGoBtn();
+    bg.classList.add('open');
+  };
+
+  window.voltPickOrDownload = function(id, urlStr, mmprojUrl) {
+    const m = findQuantModel(id, urlStr);
+    if (m) {
+      window.voltOpenQuantPicker(m, function(q) {
+        if (typeof showToast === 'function') {
+          showToast('Скачиваю ' + (m.name || m.id) + ' (' + (q.label || q.id) + ')...');
+        }
+        VoltAndroid.downloadModel(id || m.id, q.download_url, mmprojUrl || m.mmproj_url || '');
+      });
+      return;
+    }
+    VoltAndroid.downloadModel(id, urlStr, mmprojUrl || '');
+  };
+
+  window.voltPickOrOpen = function(url) {
+    const m = findQuantModel('', url);
+    if (m) {
+      window.voltOpenQuantPicker(m, function(q) {
+        VoltAndroid.openExternalUrl(q.download_url);
+      });
+      return;
+    }
+    VoltAndroid.openExternalUrl(url);
+  };
+
+  document.addEventListener('click', function(e) {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    const m = findQuantModel('', href);
+    if (!m) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.voltOpenQuantPicker(m, function(q) {
+      VoltAndroid.openExternalUrl(q.download_url);
+    });
+  }, true);
+})();
+</script>
+<!-- VOLT_QUANT_PICKER_END -->
 
 </body>
 </html>
