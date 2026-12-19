@@ -4146,7 +4146,11 @@ function buildVaSystemPrompt() {
 - set_alarm (target: "ЧЧ:ММ", value: "метка") / set_timer (target: "секунды")
 - flashlight (target: "on" или "off") / open_settings (target: "wifi|bluetooth|battery|main")
 - search_web (target: "запрос")
-- done (target: "краткий отчёт")` + noThink;
+- done (target: "краткий отчёт")
+
+Правила:
+1. НИКОГДА не повторяй уже выполненное действие из истории шагов.
+2. Если цель достигнута — сразу верни {"action":"done","target":"Готово"}.` + noThink;
   }
   return `Ты — Volt Agent. Используй <write_file path="имя">код</write_file> для записи файлов или JSON {"thought":"...","action":"...","target":"..."} для остальных команд. Финал: {"action":"done","target":"краткий отчёт"}.` + noThink;
 }
@@ -4273,6 +4277,13 @@ function sendVaTask() {
   vaLastKey = '';
   vaPendingCmd = null;
   vaLastTps = '';
+  window._vaDoneKeys = new Set();
+  window._vaWrittenFiles = new Set();
+  window._vaRepeatStreak = 0;
+  window._vaTempBoost = 0;
+  window._vaLastWasErr = false;
+  window._vaStepWaiting = false;
+  window._vaRunSeq = (window._vaRunSeq || 0) + 1;
   setVaBusy(true);
   runVaNextStep();
 }
@@ -4296,23 +4307,33 @@ function runVaNextStep() {
   vaScroll();
 
   let ctxExtra = '';
-  if (vaStep === 1 && (vaMode === 'code' || vaMode === 'hybrid') && window.VoltAndroid && VoltAndroid.executeAgentAction) {
-    const tree = VoltAndroid.executeAgentAction(JSON.stringify({ action: 'tree_files', target: '.', cwd: vaCwd }));
-    ctxExtra += '\nРабочая папка: ' + vaCwd + '\n' + tree;
+  if ((vaMode === 'code' || vaMode === 'hybrid') && window.VoltAndroid && VoltAndroid.executeAgentAction) {
+    const tree = String(VoltAndroid.executeAgentAction(JSON.stringify({ action: 'tree_files', target: '.', cwd: vaCwd })) || '');
+    ctxExtra += '\nРабочая папка: ' + vaCwd + '\n' + tree.slice(0, 900);
   }
   if (vaMode === 'device' || vaMode === 'hybrid') {
     const obs = getScreenObservation();
     if (vaStep === 1) ctxExtra += '\n' + getRealAppsContext();
-    ctxExtra += '\nЭкран: ' + obs.text;
+    ctxExtra += '\nТекущий экран: ' + obs.text;
   }
-
-  const histStr = vaHistory.length ? ('\n\nИстория шагов:\n' + vaHistory.slice(-8).join('\n')) : '';
-  const stepHint = (vaMode === 'device') ? ('Выдай JSON для шага ' + vaStep + '/' + VA_MAX_STEPS + '.') : ('Выполни шаг ' + vaStep + '/' + VA_MAX_STEPS + ': для записи файла используй <write_file path="имя">код</write_file>, для остальных команд — JSON.');
+  const histStr = vaHistory.length
+    ? ('\n\nУЖЕ ВЫПОЛНЕННЫЕ ШАГИ (НЕ ПОВТОРЯЙ ИХ!):\n' + vaHistory.slice(-8).join('\n'))
+    : '';
+  const stepHint = (vaMode === 'device')
+    ? (vaStep === 1
+        ? 'Выдай строго один JSON для шага 1/' + VA_MAX_STEPS + '.'
+        : 'Шаг ' + vaStep + '/' + VA_MAX_STEPS + '. Посмотри на экран и историю выше: НЕ повторяй сделанные шаги. Выполни следующее действие или сразу верни {"action":"done","target":"Готово"}.')
+    : (vaStep === 1
+        ? 'Выполни шаг 1/' + VA_MAX_STEPS + ': для создания/записи файла используй <write_file path="имя">код</write_file>, для остальных команд — один JSON.'
+        : 'Шаг ' + vaStep + '/' + VA_MAX_STEPS + '. Учти уже выполненные шаги выше — НЕ повторяй их и НЕ перезаписывай готовый файл без ошибки. Если задача выполнена — сразу верни {"action":"done","target":"Готово"}.');
   const userPrompt = '<|im_start|>user\nЗадача: ' + vaGoal + ctxExtra + histStr + '\n\n' + stepHint + '<|im_end|>\n<|im_start|>assistant\n';
-
+  const baseTemp = vaMode === 'device' ? 0.18 : 0.22;
+  const stepTemp = Math.min(0.75, baseTemp + (window._vaTempBoost || 0));
+  window._vaTempBoost = 0;
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
-  window.voltSendPrompt(userPrompt, buildVaSystemPrompt(), '', vaMode === 'device' ? 0.15 : 0.2, 0.9, vaMode === 'device' ? 640 : 2048);
+  window._vaStepWaiting = true;
+  window.voltSendPrompt(userPrompt, buildVaSystemPrompt(), '', stepTemp, 0.9, vaMode === 'device' ? 640 : 2048);
 }
 
 function onVaToken(tok) {
@@ -4361,10 +4382,13 @@ function startVaDirectCodeGen(targetPath) {
 
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
+  window._vaStepWaiting = true;
   window.voltSendPrompt(usrCode, sysCode, '', 0.25, 0.9, 16384);
 }
 
 function onVaModelDone() {
+  if (window._vaStepWaiting === false) return;
+  window._vaStepWaiting = false;
   activeGenTarget = 'chat';
   if (vaStopped) { window._vaDirectWritePath = null; setVaBusy(false); return; }
 
@@ -4431,16 +4455,42 @@ function onVaModelDone() {
     return;
   }
 
-  const actKey = act + '|' + target + '|' + oldTxt.slice(0, 40) + '|' + val.slice(0, 40);
-  if (actKey === vaLastKey) {
+  if (!window._vaDoneKeys) window._vaDoneKeys = new Set();
+  if (!window._vaWrittenFiles) window._vaWrittenFiles = new Set();
+  const normTarget = target.toLowerCase();
+  const oneShotLike = new Set(['tree_files', 'mkdir', 'delete_file', 'open_app', 'open_settings', 'flashlight', 'set_alarm', 'set_timer']);
+  const actKey = oneShotLike.has(act)
+    ? (act + '|' + normTarget)
+    : (act === 'write_file' ? ('write_file|' + normTarget) : (act + '|' + normTarget + '|' + oldTxt.slice(0, 40) + '|' + val.slice(0, 60)));
+  const isRepeat =
+    (actKey === vaLastKey) ||
+    (act === 'write_file' && window._vaWrittenFiles.has(normTarget) && !window._vaLastWasErr) ||
+    (oneShotLike.has(act) && window._vaDoneKeys.has(actKey));
+  if (isRepeat) {
     if (vaLiveEl) vaLiveEl.remove();
     vaLiveEl = null;
-    vaHistory.push('СИСТЕМА: Действие ' + act + ' (' + target + ') уже выполнялось. Не повторяй его, сделай следующий шаг или вызови done.');
+    window._vaRepeatStreak = (window._vaRepeatStreak || 0) + 1;
+    if (window._vaWrittenFiles.size > 0 && (act === 'write_file' || act === 'tree_files' || window._vaRepeatStreak >= 2)) {
+      vaAppendFinal('Готово! Созданные файлы: ' + Array.from(window._vaWrittenFiles).join(', '), false);
+      if (document.getElementById('vaFilesBox').classList.contains('show')) refreshVaFiles();
+      setVaBusy(false);
+      return;
+    }
+    if (window._vaRepeatStreak >= 2) {
+      vaAppendFinal('Остановлено, чтобы не зацикливаться на повторе «' + act + (target ? ' ' + target : '') + '». Уточни следующий шаг или смени модель.', true);
+      setVaBusy(false);
+      return;
+    }
+    vaHistory.push('⛔ ЗАПРЕТ ПОВТОРА: действие ' + act + (target ? ' (' + target + ')' : '') + ' уже выполнено. Сделай ДРУГОЙ шаг или верни {"action":"done","target":"Готово"}.');
+    window._vaTempBoost = 0.35;
     vaStep++;
-    setTimeout(runVaNextStep, 350);
+    const _seqRep = window._vaRunSeq;
+    setTimeout(() => { if (!vaStopped && window._vaRunSeq === _seqRep) runVaNextStep(); }, 500);
     return;
   }
+  window._vaRepeatStreak = 0;
   vaLastKey = actKey;
+  window._vaDoneKeys.add(actKey);
 
   cmd.action = act;
   cmd.target = target;
@@ -4548,8 +4598,17 @@ function executeVaCommand(cmd) {
     return;
   }
 
+  window._vaLastWasErr = isErr;
+  if (cmd.action === 'write_file' && !isErr && cmd.target) {
+    if (!window._vaWrittenFiles) window._vaWrittenFiles = new Set();
+    window._vaWrittenFiles.add(String(cmd.target).toLowerCase());
+  }
   vaStep++;
-  setTimeout(runVaNextStep, vaMode === 'device' ? 1100 : 250);
+  const _seqNext = window._vaRunSeq;
+  const nextDelay = vaMode === 'device'
+    ? (['open_app', 'open_settings', 'search_web', 'home'].includes(cmd.action) ? 2200 : 1200)
+    : 450;
+  setTimeout(() => { if (!vaStopped && window._vaRunSeq === _seqNext) runVaNextStep(); }, nextDelay);
 }
 
 function closeMsgSheet() {
@@ -10601,6 +10660,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
   const _prevVoltDone = window.onVoltDone;
   window.onVoltDone = function() {
+      const __wasAgentDone = (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent');
     if (_pipe) {
       const donePipe = _pipe;
       _pipe = null;
@@ -10631,7 +10691,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     const r = (typeof _prevVoltDone === 'function') ? _prevVoltDone.apply(this, arguments) : undefined;
 
     try {
-      if (window._voltStopReq || (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent')) return r;
+      if (__wasAgentDone || window._voltStopReq || (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent')) return r;
       if (typeof chats === 'undefined' || typeof currentChatId === 'undefined') return r;
 
       const c = chats.find(function(x) { return x.id === currentChatId; });
@@ -11432,11 +11492,11 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
         _vaCloudGotToken = true;
         if (_vaCloudIdleTimer) clearTimeout(_vaCloudIdleTimer);
         _vaCloudIdleTimer = setTimeout(function() {
-          if (_vaCloudInFlight && _vaCloudGotToken && typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent') {
+          if (_vaCloudInFlight && _vaCloudGotToken && window._vaStepWaiting && typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent') {
             clearVaCloudWatch();
             if (typeof window.onVaModelDone === 'function') window.onVaModelDone();
           }
-        }, 5000);
+        }, 10000);
       }
       return _prevTok.apply(this, arguments);
     };
@@ -11473,7 +11533,11 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       if (isAgent && window.getVaEffectiveEngine() === 'cloud' && vaCloudReady() && window.VoltAndroid && typeof VoltAndroid.sendCloudPrompt === 'function') {
         const msgs = [];
         if (sysPrompt) msgs.push({ role: 'system', content: String(sysPrompt) });
-        const raw = String(formattedHistory || '').trim();
+        const raw = String(formattedHistory || '')
+          .replace(/<\|im_start\|>user\s*\n?/gi, '')
+          .replace(/<\|im_end\|>\s*<\|im_start\|>assistant\s*\n?$/gi, '')
+          .replace(/<\|im_end\|>/gi, '')
+          .trim();
         msgs.push({ role: 'user', content: raw || 'Продолжай выполнение задачи.' });
         // 4096 безопасно принимают почти все облачные API (в отличие от 16384/8192)
         const safeMaxTok = Math.min(Math.max(Number(maxTokens) || 2048, 512), 4096);
