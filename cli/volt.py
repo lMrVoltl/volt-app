@@ -60,19 +60,15 @@ server_proc = None
 loaded_model_path = None
 
 LOGO_ROWS = [
-    ("      ▒▒▒▒▒▒▒", "", ""),
-    ("     ▒▒▒▒▒▒▒", "", ""),
-    ("    ▒▒▒▒▒▒▒        ", "", "✦"),
-    ("   ▒▒▒▒▒▒▒▒▒  ", "███████", ""),
-    ("      ▒▒▒▒▒  ", "███████", ""),
-    ("     ▒▒▒▒▒  ", "███████", ""),
-    ("    ▒▒▒▒▒  ", "████████████", ""),
-    ("   ▒▒▒▒       ", "███████", ""),
-    ("  ▒▒▒        ", "██████", ""),
-    (" ▒▒         ", "█████", ""),
+    ("     ▒▒▒▒▒▒", "", ""),
+    ("    ▒▒▒▒▒▒      ", "", "✦"),
+    ("   ▒▒▒▒▒▒▒▒ ", "██████", ""),
+    ("     ▒▒▒▒▒ ", "██████", ""),
+    ("    ▒▒▒▒▒ ", "██████████", ""),
+    ("   ▒▒▒▒      ", "██████", ""),
+    ("  ▒▒        ", "█████", ""),
     ("           ", "████", ""),
-    ("          ", "███", ""),
-    ("         ", "██", ""),
+    ("          ", "██", ""),
 ]
 
 
@@ -101,36 +97,49 @@ def read_key():
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
-def pick_menu(title: str, items: list, subtitle: str = "", allow_back: bool = True, back_label: str = "Назад"):
-    """
-    Интерактивное меню: стрелки ↑/↓ + Enter или мгновенный выбор цифрой.
-    items: список словарей {"title": str, "desc": str (опц.), "badge": str (опц.), "value": any}
-    """
+def pick_menu(title: str, items: list, subtitle: str = "", allow_back: bool = True, back_label: str = "Назад", reserved: int = 4):
+    """Компактное меню без переносов строк и с автопрокруткой под экран Termux."""
     idx = 0
     total = len(items)
+    has_desc = any(item.get("desc") for item in items)
+    item_h = 2 if has_desc else 1
 
     def render():
+        term = shutil.get_terminal_size((44, 24))
+        avail_h = max(4, term.lines - reserved - (5 if subtitle else 4))
+        max_vis = max(2, avail_h // item_h)
+
+        start = 0
+        if total > max_vis:
+            start = max(0, min(idx - max_vis // 2, total - max_vis))
+        end = min(total, start + max_vis)
+
         lines = []
         if subtitle:
-            lines.append(Text.from_markup(f"[{C_DIM}]{subtitle}[/]\n"))
+            lines.append(Text.from_markup(f"[{C_DIM}]{subtitle}[/]", no_wrap=True, overflow="ellipsis"))
+        if start > 0:
+            lines.append(Text.from_markup(f"  [{C_DIM}]▲ ещё выше ({start})[/]", no_wrap=True))
 
-        for i, item in enumerate(items):
-            num = i + 1
+        for i in range(start, end):
+            item = items[i]
             sel = i == idx
-            pointer = f"[bold {C_FRONT}]❯[/]" if sel else " "
-            num_txt = f"[bold {C_FRONT}]{num}.[/]" if sel else f"[{C_DIM}]{num}.[/]"
-            t_style = f"bold {C_FRONT}" if sel else f"bold {C_TEXT}"
-            badge = f"  {item['badge']}" if item.get("badge") else ""
-            lines.append(Text.from_markup(f" {pointer} {num_txt} [{t_style}]{item['title']}[/]{badge}"))
+            ptr = f"[bold {C_FRONT}]❯[/]" if sel else " "
+            num = f"[bold {C_FRONT}]{i + 1}.[/]" if sel else f"[{C_DIM}]{i + 1}.[/]"
+            st = f"bold {C_FRONT}" if sel else f"bold {C_TEXT}"
+            badge = f" {item['badge']}" if item.get("badge") else ""
+            lines.append(
+                Text.from_markup(f"{ptr} {num} [{st}]{item['title']}[/]{badge}", no_wrap=True, overflow="ellipsis")
+            )
             if item.get("desc"):
-                lines.append(Text.from_markup(f"      [{C_DIM}]{item['desc']}[/]"))
+                lines.append(
+                    Text.from_markup(f"    [{C_DIM}]{item['desc']}[/]", no_wrap=True, overflow="ellipsis")
+                )
 
-        if allow_back:
-            lines.append(Text(""))
-            lines.append(Text.from_markup(f"   [{C_DIM}]0. {back_label}  •  ↑/↓ выбор  •  Enter или цифра[/]"))
-        else:
-            lines.append(Text(""))
-            lines.append(Text.from_markup(f"   [{C_DIM}]↑/↓ выбор  •  Enter или цифра (1-{total})[/]"))
+        if end < total:
+            lines.append(Text.from_markup(f"  [{C_DIM}]▼ ещё ниже ({total - end})[/]", no_wrap=True))
+
+        hint = f"0. {back_label} • ↑/↓ • Enter" if allow_back else f"↑/↓ • Enter или 1-{total}"
+        lines.append(Text.from_markup(f"[{C_DIM}]{hint}[/]", no_wrap=True, overflow="ellipsis"))
 
         return Panel(
             Group(*lines),
@@ -385,34 +394,27 @@ def render_status_bar(cfg: dict):
     used, total = get_ram_info()
     temp = get_cpu_temp()
     if loaded_model_path:
-        m_name = loaded_model_path.name
-        state = f"[{C_OK}]● в памяти[/]"
+        m_name = loaded_model_path.stem
+        state = f"[{C_OK}]●[/]"
     elif cfg.get("active_model") and Path(cfg["active_model"]).exists():
-        m_name = Path(cfg["active_model"]).name
-        state = f"[{C_DIM}]○ не запущена[/]"
+        m_name = Path(cfg["active_model"]).stem
+        state = f"[{C_DIM}]○[/]"
     else:
-        m_name = "не выбрана"
-        state = f"[{C_DIM}]○ нет[/]"
+        m_name = "модель не выбрана"
+        state = f"[{C_DIM}]○[/]"
 
-    if len(m_name) > 28:
-        m_name = m_name[:25] + "..."
+    if len(m_name) > 22:
+        m_name = m_name[:19] + "..."
 
     mode = f"[{C_STAR}]Агент[/]" if cfg.get("agent_mode") else f"[{C_FRONT}]Чат[/]"
-    think = f"[{C_OK}]вкл[/]" if cfg.get("show_thinking") else f"[{C_DIM}]выкл[/]"
-
-    meta = [f"Режим: {mode}", f"Мысли: {think}"]
+    meta = [mode]
     if total > 0:
-        meta.append(f"RAM {used:.1f}/{total:.1f}ГБ")
+        meta.append(f"{used:.1f}/{total:.0f}ГБ")
     if temp:
-        meta.append(f"CPU {temp}")
+        meta.append(temp)
 
-    console.print(
-        Panel(
-            f"⚡ [bold {C_TEXT}]{m_name}[/] {state}\n[{C_DIM}]" + "  •  ".join(meta) + "[/]",
-            border_style=C_BORDER,
-            padding=(0, 1),
-        )
-    )
+    line = f"{state} [bold {C_TEXT}]{m_name}[/] [{C_DIM}]• " + " • ".join(meta) + "[/]"
+    console.print(Text.from_markup(line, no_wrap=True, overflow="ellipsis"))
 
 
 # === Скачивание и 2-уровневый каталог моделей ===
@@ -881,40 +883,27 @@ def main():
 
     while True:
         console.clear()
-        render_logo(animated=first_boot and cfg.get("animate_logo", True))
+        term = shutil.get_terminal_size((44, 24))
+        if term.lines >= 21:
+            render_logo(animated=first_boot and cfg.get("animate_logo", True))
+            reserved = 12
+        else:
+            console.print(Align.center(Text.from_markup(f"[bold {C_FRONT}]⚡⚡[/][bold {C_STAR}]✦[/] [bold {C_TEXT}]VOLTAGE[/]")))
+            reserved = 4
         first_boot = False
         render_status_bar(cfg)
 
-        chat_label = "Открыть Агент" if cfg.get("agent_mode") else "Открыть Чат"
+        chat_label = "Агент" if cfg.get("agent_mode") else "Чат"
+        hist_badge = f"[{C_DIM}]({len(history)})[/]" if history else ""
         menu_items = [
-            {
-                "title": chat_label,
-                "desc": f"Сообщений в диалоге: {len(history)}" if history else "Начать новый диалог",
-                "value": "chat",
-            },
-            {
-                "title": "Модели",
-                "desc": "Каталог, описания, скачивание и локальные GGUF",
-                "value": "models",
-            },
-            {
-                "title": "Настройки",
-                "desc": "Потоки CPU, контекст, температура, режим агента и папки",
-                "value": "settings",
-            },
-            {
-                "title": "Очистить историю чата",
-                "desc": "Сбросить контекст текущего диалога",
-                "value": "clear",
-            },
-            {
-                "title": "Выход",
-                "desc": "Выгрузить модель из памяти и закрыть Volt CLI",
-                "value": "exit",
-            },
+            {"title": chat_label, "badge": hist_badge, "value": "chat"},
+            {"title": "Модели", "value": "models"},
+            {"title": "Настройки", "value": "settings"},
+            {"title": "Сбросить чат", "value": "clear"},
+            {"title": "Выход", "value": "exit"},
         ]
 
-        action = pick_menu("⚡ Главное меню", menu_items, allow_back=False)
+        action = pick_menu("⚡ Меню", menu_items, allow_back=False, reserved=reserved)
         if action == "chat":
             chat_screen(cfg, history)
         elif action == "models":
