@@ -2,11 +2,11 @@
   "models": [
     {
       "id": "volt-quantum-3.5-core",
-      "name": "Volt Quantum 3.5 Core (4B)",
-      "short": "Флагман VOLTAGE на Qwen 3.5: код, агент и размышления.",
-      "details": "Фирменная модель VOLTAGE (4B). Поддерживает <think>, <write_file> и сложные задачи. На выбор: быстрая Q4_0 или более точная Q4_K_M.",
+      "name": "Volt Quantum 3.5 Core",
+      "short": "Флагманская модель VOLTAGE (Qwen 3.5 4B): код, агент, поиск и volt-viz.",
+      "details": "Флагманская модель VOLTAGE (Qwen 3.5 4B): код, агент, поиск и volt-viz.",
       "params": "4B",
-      "ram_req": "от 3.4 ГБ",
+      "ram_req": "от 3.3 ГБ",
       "thinking": true,
       "quants": [
         {
@@ -16,112 +16,10 @@
           "url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf"
         },
         {
-          "label": "Q4_K_M (Точнее)",
+          "label": "Q4_K_M (Качество)",
           "size_mb": 2740,
           "filename": "Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf",
           "url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf"
-        }
-      ]
-    },
-    {
-      "id": "deepseek-r1-qwen-1.5b",
-      "name": "DeepSeek-R1 Distill Qwen (1.5B)",
-      "short": "Сверхбыстрая карманная модель с цепочкой рассуждений.",
-      "details": "Дистилляция DeepSeek-R1 на базе Qwen 2.5 Math. Отлично решает математику и логику, почти не греет телефон и летает на CPU.",
-      "params": "1.5B",
-      "ram_req": "от 1.6 ГБ",
-      "thinking": true,
-      "quants": [
-        {
-          "label": "Q4_K_M (Баланс)",
-          "size_mb": 1120,
-          "filename": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf",
-          "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf"
-        }
-      ]
-    },
-    {
-      "id": "qwen-2.5-3b",
-      "name": "Qwen 2.5 Instruct (3B)",
-      "short": "Универсальный чат с отличным русским языком.",
-      "details": "Сбалансированная модель от Alibaba: хорошо понимает русский, стабильно держит контекст и быстро отвечает на мобильном CPU.",
-      "params": "3B",
-      "ram_req": "от 2.5 ГБ",
-      "thinking": false,
-      "quants": [
-        {
-          "label": "Q4_K_M",
-          "size_mb": 1930,
-          "filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
-          "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf"
-        }
-      ]
-    },
-    {
-      "id": "qwen-2.5-coder-3b",
-      "name": "Qwen 2.5 Coder (3B)",
-      "short": "Специализированная модель под Python, JS, HTML и Termux.",
-      "details": "Заточена под написание, исправление и объяснение кода. Хорошо работает в режиме файлового агента.",
-      "params": "3B",
-      "ram_req": "от 2.5 ГБ",
-      "thinking": false,
-      "quants": [
-        {
-          "label": "Q4_K_M",
-          "size_mb": 1930,
-          "filename": "qwen2.5-coder-3b-instruct-q4_k_m.gguf",
-          "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf"
-        }
-      ]
-    },
-    {
-      "id": "llama-3.2-3b",
-      "name": "Llama 3.2 Instruct (3B)",
-      "short": "Лёгкая и быстрая модель от Meta для диалогов и текста.",
-      "details": "Оптимизирована специально для смартфонов. Хорошо справляется с пересказами, переводами и повседневными вопросами.",
-      "params": "3B",
-      "ram_req": "от 2.5 ГБ",
-      "thinking": false,
-      "quants": [
-        {
-          "label": "Q4_K_M",
-          "size_mb": 2020,
-          "filename": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
-          "url": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
-        }
-      ]
-    },
-    {
-      "id": "gemma-2-2b",
-      "name": "Gemma 2 IT (2B)",
-      "short": "Компактная модель от Google с аккуратным стилем ответов.",
-      "details": "Хорошо пишет тексты, структурирует ответы и потребляет минимум оперативной памяти.",
-      "params": "2B",
-      "ram_req": "от 2.0 ГБ",
-      "thinking": false,
-      "quants": [
-        {
-          "label": "Q4_K_M",
-          "size_mb": 1630,
-          "filename": "gemma-2-2b-it-Q4_K_M.gguf",
-          "url": "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf"
-        }
-      ]
-    },
-    {
-      "id": "llama-3.2-1b",
-      "name": "Llama 3.2 Instruct (1B)",
-      "short": "Ультралёгкая модель для мгновенных ответов без нагрева.",
-      "details": "Весит меньше гигабайта, запускается за пару секунд и работает даже на устройствах с минимальной свободной RAM.",
-      "params": "1B",
-      "ram_req": "от 1.1 ГБ",
-      "thinking": false,
-      "quants": [
-        {
-          "label": "Q4_K_M",
-          "size_mb": 808,
-          "filename": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
-          "url": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
         }
       ]
     }
