@@ -211,12 +211,20 @@ def get_cpu_temp():
 
 
 # === Конфиг и поиск локальных GGUF ===
+THINK_MODES = {
+    "off": ("Выкл", C_DIM),
+    "balanced": ("Баланс", C_STAR),
+    "max": ("Максимум", C_FRONT),
+}
+
+
 def load_config():
     defaults = {
         "active_model": None,
         "threads": max(2, (os.cpu_count() or 4) - 2),
         "ctx_size": 4096,
         "temperature": 0.6,
+        "think_mode": "balanced",
         "show_thinking": True,
         "agent_mode": False,
         "animate_logo": True,
@@ -228,7 +236,24 @@ def load_config():
             defaults.update(data)
         except Exception:
             pass
+    if defaults.get("think_mode") not in THINK_MODES:
+        defaults["think_mode"] = "balanced"
     return defaults
+
+
+def pick_think_mode(cfg: dict):
+    v = pick_menu(
+        "✦ Режим мышления",
+        [
+            {"title": "Выкл (Быстро)", "desc": "Сразу ответ без блока <think>", "value": "off"},
+            {"title": "Баланс (Стандарт)", "desc": "Умеренные рассуждения перед ответом", "value": "balanced"},
+            {"title": "Максимум (Глубоко)", "desc": "Подробный пошаговый анализ сложных задач", "value": "max"},
+        ],
+        back_label="Отмена",
+    )
+    if v:
+        cfg["think_mode"] = v
+        save_config(cfg)
 
 
 def save_config(cfg):
@@ -414,11 +439,12 @@ def render_status_bar(cfg: dict):
         m_name = "модель не выбрана"
         state = f"[{C_DIM}]○[/]"
 
-    if len(m_name) > 22:
-        m_name = m_name[:19] + "..."
+    if len(m_name) > 20:
+        m_name = m_name[:17] + "..."
 
     mode = f"[{C_STAR}]Агент[/]" if cfg.get("agent_mode") else f"[{C_FRONT}]Чат[/]"
-    meta = [mode]
+    t_lbl, t_col = THINK_MODES.get(cfg.get("think_mode", "balanced"), ("Баланс", C_STAR))
+    meta = [mode, f"[{t_col}]✦ {t_lbl}[/]"]
     if total > 0:
         meta.append(f"{used:.1f}/{total:.0f}ГБ")
     if temp:
@@ -602,20 +628,20 @@ def settings_screen(cfg: dict):
     while True:
         console.clear()
         mode_lbl = "Агент (<write_file>)" if cfg["agent_mode"] else "Обычный чат"
-        think_lbl = "Показывать" if cfg["show_thinking"] else "Скрыть"
+        think_lbl = THINK_MODES.get(cfg.get("think_mode", "balanced"))[0]
         anim_lbl = "Вкл" if cfg["animate_logo"] else "Выкл"
         dirs_count = len(get_search_dirs(cfg))
 
         items = [
             {
+                "title": f"Режим мышления: {think_lbl}",
+                "desc": "Выкл (быстро) • Баланс • Максимум",
+                "value": "think",
+            },
+            {
                 "title": f"Режим работы: {mode_lbl}",
                 "desc": "Переключить между чатом и файловым агентом",
                 "value": "agent",
-            },
-            {
-                "title": f"Блок размышлений (<think>): {think_lbl}",
-                "desc": "Показывать ход мыслей модели с таймером",
-                "value": "think",
             },
             {
                 "title": f"Потоки CPU: {cfg['threads']}",
@@ -638,7 +664,7 @@ def settings_screen(cfg: dict):
                 "value": "dirs",
             },
             {
-                "title": f"Анимация логотипа при старте: {anim_lbl}",
+                "title": f"Анимация логотипа: {anim_lbl}",
                 "desc": "Плавная отрисовка при запуске",
                 "value": "anim",
             },
@@ -648,17 +674,15 @@ def settings_screen(cfg: dict):
         if res is None:
             return
 
-        if res == "agent":
+        if res == "think":
+            pick_think_mode(cfg)
+            continue
+        elif res == "agent":
             cfg["agent_mode"] = not cfg["agent_mode"]
-        elif res == "think":
-            cfg["show_thinking"] = not cfg["show_thinking"]
         elif res == "anim":
             cfg["animate_logo"] = not cfg["animate_logo"]
         elif res == "threads":
-            v = pick_menu(
-                "Потоки CPU",
-                [{"title": f"{t} потоков", "value": t} for t in (2, 4, 6, 8)],
-            )
+            v = pick_menu("Потоки CPU", [{"title": f"{t} потоков", "value": t} for t in (2, 4, 6, 8)])
             if v:
                 cfg["threads"] = v
         elif res == "ctx":
@@ -692,25 +716,17 @@ def settings_screen(cfg: dict):
             sub = pick_menu(
                 "Папки моделей",
                 [
-                    {
-                        "title": "Подключить память телефона (Download)",
-                        "desc": "Запустит termux-setup-storage, чтобы видеть скачанные GGUF",
-                        "value": "storage",
-                    },
-                    {
-                        "title": "Добавить путь вручную",
-                        "desc": "Например: ~/storage/shared/VoltModels",
-                        "value": "add",
-                    },
+                    {"title": "Подключить память телефона (Download)", "desc": "Запустит termux-setup-storage", "value": "storage"},
+                    {"title": "Добавить путь вручную", "desc": "Например: ~/storage/shared/VoltModels", "value": "add"},
                 ],
             )
             if sub == "storage":
                 subprocess.run(["termux-setup-storage"], check=False)
                 time.sleep(1)
             elif sub == "add":
-                p = console.input(f"[{C_FRONT}]Введи путь к папке: [/]").strip()
-                if p:
-                    cfg.setdefault("extra_model_dirs", []).append(p)
+                p_in = console.input(f"[{C_FRONT}]Введи путь к папке: [/]").strip()
+                if p_in:
+                    cfg.setdefault("extra_model_dirs", []).append(p_in)
 
         save_config(cfg)
 
@@ -726,7 +742,16 @@ def apply_agent_actions(reply_text: str):
 
 
 def chat_turn(messages: list, cfg: dict):
+    think_mode = cfg.get("think_mode", "balanced")
     sys_prompt = "Ты — Volt AI (бренд VOLTAGE, автор @VoltMr). Отвечай чётко, по делу, на русском языке."
+    if think_mode == "off":
+        sys_prompt += " Отвечай сразу, без размышлений."
+    elif think_mode == "max":
+        sys_prompt += (
+            " Режим «Максимум»: сначала проведи глубокий пошаговый анализ, "
+            "проверь детали и краевые случаи, затем дай максимально точный итоговый ответ."
+        )
+
     if cfg.get("agent_mode"):
         sys_prompt += (
             " Ты работаешь в режиме файлового агента в Termux. "
@@ -738,7 +763,10 @@ def chat_turn(messages: list, cfg: dict):
         "messages": [{"role": "system", "content": sys_prompt}] + messages,
         "stream": True,
         "temperature": cfg.get("temperature", 0.6),
+        "chat_template_kwargs": {"enable_thinking": think_mode != "off"},
     }
+    if think_mode == "off":
+        payload["reasoning_budget"] = 0
 
     req = urllib.request.Request(
         f"{SERVER_URL}/v1/chat/completions",
@@ -751,27 +779,40 @@ def chat_turn(messages: list, cfg: dict):
     t_first = None
     t_think_start = None
     think_dur = 0.0
+
+    used_reasoning_field = False
+    raw_content = ""
     think_buf = ""
     answer_buf = ""
     in_think = False
+    is_done = False
     tokens = 0
 
     def build_view():
         blocks = []
         elapsed = time.time() - t_start
-        if t_first is None:
+        if t_first is None and not is_done:
             return Spinner("dots", text=Text.from_markup(f"[{C_FRONT}]Модель думает... ({elapsed:.1f} с)[/]"), style=C_FRONT)
 
-        if cfg.get("show_thinking") and (think_buf or in_think):
+        if think_mode != "off" and (think_buf.strip() or in_think):
             sec = (time.time() - t_think_start) if (in_think and t_think_start) else think_dur
             hdr = f"[{C_STAR}]✦ Размышление... ({sec:.1f} с)[/]" if in_think else f"[{C_DIM}]✦ Размышление ({sec:.1f} с)[/]"
-            blocks.append(Panel(Text(think_buf.strip() or "...", style=C_DIM), title=hdr, title_align="left", border_style=C_BORDER, padding=(0, 1)))
+            blocks.append(
+                Panel(
+                    Text(think_buf.strip() or "...", style=C_DIM),
+                    title=hdr,
+                    title_align="left",
+                    border_style=C_BORDER,
+                    padding=(0, 1),
+                )
+            )
 
         if answer_buf.strip():
-            blocks.append(Markdown(answer_buf))
-        elif not in_think:
+            blocks.append(Markdown(answer_buf.strip()))
+        elif not is_done and not in_think:
             blocks.append(Spinner("dots", text=Text.from_markup(f"[{C_FRONT}]Генерация ответа...[/]"), style=C_FRONT))
-        return Group(*blocks)
+
+        return Group(*blocks) if blocks else Text("")
 
     try:
         with Live(build_view(), console=console, refresh_per_second=15) as live:
@@ -798,38 +839,50 @@ def chat_turn(messages: list, cfg: dict):
                         t_first = time.time()
                     tokens += 1
 
+                    # Ветка 1: сервер сам разделяет reasoning_content и content
                     if r_chunk:
+                        used_reasoning_field = True
                         if not in_think:
                             in_think = True
                             t_think_start = t_think_start or time.time()
                         think_buf += r_chunk
+
                     if c_chunk:
-                        if "<think>" in c_chunk:
-                            in_think = True
-                            t_think_start = t_think_start or time.time()
-                            c_chunk = c_chunk.replace("<think>", "")
-                        if "</think>" in c_chunk:
-                            before, after = c_chunk.split("</think>", 1)
-                            think_buf += before
-                            in_think = False
-                            if t_think_start:
-                                think_dur = time.time() - t_think_start
-                            answer_buf += after
-                        elif in_think and not r_chunk:
-                            think_buf += c_chunk
-                        else:
+                        if used_reasoning_field:
                             if in_think:
                                 in_think = False
                                 if t_think_start:
                                     think_dur = time.time() - t_think_start
-                            answer_buf += c_chunk
+                            answer_buf += c_chunk.replace("</think>", "").replace("<think>", "")
+                        else:
+                            # Ветка 2: теги <think>...</think> внутри content (устойчиво к разрыву токенов)
+                            raw_content += c_chunk
+                            if "</think>" in raw_content:
+                                t_part, a_part = raw_content.split("</think>", 1)
+                                think_buf = t_part.replace("<think>", "")
+                                answer_buf = a_part
+                                if in_think:
+                                    in_think = False
+                                    if t_think_start:
+                                        think_dur = time.time() - t_think_start
+                            elif "<think>" in raw_content:
+                                if not in_think:
+                                    in_think = True
+                                    t_think_start = t_think_start or time.time()
+                                think_buf = raw_content.split("<think>", 1)[1]
+                                answer_buf = ""
+                            else:
+                                answer_buf = raw_content
+
                     live.update(build_view())
 
+            is_done = True
             if in_think and t_think_start:
                 in_think = False
                 think_dur = time.time() - t_think_start
-                live.update(build_view())
+            live.update(build_view())
     except KeyboardInterrupt:
+        is_done = True
         console.print(f"\n[{C_DIM}]⏹ Остановлено.[/]")
     except Exception as e:
         console.print(f"\n[{C_ERR}]❌ Ошибка: {e}[/]")
@@ -853,6 +906,19 @@ def chat_turn(messages: list, cfg: dict):
     return answer_buf.strip()
 
 
+def draw_chat_header(cfg: dict):
+    console.clear()
+    render_status_bar(cfg)
+    t_lbl, t_col = THINK_MODES.get(cfg.get("think_mode", "balanced"), ("Баланс", C_STAR))
+    bar = (
+        f"[{C_FRONT}][0][/] [{C_DIM}]Меню[/]  •  "
+        f"[{C_FRONT}][!][/] [{C_DIM}]Мышление:[/] [{t_col}]{t_lbl}[/]  •  "
+        f"[{C_FRONT}][+][/] [{C_DIM}]Сброс[/]"
+    )
+    console.print(mk_line(bar))
+    console.print(Rule(style=C_BORDER))
+
+
 def chat_screen(cfg: dict, history: list):
     if not loaded_model_path:
         if cfg.get("active_model") and Path(cfg["active_model"]).exists():
@@ -863,10 +929,7 @@ def chat_screen(cfg: dict, history: list):
             if not loaded_model_path:
                 return
 
-    console.clear()
-    render_status_bar(cfg)
-    console.print(f"[{C_DIM}]Введи 0 — вернуться в меню  •  Ctrl+C — остановить генерацию[/]")
-    console.print(Rule(style=C_BORDER))
+    draw_chat_header(cfg)
 
     while True:
         try:
@@ -879,6 +942,14 @@ def chat_screen(cfg: dict, history: list):
             continue
         if text == "0":
             return
+        if text == "!":
+            pick_think_mode(cfg)
+            draw_chat_header(cfg)
+            continue
+        if text == "+":
+            history.clear()
+            draw_chat_header(cfg)
+            continue
 
         history.append({"role": "user", "content": text})
         reply = chat_turn(history, cfg)
