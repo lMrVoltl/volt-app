@@ -8307,7 +8307,8 @@ setTimeout(updateMcpBtnBadge, 350);
 (function initVoltUpgradesV3() {
   // 1. Список рекомендованных моделей
   const REC_PICKS = [
-    { match: 'quantum-3.5', tag: 'VOLTAGE • Быстрая 2B', why: 'Фирменная модель на Qwen 3.5: в 2 раза быстрее Quantum 3, volt-viz, <search> и режим «Максимум».' },
+    { match: 'quantum-3.5-core', tag: 'VOLTAGE • Флагман 4B', why: 'Старшая модель на Qwen 3.5 4B: лучший код, многошаговый агент и сложная векторная графика volt-viz.' },
+    { match: 'quantum-3.5-flash', tag: 'VOLTAGE • Быстрая 2B', why: 'Фирменная модель на Qwen 3.5: в 2 раза быстрее Quantum 3, volt-viz, <search> и режим «Максимум».' },
     { match: 'gemma-4', tag: 'Без цензуры • Быстрая', why: 'Отличное качество при весе 2.1 ГБ, поддержка мышления.' },
     { match: 'olmoe', tag: 'MoE • Скорость + знания', why: '7B параметров с активным ядром 1.3B — быстрые и умные ответы.' },
     { match: 'neutron', tag: 'Баланс • Код и чат', why: 'Надёжная универсальная модель для повседневных задач и кода.' },
@@ -8631,7 +8632,69 @@ setTimeout(updateMcpBtnBadge, 350);
         document.getElementById('vaSbTitle').innerText = fileName + ' (JS)';
         cons.style.color = '#94a3b8';
         cons.innerText = 'Выполнение JS...';
-        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out"></body><script>' +
+        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out">
+<script>
+(function() {
+  const Q35_CORE_QUANTS = [
+    {
+      id: 'Q4_0',
+      label: 'Q4_0',
+      badge: 'Быстрая',
+      size_mb: 2450,
+      desc: 'Максимальная скорость на ARM CPU (KleidiAI) и меньше расход RAM.',
+      download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf'
+    },
+    {
+      id: 'Q4_K_M',
+      label: 'Q4_K_M',
+      badge: 'Качество',
+      size_mb: 2740,
+      desc: 'Выше точность кода, агентных шагов и векторной графики volt-viz.',
+      download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf'
+    }
+  ];
+
+  const Q35_CORE_SINGLE = {
+    id: 'volt-quantum-3.5-core',
+    name: 'Volt Quantum 3.5 Core',
+    family: 'Volt Quantum',
+    family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
+    params: '4B',
+    tier: 'Core 4B',
+    base_model: 'Qwen3.5-4B',
+    size_mb: 2450,
+    min_free_ram_mb: 3400,
+    vision: false,
+    thinking: true,
+    tags: ['code', 'agent', 'think', 'volt'],
+    description: 'Флагманская локальная модель VOLTAGE (Qwen 3.5 4B): автономный агент, сложный код и интерактивная графика volt-viz. Выбор квантизации: Q4_0 (быстрее) или Q4_K_M (точнее).',
+    download_url: Q35_CORE_QUANTS[0].download_url,
+    mmproj_url: '',
+    quants: Q35_CORE_QUANTS
+  };
+
+  if (typeof window.onCatalogLoaded === 'function') {
+    const _prevCat = window.onCatalogLoaded;
+    window.onCatalogLoaded = function(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.models)) {
+          const exists = parsed.models.some(function(m) {
+            const k = ((m.id || '') + ' ' + (m.name || '')).toLowerCase();
+            return k.includes('3.5-core') || k.includes('3.5 core');
+          });
+          if (!exists) {
+            parsed.models.unshift(Object.assign({ downloaded: false }, Q35_CORE_SINGLE));
+            raw = JSON.stringify(parsed);
+          }
+        }
+      } catch (_) {}
+      return _prevCat.call(this, raw);
+    };
+  }
+})();
+</script>
+</body><script>' +
           'const out=document.getElementById("out");' +
           'console.log=(...a)=>{out.textContent+=a.map(x=>typeof x==="object"?JSON.stringify(x,null,2):String(x)).join(" ")+"\\n";};' +
           'window.onerror=(m,s,l)=>{out.textContent+="ОШИБКА: "+m+" (стр. "+l+")\\n";parent.postMessage({voltSbErr:m+" (строка "+l+")"},"*");};' +
@@ -10455,8 +10518,9 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     window.buildSystemPrompt = function(modelObj) {
       const fullName = ((modelObj && ((modelObj.name || '') + ' ' + (modelObj.id || ''))) || '').toLowerCase();
       if (fullName.includes('quantum')) {
+        const isCore = fullName.includes('core');
         const is35 = fullName.includes('3.5') || fullName.includes('flash');
-        const title = is35 ? 'Volt Quantum 3.5 Flash' : 'Volt Quantum 3';
+        const title = isCore ? 'Volt Quantum 3.5 Core' : (is35 ? 'Volt Quantum 3.5 Flash' : 'Volt Quantum 3');
         let sys = 'Ты — ' + title + ' (Volt AI, бренд VOLTAGE). Отвечай на русском, точно и по делу. ' +
           'Для файлов используй <write_file path="...">, для интерактивной графики — блок ```volt-viz ' +
           '(без символов $ в тексте; для графиков используй <polyline> или <path>, а не <polygon>, и всегда закрывай </svg>, </div> и ```; в задачах именно про линзы добавляй лучи через фокус F). ' +
