@@ -97,6 +97,13 @@ def read_key():
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
+def mk_line(markup: str) -> Text:
+    t = Text.from_markup(markup)
+    t.no_wrap = True
+    t.overflow = 'ellipsis'
+    return t
+
+
 def pick_menu(title: str, items: list, subtitle: str = "", allow_back: bool = True, back_label: str = "Назад", reserved: int = 4):
     """Компактное меню без переносов строк и с автопрокруткой под экран Termux."""
     idx = 0
@@ -116,9 +123,9 @@ def pick_menu(title: str, items: list, subtitle: str = "", allow_back: bool = Tr
 
         lines = []
         if subtitle:
-            lines.append(Text.from_markup(f"[{C_DIM}]{subtitle}[/]", no_wrap=True, overflow="ellipsis"))
+            lines.append(mk_line(f"[{C_DIM}]{subtitle}[/]"))
         if start > 0:
-            lines.append(Text.from_markup(f"  [{C_DIM}]▲ ещё выше ({start})[/]", no_wrap=True))
+            lines.append(mk_line(f"  [{C_DIM}]▲ ещё выше ({start})[/]"))
 
         for i in range(start, end):
             item = items[i]
@@ -128,18 +135,18 @@ def pick_menu(title: str, items: list, subtitle: str = "", allow_back: bool = Tr
             st = f"bold {C_FRONT}" if sel else f"bold {C_TEXT}"
             badge = f" {item['badge']}" if item.get("badge") else ""
             lines.append(
-                Text.from_markup(f"{ptr} {num} [{st}]{item['title']}[/]{badge}", no_wrap=True, overflow="ellipsis")
+                mk_line(f"{ptr} {num} [{st}]{item['title']}[/]{badge}")
             )
             if item.get("desc"):
                 lines.append(
-                    Text.from_markup(f"    [{C_DIM}]{item['desc']}[/]", no_wrap=True, overflow="ellipsis")
+                    mk_line(f"    [{C_DIM}]{item['desc']}[/]")
                 )
 
         if end < total:
-            lines.append(Text.from_markup(f"  [{C_DIM}]▼ ещё ниже ({total - end})[/]", no_wrap=True))
+            lines.append(mk_line(f"  [{C_DIM}]▼ ещё ниже ({total - end})[/]"))
 
         hint = f"0. {back_label} • ↑/↓ • Enter" if allow_back else f"↑/↓ • Enter или 1-{total}"
-        lines.append(Text.from_markup(f"[{C_DIM}]{hint}[/]", no_wrap=True, overflow="ellipsis"))
+        lines.append(mk_line(f"[{C_DIM}]{hint}[/]"))
 
         return Panel(
             Group(*lines),
@@ -414,7 +421,7 @@ def render_status_bar(cfg: dict):
         meta.append(temp)
 
     line = f"{state} [bold {C_TEXT}]{m_name}[/] [{C_DIM}]• " + " • ".join(meta) + "[/]"
-    console.print(Text.from_markup(line, no_wrap=True, overflow="ellipsis"))
+    console.print(mk_line(line))
 
 
 # === Скачивание и 2-уровневый каталог моделей ===
