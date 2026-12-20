@@ -8,6 +8,7 @@ import atexit
 import json
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -79,20 +80,23 @@ def read_key():
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd)
     try:
-        tty.setraw(fd)
+        tty.setcbreak(fd)
         ch = sys.stdin.read(1)
         if ch == "\x1b":
-            seq = sys.stdin.read(2)
-            if seq == "[A":
-                return "UP"
-            if seq == "[B":
-                return "DOWN"
+            if select.select([sys.stdin], [], [], 0.05)[0]:
+                seq = sys.stdin.read(2)
+                if seq == "[A":
+                    return "UP"
+                if seq == "[B":
+                    return "DOWN"
             return "ESC"
         if ch in ("\r", "\n"):
             return "ENTER"
         if ch == "\x03":
             return "CTRL_C"
         return ch
+    except KeyboardInterrupt:
+        return "CTRL_C"
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
@@ -156,15 +160,15 @@ def pick_menu(title: str, items: list, subtitle: str = "", allow_back: bool = Tr
             padding=(0, 1),
         )
 
-    with Live(render(), console=console, refresh_per_second=30, transient=True) as live:
+    with Live(render(), console=console, auto_refresh=False, transient=True) as live:
         while True:
             key = read_key()
             if key == "UP":
                 idx = (idx - 1) % total
-                live.update(render())
+                live.update(render(), refresh=True)
             elif key == "DOWN":
                 idx = (idx + 1) % total
-                live.update(render())
+                live.update(render(), refresh=True)
             elif key == "ENTER":
                 return items[idx]["value"]
             elif key in ("0", "ESC", "q", "Q", "CTRL_C") and allow_back:
