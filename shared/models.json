@@ -1,0 +1,34 @@
+{
+  "models": [
+    {
+      "id": "volt-quantum-3.5-core-q4_0",
+      "name": "Volt Quantum 3.5 Core (4B • Q4_0)",
+      "params": "4B",
+      "size_mb": 2450,
+      "thinking": true,
+      "desc": "Флагман VOLTAGE: быстрее на ARM CPU, меньше расход RAM",
+      "filename": "Volt-Quantum-3.5-Core-4B-Q4_0.gguf",
+      "url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf"
+    },
+    {
+      "id": "volt-quantum-3.5-core-q4_k_m",
+      "name": "Volt Quantum 3.5 Core (4B • Q4_K_M)",
+      "params": "4B",
+      "size_mb": 2740,
+      "thinking": true,
+      "desc": "Флагман VOLTAGE: выше точность кода и агентных шагов",
+      "filename": "Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf",
+      "url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf"
+    },
+    {
+      "id": "deepseek-r1-qwen-1.5b",
+      "name": "DeepSeek-R1-Distill-Qwen (1.5B • Q4_K_M)",
+      "params": "1.5B",
+      "size_mb": 1120,
+      "thinking": true,
+      "desc": "Сверхбыстрая модель с рассуждениями под математику и логику",
+      "filename": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf",
+      "url": "https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/main/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf"
+    }
+  ]
+}
