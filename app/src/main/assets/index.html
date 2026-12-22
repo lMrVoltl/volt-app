@@ -10166,7 +10166,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 (function() {
   const Q35_CATALOG_ENTRY = {
     id: 'volt-quantum-3.5-flash',
-    name: 'Volt Quantum 3.5 Flash',
+    name: 'Volt Quantum 3.5 Core',
     family: 'Volt Quantum',
     family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
     params: '2B',
@@ -10182,7 +10182,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     mmproj_url: ''
   };
 
-  /* === 1. Инъекция Volt Quantum 3.5 Flash в каталог скачивания === */
+  /* === 1. Инъекция Volt Quantum 3.5 Core в каталог скачивания === */
   if (typeof window.onCatalogLoaded === 'function') {
     const _origCatLoaded = window.onCatalogLoaded;
     window.onCatalogLoaded = function(raw) {
@@ -10458,7 +10458,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       if (fullName.includes('quantum')) {
         const isCore = fullName.includes('core');
         const is35 = fullName.includes('3.5') || fullName.includes('flash');
-        const title = isCore ? 'Volt Quantum 3.5 Core' : (is35 ? 'Volt Quantum 3.5 Flash' : 'Volt Quantum 3');
+        const title = isCore ? 'Volt Quantum 3.5 Core' : (is35 ? 'Volt Quantum 3.5 Core' : 'Volt Quantum 3');
         let sys = 'Ты — ' + title + ' (Volt AI, бренд VOLTAGE). Отвечай на русском, точно и по делу. ' +
           'Для файлов используй <write_file path="...">, для интерактивной графики — блок ```volt-viz ' +
           '(без символов $ в тексте; для графиков используй <polyline> или <path>, а не <polygon>, и всегда закрывай </svg>, </div> и ```; в задачах именно про линзы добавляй лучи через фокус F). ' +
@@ -10892,7 +10892,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
   const Q35_SINGLE = {
     id: 'volt-quantum-3.5-flash',
-    name: 'Volt Quantum 3.5 Flash',
+    name: 'Volt Quantum 3.5 Core',
     family: 'Volt Quantum',
     family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
     params: '2B',
@@ -11623,6 +11623,31 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
         }
       } catch (_) {}
       return _prevCat.call(this, raw);
+    };
+  }
+})();
+</script>
+
+<script>
+(function() {
+  if (window.__VOLT_CORE_PATCH__) return;
+  window.__VOLT_CORE_PATCH__ = true;
+
+  // Компактные шпоры вместо перегруза весов
+  const VIZ_CHEAT =
+    '\n[Шпора volt-viz]: Для графиков функций используй HTML5 <canvas> + JS-цикл for (ctx.beginPath/lineTo/stroke), оси и подписи. НЕ пиши координаты вручную в SVG <polyline>.';
+  const AGENT_GUARD =
+    '\n[Шпора Агента]: ЗАПРЕЩЕНО вызывать SEARCH_WEB / search_web, если пользователь явно не просил найти что-то в интернете.';
+
+  if (typeof window.buildSystemPrompt === 'function' && !window.__VOLT_BSP_WRAPPED__) {
+    const orig = window.buildSystemPrompt;
+    window.__VOLT_BSP_WRAPPED__ = true;
+    window.buildSystemPrompt = function(...args) {
+      let p = String(orig.apply(this, args) || '');
+      p = p.replace(/Volt Quantum 3\.5 Flash/gi, 'Volt Quantum 3.5 Core');
+      if (!p.includes('[Шпора volt-viz]')) p += VIZ_CHEAT;
+      if (!p.includes('[Шпора Агента]')) p += AGENT_GUARD;
+      return p;
     };
   }
 })();

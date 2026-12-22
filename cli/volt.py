@@ -731,7 +731,7 @@ def build_system_prompt(cfg: dict) -> str:
     think_mode = cfg.get("think_mode", "think")
 
     if is_volt:
-        title = "Volt Quantum 3.5 Core" if "core" in m_name else ("Volt Quantum 3.5 Flash" if "3.5" in m_name or "flash" in m_name else "Volt Quantum")
+        title = "Volt Quantum 3.5 Core"
         prompt = (
             f"Ты — {title}, локальный ИИ-ассистент проекта Volt AI. "
             "Отвечай грамотно, ясно и по делу на русском языке. "
@@ -749,7 +749,8 @@ def build_system_prompt(cfg: dict) -> str:
         prompt += " Режим «Максимум»: проведи глубокий пошаговый анализ задачи, проверь детали и дай точный итоговый ответ."
 
     if cfg.get("web_search", True):
-        prompt += " Если для ответа нужны актуальные данные из интернета, выведи тег <search>поисковый запрос</search>."
+        prompt += " <search>запрос</search> используй ТОЛЬКО если пользователь сам просил найти актуальные данные в интернете."
+    prompt += " Для графиков/схем volt-viz используй <canvas> и цикл for в JS, не рисуй параболы/кривые вручную через SVG <polyline>."
 
     if cfg.get("agent_mode"):
         prompt += ' Ты работаешь в режиме файлового агента. Чтобы создать или изменить файл, используй <write_file path="путь/файл">код</write_file>.'

@@ -3,7 +3,7 @@
     {
       "id": "volt-quantum-3.5-core",
       "name": "Volt Quantum 3.5 Core",
-      "short": "Флагманская модель VOLTAGE (Qwen 3.5 4B): код, агент, поиск и volt-viz.",
+      "short": "Флагман VOLTAGE (Qwen 3.5 4B): код, агент и volt-viz.",
       "details": "Флагманская модель VOLTAGE (Qwen 3.5 4B): код, агент, поиск и volt-viz.",
       "params": "4B",
       "ram_req": "от 3.3 ГБ",
