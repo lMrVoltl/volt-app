@@ -52,6 +52,8 @@ import java.util.zip.ZipFile
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
+    private var voltVoice: VoltVoiceAssistant? = null
+
     @Volatile
     private var pendingLaunchMode: String = ""
 
@@ -292,6 +294,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             addJavascriptInterface(VoltBridge(), "VoltAndroid")
+            voltVoice = VoltVoiceAssistant(this@MainActivity, this)
+            addJavascriptInterface(voltVoice!!, "VoltVoice")
+            voltVoice?.handleAssistIntent(this@MainActivity.intent)
             loadUrl("file:///android_asset/index.html")
         }
         setContentView(webView)
@@ -312,6 +317,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        voltVoice?.shutdown()
         isApiServerRunning = false
         try { localApiServer?.close() } catch (_: Exception) {}
         try { sdProcess?.destroyForcibly() } catch (_: Exception) {}
