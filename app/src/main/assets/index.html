@@ -3723,36 +3723,81 @@ function detectTextLoop(txt) {
   return null;
 }
 
+let _voltUiRaf = 0;
+let _voltUiTimer = 0;
+let _voltLastRenderTs = 0;
+let _voltLastStatsTs = 0;
+let _voltLoopCheckCount = 0;
+let _voltCachedChatEl = null;
+
+function flushVoltStreamUi(forceScroll) {
+  if (_voltUiRaf) { cancelAnimationFrame(_voltUiRaf); _voltUiRaf = 0; }
+  if (_voltUiTimer) { clearTimeout(_voltUiTimer); _voltUiTimer = 0; }
+  if (!activeBotEl) return;
+  const chatEl = _voltCachedChatEl && _voltCachedChatEl.isConnected
+    ? _voltCachedChatEl
+    : (_voltCachedChatEl = document.getElementById('chat'));
+  const nearBottom = forceScroll || !chatEl ||
+    (chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 160);
+  activeBotEl.innerHTML = formatMd(rawStream);
+  _voltLastRenderTs = performance.now();
+  if (nearBottom && chatEl) {
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+}
+
+function scheduleVoltStreamUi() {
+  if (_voltUiRaf || _voltUiTimer) return;
+  const elapsed = performance.now() - _voltLastRenderTs;
+  const wait = elapsed >= 75 ? 0 : (75 - elapsed);
+  const kick = () => {
+    _voltUiTimer = 0;
+    _voltUiRaf = requestAnimationFrame(() => {
+      _voltUiRaf = 0;
+      if (activeGenTarget !== 'agent') flushVoltStreamUi(false);
+    });
+  };
+  if (wait <= 0) kick();
+  else _voltUiTimer = setTimeout(kick, wait);
+}
+
 window.onVoltToken = (tok) => {
   if (activeGenTarget === 'agent') {
     onVaToken(tok);
     return;
   }
   if (activeBotEl) {
-    if (!genStartTs) genStartTs = performance.now();
+    const now = performance.now();
+    if (!genStartTs) {
+      genStartTs = now;
+      _voltLoopCheckCount = 0;
+      _voltLastRenderTs = 0;
+      _voltLastStatsTs = 0;
+    }
     approxTokens++;
     rawStream += tok;
-    if (!loopGuardTriggered && rawStream.length > 140) {
+    if (!loopGuardTriggered && rawStream.length > 140 && (++_voltLoopCheckCount % 6 === 0)) {
       const cutAt = detectTextLoop(rawStream);
       if (cutAt !== null) {
         loopGuardTriggered = true;
         rawStream = rawStream.slice(0, cutAt).trim() + '\n\n*(🛡 Авто-стоп: обнаружен повтор)*';
         if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+        flushVoltStreamUi(false);
       }
     }
-    activeBotEl.innerHTML = formatMd(rawStream);
-    if (activeStatsEl) {
-      const sec = (performance.now() - genStartTs) / 1000;
+    scheduleVoltStreamUi();
+    if (activeStatsEl && (now - _voltLastStatsTs >= 250)) {
+      _voltLastStatsTs = now;
+      const sec = (now - genStartTs) / 1000;
       const tps = sec > 0.05 ? (approxTokens / sec).toFixed(1) : '0.0';
       activeStatsEl.innerHTML = '⚡ <b>' + tps + ' ток/с</b> • ' + approxTokens + ' ток • ' + sec.toFixed(1) + ' с';
     }
-    const chatEl = document.getElementById('chat');
-    chatEl.scrollTop = chatEl.scrollHeight;
   }
 };
 
 window.onVoltStats = (tokens, tps, totalSec, visionState, visionErr) => {
   if (activeGenTarget === 'agent') { onVaStats(tokens, tps, totalSec); return; }
+  flushVoltStreamUi(false);
   const ttftMs = (window.VoltAndroid && VoltAndroid.getLastTtftMs) ? VoltAndroid.getLastTtftMs() : 0;
   const cCur = chats.find(x => x.id === currentChatId);
   if (cCur && cCur.messages.length) {
@@ -3771,6 +3816,7 @@ window.onVoltStats = (tokens, tps, totalSec, visionState, visionErr) => {
 
 window.onVoltDone = () => {
   if (activeGenTarget === 'agent') { onVaModelDone(); return; }
+  flushVoltStreamUi(false);
   const c = chats.find(x => x.id === currentChatId);
   if (activeSparkEl) activeSparkEl.classList.remove('thinking');
 
@@ -8936,10 +8982,14 @@ setTimeout(updateMcpBtnBadge, 350);
   let liveFirstTokMs = 0;
   let liveTokCount = 0;
   let liveTimer = null;
+  let liveBootTimer = null;
 
   function stopLiveStatsTimer() {
     if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    if (liveBootTimer) { clearTimeout(liveBootTimer); liveBootTimer = null; }
   }
+
+  window.addEventListener('pagehide', stopLiveStatsTimer);
 
   function updateLiveStatsNow() {
     if (!activeStatsEl || activeGenTarget === 'agent') return;
@@ -8964,10 +9014,18 @@ setTimeout(updateMcpBtnBadge, 350);
       const res = _origSend.apply(this, a);
       stopLiveStatsTimer();
       liveTimer = setInterval(updateLiveStatsNow, 650);
-      setTimeout(updateLiveStatsNow, 80);
+      liveBootTimer = setTimeout(() => { liveBootTimer = null; updateLiveStatsNow(); }, 80);
       return res;
     };
   }
+
+  ['onVoltError', 'onCloudError'].forEach(fn => {
+    const prevErr = window[fn];
+    window[fn] = function(...a) {
+      stopLiveStatsTimer();
+      if (typeof prevErr === 'function') return prevErr.apply(this, a);
+    };
+  });
 
   // Хук на onVoltToken — фиксируем TTFT и число токенов
   if (typeof window.onVoltToken === 'function') {
@@ -9877,11 +9935,25 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     stage.addEventListener('mousedown', (e) => {
       dragging = true; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
     });
-    window.addEventListener('mousemove', (e) => {
+    const onWinMove = (e) => {
+      if (!stage.isConnected) {
+        window.removeEventListener('mousemove', onWinMove);
+        window.removeEventListener('mouseup', onWinUp);
+        return;
+      }
       if (!dragging) return;
       tx = stx + (e.clientX - sx); ty = sty + (e.clientY - sy); apply();
-    });
-    window.addEventListener('mouseup', () => { dragging = false; });
+    };
+    const onWinUp = () => {
+      if (!stage.isConnected) {
+        window.removeEventListener('mousemove', onWinMove);
+        window.removeEventListener('mouseup', onWinUp);
+        return;
+      }
+      dragging = false;
+    };
+    window.addEventListener('mousemove', onWinMove);
+    window.addEventListener('mouseup', onWinUp);
 
     stage.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -10550,19 +10622,27 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     }
   }
 
+  let _pipeTimer = 0;
+  let _pipeLastTs = 0;
   function handlePipeToken(tok) {
     if (!_pipe) return false;
     _pipe.buf += String(tok || '');
-    const viewText = (_pipe.mode === 'refine') ? composeMaxDisplay(_pipe, false) : _pipe.buf;
-    _pipe.msgObj.text = viewText;
-    if (!_rafId) {
-      _rafId = requestAnimationFrame(function() {
-        _rafId = 0;
-        if (_pipe) {
-          const cur = (_pipe.mode === 'refine') ? composeMaxDisplay(_pipe, false) : _pipe.buf;
-          updateLiveLastBubble(cur);
-        }
-      });
+    if (!_rafId && !_pipeTimer) {
+      const wait = Math.max(0, 75 - (performance.now() - _pipeLastTs));
+      const kick = function() {
+        _pipeTimer = 0;
+        _rafId = requestAnimationFrame(function() {
+          _rafId = 0;
+          if (_pipe) {
+            const cur = (_pipe.mode === 'refine') ? composeMaxDisplay(_pipe, false) : _pipe.buf;
+            _pipe.msgObj.text = cur;
+            updateLiveLastBubble(cur);
+            _pipeLastTs = performance.now();
+          }
+        });
+      };
+      if (wait === 0) kick();
+      else _pipeTimer = setTimeout(kick, wait);
     }
     return true;
   }
@@ -11530,10 +11610,24 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     };
   });
 
-  if (typeof window.voltSendPrompt === 'function') {
+  if (typeof window.voltSendPrompt === 'function' && !window.__voltProSendWrapped) {
+    window.__voltProSendWrapped = true;
     const _prevVoltSend = window.voltSendPrompt;
     window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens) {
       const isAgent = (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent');
+      let effTemp = Number(temp);
+      let effTopP = Number(topP) || 0.9;
+      let effMax = Number(maxTokens) || 0;
+
+      if (isAgent && typeof window.__voltTuneAgentCall === 'function') {
+        const tuned = window.__voltTuneAgentCall(effTemp, effTopP, effMax);
+        if (tuned) {
+          effTemp = tuned.temp;
+          effTopP = tuned.topP;
+          effMax = tuned.maxTokens;
+        }
+      }
+
       if (isAgent && window.getVaEffectiveEngine() === 'cloud' && vaCloudReady() && window.VoltAndroid && typeof VoltAndroid.sendCloudPrompt === 'function') {
         const msgs = [];
         if (sysPrompt) msgs.push({ role: 'system', content: String(sysPrompt) });
@@ -11543,8 +11637,9 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
           .replace(/<\|im_end\|>/gi, '')
           .trim();
         msgs.push({ role: 'user', content: raw || 'Продолжай выполнение задачи.' });
-        // 4096 безопасно принимают почти все облачные API (в отличие от 16384/8192)
-        const safeMaxTok = Math.min(Math.max(Number(maxTokens) || 4096, 512), 8192);
+        // Безопасный потолок для облачного API: 16384 для прямой генерации кода, 8192 для обычных шагов
+        const cloudCap = window._vaDirectWritePath ? 16384 : 8192;
+        const safeMaxTok = Math.min(Math.max(effMax || 4096, 512), cloudCap);
         clearVaCloudWatch();
         _vaCloudInFlight = true;
         VoltAndroid.sendCloudPrompt(
@@ -11552,13 +11647,16 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
           String(cloudCfg.key || '').trim(),
           String(cloudCfg.model).trim(),
           JSON.stringify(msgs),
-          Number(temp) || 0.25,
-          Number(topP) || 0.9,
+          Number.isFinite(effTemp) ? effTemp : 0.25,
+          effTopP,
           safeMaxTok
         );
         return;
       }
-      return _prevVoltSend.apply(this, arguments);
+
+      const finalMax = isAgent ? Math.min(Math.max(effMax || 4096, 256), 32768) : (effMax || 2048);
+      const finalTemp = Number.isFinite(effTemp) ? effTemp : temp;
+      return _prevVoltSend.call(this, formattedHistory, sysPrompt, imgBase64, finalTemp, effTopP, finalMax);
     };
   }
 
@@ -11852,32 +11950,74 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     window.voltSendPrompt(usrCode, sysCode, '', 0.2, 0.9, 32768);
   };
 
+  let _vaUiRaf = 0;
+  let _vaUiTimer = 0;
+  let _vaLastRenderTs = 0;
+  let _vaLastLoopLen = 0;
+  let _vaCachedHost = null;
+  let _vaCachedTarget = null;
+
+  function flushVaTokenUi() {
+    if (_vaUiRaf) { cancelAnimationFrame(_vaUiRaf); _vaUiRaf = 0; }
+    if (_vaUiTimer) { clearTimeout(_vaUiTimer); _vaUiTimer = 0; }
+    if (typeof vaLiveEl === 'undefined' || !vaLiveEl) {
+      _vaCachedHost = null;
+      _vaCachedTarget = null;
+      return;
+    }
+    if (_vaCachedHost !== vaLiveEl || !_vaCachedTarget || !_vaCachedTarget.isConnected) {
+      _vaCachedHost = vaLiveEl;
+      _vaCachedTarget = vaLiveEl.querySelector('.va-tool-target');
+    }
+    if (_vaCachedTarget) {
+      const inThink = vaRawStream.includes('<think>') && !vaRawStream.includes('</think>');
+      const label = inThink ? '🧠 Думает (шаг ' + vaStep : '⚡ Шаг ' + vaStep;
+      _vaCachedTarget.textContent = label + ' • ' + vaRawStream.length + ' симв.)...';
+      _vaLastRenderTs = performance.now();
+    }
+  }
+
+  function scheduleVaTokenUi() {
+    if (_vaUiRaf || _vaUiTimer) return;
+    const wait = Math.max(0, 90 - (performance.now() - _vaLastRenderTs));
+    const kick = function() {
+      _vaUiTimer = 0;
+      _vaUiRaf = requestAnimationFrame(function() {
+        _vaUiRaf = 0;
+        flushVaTokenUi();
+      });
+    };
+    if (wait === 0) kick();
+    else _vaUiTimer = setTimeout(kick, wait);
+  }
+
   window.onVaToken = function(tok) {
     vaRawStream += tok;
-    const inThink = vaRawStream.includes('<think>') && !vaRawStream.includes('</think>');
-    if (!inThink && !loopGuardTriggered && !window._vaDirectWritePath && !vaRawStream.includes('<write_file') && !vaRawStream.includes('<!DOCTYPE') && vaRawStream.length > 480) {
-      const visible = vaRawStream.replace(/<think>[\s\S]*?<\/think>/gi, '');
-      if (visible.length > 420 && typeof detectTextLoop === 'function') {
-        const cutAt = detectTextLoop(visible);
-        if (cutAt !== null) {
-          loopGuardTriggered = true;
-          vaRawStream = visible.slice(0, cutAt);
-          if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+    if (!loopGuardTriggered && !window._vaDirectWritePath && vaRawStream.length > 480 && (vaRawStream.length - _vaLastLoopLen >= 120)) {
+      _vaLastLoopLen = vaRawStream.length;
+      const inThink = vaRawStream.includes('<think>') && !vaRawStream.includes('</think>');
+      if (!inThink && !vaRawStream.includes('<write_file') && !vaRawStream.includes('<!DOCTYPE')) {
+        const visible = vaRawStream.replace(/<think>[\s\S]*?<\/think>/gi, '');
+        if (visible.length > 420 && typeof detectTextLoop === 'function') {
+          const cutAt = detectTextLoop(visible);
+          if (cutAt !== null) {
+            loopGuardTriggered = true;
+            vaRawStream = visible.slice(0, cutAt);
+            if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+            flushVaTokenUi();
+            return;
+          }
         }
       }
     }
-    if (typeof vaLiveEl !== 'undefined' && vaLiveEl) {
-      const tEl = vaLiveEl.querySelector('.va-tool-target');
-      if (tEl) {
-        const label = inThink ? '🧠 Думает (шаг ' + vaStep : '⚡ Шаг ' + vaStep;
-        tEl.innerText = label + ' • ' + vaRawStream.length + ' симв.)...';
-      }
-    }
+    scheduleVaTokenUi();
   };
 
   if (typeof window.onVaModelDone === 'function') {
     const _prevDoneV2 = window.onVaModelDone;
     window.onVaModelDone = function() {
+      flushVaTokenUi();
+      _vaLastLoopLen = 0;
       try {
         const raw = String(typeof vaRawStream !== 'undefined' ? vaRawStream : '');
         const m = raw.match(/<think>([\s\S]*?)<\/think>/i);
@@ -11901,23 +12041,19 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     };
   }
 
-  if (typeof window.voltSendPrompt === 'function') {
-    const _prevSendV2 = window.voltSendPrompt;
-    window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens) {
-      const isAgent = (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent');
-      if (isAgent) {
-        const mode = window.getVaThinkMode();
-        const meta = THINK_META[mode] || THINK_META.off;
-        const isDev = (typeof vaMode !== 'undefined' && vaMode === 'device');
-        const desiredMax = window._vaDirectWritePath
-          ? 32768
-          : Math.max(Number(maxTokens) || 0, isDev ? meta.devTok : meta.codeTok);
-        const tunedTemp = meta.temp;
-        return _prevSendV2.call(this, formattedHistory, sysPrompt, imgBase64, tunedTemp, topP || 0.9, Math.min(desiredMax, 32768));
-      }
-      return _prevSendV2.apply(this, arguments);
+  window.__voltTuneAgentCall = function(temp, topP, maxTokens) {
+    const mode = window.getVaThinkMode();
+    const meta = THINK_META[mode] || THINK_META.off;
+    const isDev = (typeof vaMode !== 'undefined' && vaMode === 'device');
+    const desiredMax = window._vaDirectWritePath
+      ? 32768
+      : Math.max(Number(maxTokens) || 0, isDev ? meta.devTok : meta.codeTok);
+    return {
+      temp: meta.temp,
+      topP: Number(topP) || 0.9,
+      maxTokens: Math.min(desiredMax, 32768)
     };
-  }
+  };
 
   if (typeof window.openAgentStudio === 'function') {
     const _prevOpenV2 = window.openAgentStudio;

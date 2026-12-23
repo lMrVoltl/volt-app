@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(volt_jni)
 
-add_compile_options(-O3 -DNDEBUG -march=armv8.2-a+dotprod+fp16+i8mm)
+add_compile_options(-O3 -DNDEBUG -march=armv8.2-a+dotprod+fp16)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

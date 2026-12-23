@@ -9,6 +9,7 @@
 #include <cstring>
 #include <mutex>
 #include <algorithm>
+#include <random>
 #include "llama.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
@@ -20,12 +21,48 @@ static std::atomic<bool> g_stop{false};
 static std::vector<llama_token> g_cached_tokens;
 static bool volt_abort_cb(void*) { return g_stop.load(std::memory_order_relaxed); }
 static std::mutex g_llama_mtx;
+static std::mutex g_backend_mtx;
 static std::mutex g_log_mtx;
 static std::atomic<bool> g_logging_load{false};
 static std::string g_active_backend = "CPU";
 static bool g_backend_inited = false;
 static std::string g_lastMtmdErr;
 static int g_active_ctx = 4096;
+
+static void volt_set_active_backend(const std::string& val) {
+    std::lock_guard<std::mutex> lk(g_backend_mtx);
+    g_active_backend = val;
+}
+
+static std::string volt_get_active_backend() {
+    std::lock_guard<std::mutex> lk(g_backend_mtx);
+    return g_active_backend;
+}
+
+static uint32_t volt_next_seed() {
+    static std::mutex seed_mtx;
+    std::lock_guard<std::mutex> lk(seed_mtx);
+    std::random_device rd;
+    uint32_t time_mix = static_cast<uint32_t>(
+        std::chrono::steady_clock::now().time_since_epoch().count()
+    );
+    return rd() ^ time_mix;
+}
+
+// Matches only whole special tags like <|vision_start|> or <|tool_call|>,
+// so normal source code containing "<|" is preserved intact.
+static bool volt_is_special_tag_token(const std::string& p) {
+    if (p.size() < 5) return false;
+    if (p[0] != '<' || p[1] != '|') return false;
+    if (p[p.size() - 2] != '|' || p[p.size() - 1] != '>') return false;
+    for (size_t i = 2; i < p.size() - 2; ++i) {
+        unsigned char c = static_cast<unsigned char>(p[i]);
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '_' || c == '-';
+        if (!ok) return false;
+    }
+    return true;
+}
 
 static void volt_write_gpu_log(const std::string& msg, bool truncate = false) {
     if (!truncate && !g_logging_load.load(std::memory_order_relaxed)) return;
@@ -256,7 +293,7 @@ static bool tryInitOnGpuDevice(
     volt_write_gpu_log("[VOLT] SUCCESS on " + label + (kqvOnGpu ? " [KQV:GPU]" : " [KQV:CPU]"));
     g_model = mdl;
     g_ctx = ctx;
-    g_active_backend = kqvOnGpu ? label : (label + " [KV:CPU]");
+    volt_set_active_backend(kqvOnGpu ? label : (label + " [KV:CPU]"));
     return true;
 }
 
@@ -280,7 +317,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     int safeCtx = (nCtx >= 512 && nCtx <= 32768) ? nCtx : 4096;
     int safeThreads = std::max(1, std::min((int)threads, 6));
     g_active_ctx = safeCtx;
-    g_active_backend = "CPU";
+    volt_set_active_backend("CPU");
 
     bool logThisLoad = (nGpuLayers != 0);
     if (logThisLoad) {
@@ -311,6 +348,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
         ggml_backend_dev_t opencl_dev = nullptr;
         ggml_backend_dev_t vulkan_dev = nullptr;
+        ggml_backend_dev_t npu_dev = nullptr;
 
         for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
             ggml_backend_dev_t d = ggml_backend_dev_get(i);
@@ -322,6 +360,11 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
             if (!foundDevs.empty()) foundDevs += ", ";
             foundDevs += nms + "(" + dss + ")";
 
+            if (!npu_dev && (nms.find("HTP") != std::string::npos || nms.find("Hexagon") != std::string::npos ||
+                             nms.find("NPU") != std::string::npos || dss.find("Hexagon") != std::string::npos ||
+                             dss.find("HTP") != std::string::npos || dss.find("NPU") != std::string::npos)) {
+                npu_dev = d;
+            }
             if (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU) {
                 if (!opencl_dev && (nms.find("OpenCL") != std::string::npos || dss.find("OpenCL") != std::string::npos || nms.find("GPUOpenCL") != std::string::npos)) {
                     opencl_dev = d;
@@ -332,10 +375,18 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         }
         volt_write_gpu_log("[VOLT] Devices: " + foundDevs);
 
-        // Коды: 0 = CPU, 100 = OpenCL, 99 = Vulkan, -1 = Авто (OpenCL -> Vulkan -> CPU)
+        // Коды: 0 = CPU, 200 = NPU, 100 = OpenCL, 99 = Vulkan, -1 = Авто (OpenCL -> Vulkan -> CPU)
         bool wantGpu = (nGpuLayers != 0);
         if (wantGpu) {
-            if (nGpuLayers == 100) {
+            if (nGpuLayers == 200) {
+                if (npu_dev) {
+                    tryInitOnGpuDevice(path, npu_dev, cpu_dev, false, 99, safeCtx, safeThreads, failLog);
+                } else {
+                    volt_write_gpu_log("[VOLT] NPU device not available in this build, falling back to CPU");
+                    if (!failLog.empty()) failLog += "; ";
+                    failLog += "NPU unavailable";
+                }
+            } else if (nGpuLayers == 100) {
                 tryInitOnGpuDevice(path, opencl_dev, cpu_dev, false, 99, safeCtx, safeThreads, failLog);
             } else if (nGpuLayers == -1) {
                 if (!tryInitOnGpuDevice(path, opencl_dev, cpu_dev, false, 99, safeCtx, safeThreads, failLog)) {
@@ -362,33 +413,61 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
             if (cpu_dev) mp.devices = cpu_only;
             g_model = llama_model_load_from_file(path, mp);
             if (g_model) {
-                auto cp = llama_context_default_params();
-                cp.n_ctx = safeCtx;
-                cp.n_batch = 512;
-                cp.n_ubatch = 256;
-                cp.n_threads = std::min(safeThreads, 4);
-                cp.n_threads_batch = std::min(safeThreads, 4);
-                cp.type_k = GGML_TYPE_Q8_0;
-                cp.type_v = GGML_TYPE_Q8_0;
-                cp.offload_kqv = false;
-                cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
-                cp.no_perf = true;
-                cp.abort_callback = volt_abort_cb;
-                cp.abort_callback_data = nullptr;
-                g_ctx = llama_init_from_model(g_model, cp);
+                auto makeCpuCtxParams = [&](ggml_type tk, ggml_type tv, enum llama_flash_attn_type fa) {
+                    auto cp = llama_context_default_params();
+                    cp.n_ctx = safeCtx;
+                    cp.n_batch = 256;
+                    cp.n_ubatch = (safeCtx >= 16384) ? 128 : 256;
+                    // Keep decode on big cores (<=4) to avoid throttling; allow up to safeThreads for compute-bound prefill
+                    cp.n_threads = std::min(safeThreads, 4);
+                    cp.n_threads_batch = safeThreads;
+                    cp.type_k = tk;
+                    cp.type_v = tv;
+                    cp.offload_kqv = false;
+                    cp.flash_attn_type = fa;
+                    cp.no_perf = true;
+                    cp.abort_callback = volt_abort_cb;
+                    cp.abort_callback_data = nullptr;
+                    return cp;
+                };
+
+                std::string kvLabel = "Q8_0";
+                if (safeCtx >= 16384) {
+                    // Long context (16K-32K): try Q8_0 K / Q4_0 V first to reduce RAM pressure and avoid Android LMK
+                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                    g_ctx = llama_init_from_model(g_model, cp);
+                    if (g_ctx) kvLabel = "Q8_0/Q4_0";
+                }
+                if (!g_ctx) {
+                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                    g_ctx = llama_init_from_model(g_model, cp);
+                    if (g_ctx) kvLabel = "Q8_0";
+                }
+                if (!g_ctx) {
+                    auto cp = makeCpuCtxParams(GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
+                    g_ctx = llama_init_from_model(g_model, cp);
+                    if (g_ctx) kvLabel = "F16";
+                }
+                if (g_ctx) {
+                    volt_set_active_backend(wantGpu
+                        ? (failLog.empty() ? ("CPU [KV:" + kvLabel + "] (no GPU dev)") : ("CPU [KV:" + kvLabel + "] (fallback: " + failLog + ")"))
+                        : ("CPU [KV:" + kvLabel + "]"));
+                }
             }
-            if (wantGpu) {
-                if (!failLog.empty()) g_active_backend = "CPU (fallback: " + failLog + ")";
-                else g_active_backend = "CPU (no GPU dev)";
-            } else {
-                g_active_backend = "CPU";
+            if (!g_ctx) {
+                if (wantGpu) {
+                    if (!failLog.empty()) volt_set_active_backend("CPU (fallback: " + failLog + ")");
+                    else volt_set_active_backend("CPU (no GPU dev)");
+                } else {
+                    volt_set_active_backend("CPU");
+                }
             }
         }
     } catch (...) {
         volt_write_gpu_log("[VOLT] C++ exception during load!");
         if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
         if (g_model) { llama_model_free(g_model); g_model = nullptr; }
-        g_active_backend = "CPU (exception)";
+        volt_set_active_backend("CPU (exception)");
     }
 
     g_logging_load.store(false, std::memory_order_relaxed);
@@ -444,12 +523,29 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     jclass cls = env->GetObjectClass(thiz);
     jmethodID onToken = env->GetMethodID(cls, "onNativeToken", "(Ljava/lang/String;)V");
     jmethodID onStats = env->GetMethodID(cls, "onNativeStats", "(IDDILjava/lang/String;)V");
-    if (env->ExceptionCheck()) { env->ExceptionClear(); return; }
+    env->DeleteLocalRef(cls);
+    if (env->ExceptionCheck() || !onToken || !onStats) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return;
+    }
 
-    auto emitText = [&](const std::string& txt) {
+    auto emitText = [&](const std::string& txt) -> bool {
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            return false;
+        }
         jstring jp = env->NewStringUTF(txt.c_str());
+        if (!jp) {
+            if (env->ExceptionCheck()) env->ExceptionClear();
+            return false;
+        }
         env->CallVoidMethod(thiz, onToken, jp);
         env->DeleteLocalRef(jp);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            return false;
+        }
+        return true;
     };
 
     const char* raw = env->GetStringUTFChars(jprompt, nullptr);
@@ -477,21 +573,34 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             jbyte* rgbPtr = env->GetByteArrayElements(jrgbBytes, nullptr);
             if (rgbPtr == nullptr) {
                 visionState = -2;
+                if (g_lastMtmdErr.empty()) g_lastMtmdErr = "не удалось прочитать буфер изображения";
             } else {
                 mtmd_bitmap* bmp = mtmd_bitmap_init((uint32_t)imgW, (uint32_t)imgH, (const unsigned char*)rgbPtr);
                 env->ReleaseByteArrayElements(jrgbBytes, rgbPtr, JNI_ABORT);
 
                 if (bmp == nullptr) {
                     visionState = -3;
+                    if (g_lastMtmdErr.empty()) g_lastMtmdErr = "не удалось создать mtmd_bitmap";
                 } else {
                     g_lastMtmdErr.clear();
-                    std::string prefix = "<|im_start|>system\n" + sysStr + "<|im_end|>\n";
-                    std::string suffix = userHistory + "<|im_start|>assistant\n";
-
-                    size_t pos = userHistory.rfind("<|im_start|>user\n");
+                    const std::string imgMarker = "\x01VOLT_IMG_SLOT\x01";
+                    std::string markedHistory = userHistory;
+                    size_t pos = markedHistory.rfind("<|im_start|>user\n");
                     if (pos != std::string::npos) {
-                        prefix += userHistory.substr(0, pos + 17);
-                        suffix = "\n" + userHistory.substr(pos + 17) + "<|im_start|>assistant\n";
+                        markedHistory.insert(pos + std::strlen("<|im_start|>user\n"), imgMarker + "\n");
+                    } else {
+                        markedHistory = imgMarker + "\n" + markedHistory;
+                    }
+                    std::string fullVisionPrompt = applyNativeChatTemplate(g_model, sysStr, markedHistory);
+                    size_t mPos = fullVisionPrompt.find(imgMarker);
+                    std::string prefix;
+                    std::string suffix;
+                    if (mPos != std::string::npos) {
+                        prefix = fullVisionPrompt.substr(0, mPos);
+                        suffix = fullVisionPrompt.substr(mPos + imgMarker.size());
+                    } else {
+                        prefix = fullVisionPrompt;
+                        suffix = "";
                     }
 
                     mtmd_input_chunks* chunks = mtmd_input_chunks_init();
@@ -505,11 +614,13 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                     int tokRes = mtmd_tokenize_from_parts(g_mtmd, chunks, partsArr, 3, true);
                     if (tokRes != 0) {
                         visionState = -10 - tokRes;
+                        if (g_lastMtmdErr.empty()) g_lastMtmdErr = "mtmd_tokenize failed (" + std::to_string(tokRes) + ")";
                     } else {
                         llama_pos new_n_past = 0;
                         int evalRes = mtmd_helper_eval_chunks(g_mtmd, g_ctx, chunks, 0, 0, 256, true, &new_n_past);
                         if (evalRes != 0) {
                             visionState = -20 - evalRes;
+                            if (g_lastMtmdErr.empty()) g_lastMtmdErr = "mtmd_eval failed (" + std::to_string(evalRes) + ")";
                         } else {
                             visionState = 1;
                         }
@@ -519,9 +630,24 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                 }
             }
         }
+
+        if (visionState < 0) {
+            auto t_err = std::chrono::steady_clock::now();
+            double total_sec = std::chrono::duration<double>(t_err - t_start).count();
+            std::string errMsg = g_lastMtmdErr.empty() ? "ошибка обработки изображения" : g_lastMtmdErr;
+            emitText("[Ошибка Vision: " + errMsg + "]");
+            jstring jerr = env->NewStringUTF(errMsg.c_str());
+            if (jerr) {
+                env->CallVoidMethod(thiz, onStats, 0, 0.0, total_sec, visionState, jerr);
+                env->DeleteLocalRef(jerr);
+                if (env->ExceptionCheck()) env->ExceptionClear();
+            }
+            return;
+        }
     }
 
-    if (visionState != 1) {
+    const bool isVisionTurn = (visionState == 1);
+    if (!isVisionTurn) {
         std::string fullPrompt = applyNativeChatTemplate(g_model, sysStr, userHistory);
         std::vector<llama_token> tokens(fullPrompt.size() + 64);
         int n_tok = llama_tokenize(vocab, fullPrompt.c_str(), fullPrompt.size(), tokens.data(), tokens.size(), true, true);
@@ -559,7 +685,8 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             }
         }
 
-        const int chunkSize = (g_active_backend.find("Vulkan") != std::string::npos) ? 32 : 256;
+        const std::string activeBackend = volt_get_active_backend();
+        const int chunkSize = (activeBackend.find("Vulkan") != std::string::npos) ? 32 : 256;
         for (int offset = (int)common; offset < (int)tokens.size(); offset += chunkSize) {
             if (g_stop) {
                 llama_memory_seq_rm(mem, 0, (llama_pos)g_cached_tokens.size(), -1);
@@ -570,10 +697,13 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             if (decRes != 0) {
                 llama_memory_clear(mem, true);
                 g_cached_tokens.clear();
-                emitText("[Ошибка prefill на " + g_active_backend + ", код " + std::to_string(decRes) + "]");
+                emitText("[Ошибка prefill на " + activeBackend + ", код " + std::to_string(decRes) + "]");
                 jstring jerr = env->NewStringUTF("prefill decode failed");
-                env->CallVoidMethod(thiz, onStats, 0, 0.0, 0.0, visionState, jerr);
-                env->DeleteLocalRef(jerr);
+                if (jerr) {
+                    env->CallVoidMethod(thiz, onStats, 0, 0.0, 0.0, visionState, jerr);
+                    env->DeleteLocalRef(jerr);
+                    if (env->ExceptionCheck()) env->ExceptionClear();
+                }
                 return;
             }
             g_cached_tokens.insert(g_cached_tokens.end(), tokens.begin() + offset, tokens.begin() + offset + cur);
@@ -588,7 +718,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     llama_sampler_chain_add(smpl, llama_sampler_init_top_p(topP, 1));
     llama_sampler_chain_add(smpl, llama_sampler_init_penalties(llama_vocab_n_tokens(llama_model_get_vocab(llama_get_model(g_ctx))), 64, 1.10f, 0.05f, 0.35f));
     llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp));
-    llama_sampler_chain_add(smpl, llama_sampler_init_dist(42));
+    llama_sampler_chain_add(smpl, llama_sampler_init_dist(volt_next_seed()));
 
     int generated = 0;
     int limit = maxTokens > 0 ? maxTokens : 8192;
@@ -611,11 +741,18 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         }
 
         char buf[256];
+        std::string piece;
         int n = llama_token_to_piece(vocab, id, buf, sizeof(buf), 0, true);
+        if (n < 0) {
+            std::vector<char> bigBuf(-n);
+            n = llama_token_to_piece(vocab, id, bigBuf.data(), (int)bigBuf.size(), 0, true);
+            if (n > 0) piece.assign(bigBuf.data(), n);
+        } else if (n > 0) {
+            piece.assign(buf, n);
+        }
         bool stopAfterDecode = false;
 
         if (n > 0) {
-            std::string piece(buf, n);
             if (piece.find("<|thought>") != std::string::npos) {
                 emitText("<think>");
                 hidden_tok_count = 0;
@@ -639,12 +776,12 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                 hidden_tok_count++;
             } else if (piece.find("<|object_ref_") != std::string::npos ||
                        inBoxTag ||
-                       piece.find("<|") != std::string::npos) {
+                       volt_is_special_tag_token(piece)) {
                 hidden_tok_count++;
             } else {
                 hidden_tok_count = 0;
                 generated++;
-                emitText(piece);
+                if (!emitText(piece)) break;
                 tail_buf += piece;
                 if (tail_buf.size() > 64) tail_buf.erase(0, tail_buf.size() - 64);
                 if (tail_buf.find("</search>") != std::string::npos) {
@@ -657,7 +794,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
 
         if (hidden_tok_count >= 12 && (generated > 0 || i >= 12)) break;
         if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
-        g_cached_tokens.push_back(id);
+        if (!isVisionTurn) g_cached_tokens.push_back(id);
         if (stopAfterDecode) break;
     }
 
@@ -667,12 +804,16 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     double tps = gen_sec > 0.01 ? (generated / gen_sec) : 0.0;
 
     jstring jerr = env->NewStringUTF(g_lastMtmdErr.c_str());
-    env->CallVoidMethod(thiz, onStats, generated, tps, total_sec, visionState, jerr);
-    env->DeleteLocalRef(jerr);
+    if (jerr) {
+        env->CallVoidMethod(thiz, onStats, generated, tps, total_sec, visionState, jerr);
+        env->DeleteLocalRef(jerr);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+    }
     llama_sampler_free(smpl);
 }
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_voltage_ai_MainActivity_nativeGetBackendInfo(JNIEnv* env, jobject) {
-    return env->NewStringUTF(g_active_backend.c_str());
+    std::string backend = volt_get_active_backend();
+    return env->NewStringUTF(backend.c_str());
 }

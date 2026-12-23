@@ -23,16 +23,18 @@ class VoltAgentService : AccessibilityService() {
         @Volatile
         var instance: VoltAgentService? = null
 
+        private val nodesLock = Any()
         private val lastNodes = mutableListOf<AccessibilityNodeInfo>()
+        private val screenshotExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
         fun isEnabled(): Boolean = instance != null
 
         fun dumpScreenTree(): String {
             val svc = instance ?: return """{"error":"Спец. возможности отключены. Включи Volt AI в настройках Accessibility."}"""
             val root = svc.rootInActiveWindow ?: return """{"error":"Активное окно недоступно"}"""
-            lastNodes.clear()
             val arr = JSONArray()
             val pkg = root.packageName?.toString() ?: "unknown"
+            val collected = mutableListOf<AccessibilityNodeInfo>()
 
             fun walk(node: AccessibilityNodeInfo?) {
                 if (node == null || arr.length() >= 70) return
@@ -45,8 +47,8 @@ class VoltAgentService : AccessibilityService() {
                     val rect = Rect()
                     node.getBoundsInScreen(rect)
                     if (rect.width() > 0 && rect.height() > 0) {
-                        val id = lastNodes.size
-                        lastNodes.add(node)
+                        val id = collected.size
+                        collected.add(node)
                         val obj = JSONObject().put("id", id)
                         if (txt.isNotEmpty()) obj.put("text", txt.take(90))
                         if (desc.isNotEmpty() && desc != txt) obj.put("desc", desc.take(70))
@@ -62,6 +64,10 @@ class VoltAgentService : AccessibilityService() {
             }
 
             walk(root)
+            synchronized(nodesLock) {
+                lastNodes.clear()
+                lastNodes.addAll(collected)
+            }
             return JSONObject()
                 .put("package", pkg)
                 .put("elements_count", arr.length())
@@ -70,7 +76,7 @@ class VoltAgentService : AccessibilityService() {
         }
 
         fun clickById(id: Int): Boolean {
-            val node = lastNodes.getOrNull(id) ?: return false
+            val node = synchronized(nodesLock) { lastNodes.getOrNull(id) } ?: return false
             var cur: AccessibilityNodeInfo? = node
             while (cur != null) {
                 if (cur.isClickable && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
@@ -142,7 +148,8 @@ class VoltAgentService : AccessibilityService() {
         fun inputText(text: String, nodeId: Int = -1): Boolean {
             val svc = instance ?: return false
             val root = svc.rootInActiveWindow ?: return false
-            val target = (if (nodeId >= 0) lastNodes.getOrNull(nodeId) else null)
+            val cached = if (nodeId >= 0) synchronized(nodesLock) { lastNodes.getOrNull(nodeId) } else null
+            val target = cached
                 ?: root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
                 ?: findEditable(root)
                 ?: return false
@@ -170,9 +177,10 @@ class VoltAgentService : AccessibilityService() {
         fun captureScreenDataUrl(): String {
             val svc = instance ?: return ""
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return ""
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return ""
             var dataUrl = ""
             val latch = CountDownLatch(1)
-            svc.takeScreenshot(Display.DEFAULT_DISPLAY, svc.mainExecutor, object : TakeScreenshotCallback {
+            svc.takeScreenshot(Display.DEFAULT_DISPLAY, screenshotExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(screenshot: ScreenshotResult) {
                     try {
                         val hw = Bitmap.wrapHardwareBuffer(screenshot.hardwareBuffer, screenshot.colorSpace)
@@ -188,7 +196,10 @@ class VoltAgentService : AccessibilityService() {
                             scaled.compress(Bitmap.CompressFormat.JPEG, 75, baos)
                             val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
                             dataUrl = "data:image/jpeg;base64,$b64"
+                            if (scaled !== soft) scaled.recycle()
+                            soft.recycle()
                         }
+                        hw?.recycle()
                     } catch (_: Exception) {
                     } finally {
                         latch.countDown()

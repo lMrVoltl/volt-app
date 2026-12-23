@@ -329,9 +329,11 @@ def start_server(model_path: Path, cfg: dict) -> bool:
         "--jinja",
     ]
 
-    log_file = open(Path.home() / ".volt" / "server.log", "w", encoding="utf-8")
-    server_proc = subprocess.Popen(cmd, stdout=log_file, stderr=log_file)
+    log_path = Path.home() / ".volt" / "server.log"
+    with open(log_path, "w", encoding="utf-8") as log_file:
+        server_proc = subprocess.Popen(cmd, stdout=log_file, stderr=log_file)
 
+    max_wait_sec = 120.0
     t0 = time.time()
     with Live(console=console, refresh_per_second=12, transient=True) as live:
         while True:
@@ -349,6 +351,12 @@ def start_server(model_path: Path, cfg: dict) -> bool:
 
             if server_proc.poll() is not None:
                 console.print(f"[{C_ERR}]❌ Ошибка запуска модели. Лог: ~/.volt/server.log[/]")
+                time.sleep(2)
+                return False
+
+            if elapsed >= max_wait_sec:
+                stop_server()
+                console.print(f"[{C_ERR}]❌ Таймаут запуска модели ({int(max_wait_sec)} с). Лог: ~/.volt/server.log[/]")
                 time.sleep(2)
                 return False
 
@@ -716,9 +724,17 @@ def handle_viz_and_agent(reply_text: str, cfg: dict):
 
     # 2. Агент: <write_file>
     if cfg.get("agent_mode"):
+        cwd = Path.cwd().resolve()
         matches = re.findall(r'<write_file\s+path="([^"]+)">([\s\S]*?)</write_file>', reply_text)
         for rel_path, content in matches:
-            target = Path.cwd() / rel_path.lstrip("/")
+            raw_p = rel_path.strip()
+            if not raw_p or Path(raw_p).is_absolute():
+                console.print(f"[{C_ERR}]⛔ Отклонён небезопасный путь:[/] {rel_path}")
+                continue
+            target = (cwd / raw_p).resolve()
+            if target != cwd and cwd not in target.parents:
+                console.print(f"[{C_ERR}]⛔ Отклонён выход за пределы рабочей папки:[/] {rel_path}")
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content.strip() + "\n", encoding="utf-8")
             console.print(f"[{C_OK}]📝 Агент записал файл:[/] [bold]{target}[/]")

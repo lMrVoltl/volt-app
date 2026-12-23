@@ -68,11 +68,13 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        voltVoice?.handleAssistIntent(intent)
         val mode = extractLaunchMode(intent)
         if (mode.isNotEmpty()) {
             pendingLaunchMode = mode
             try {
-                webView.evaluateJavascript("if(window.onVoltLaunchMode)window.onVoltLaunchMode('$mode')", null)
+                val qMode = JSONObject.quote(mode)
+                webView.evaluateJavascript("if(window.onVoltLaunchMode)window.onVoltLaunchMode($qMode)", null)
             } catch (_: Exception) {}
         }
     }
@@ -93,8 +95,9 @@ class MainActivity : AppCompatActivity() {
 
     private var localApiServer: ServerSocket? = null
     @Volatile private var isApiServerRunning = false
+    private val nativeGenLock = Any()
+    @Volatile private var activeGenMode: String = "none"
     @Volatile private var apiStreamBuffer = StringBuilder()
-    @Volatile private var apiGenerationLatch: CountDownLatch? = null
     @Volatile private var activeSseOut: OutputStream? = null
     @Volatile private var activeSseId: String = ""
     @Volatile private var activeSseModel: String = "volt-local"
@@ -132,12 +135,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 runOnUiThread {
-                    webView.evaluateJavascript("window.onModelAttached('$targetId', true, '')", null)
+                    val qId = JSONObject.quote(targetId)
+                    webView.evaluateJavascript("window.onModelAttached($qId, true, '')", null)
                 }
             } catch (e: Exception) {
+                val qId = JSONObject.quote(targetId)
                 val err = JSONObject.quote(e.message ?: "Ошибка чтения файла")
                 runOnUiThread {
-                    webView.evaluateJavascript("window.onModelAttached('$targetId', false, $err)", null)
+                    webView.evaluateJavascript("window.onModelAttached($qId, false, $err)", null)
                 }
             }
         }
@@ -354,17 +359,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun resolveWorkspaceFile(relOrAbs: String, cwd: String = ""): File {
-        val base = if (cwd.isBlank() || cwd.trim() == ".") {
-            workspaceDir()
+        val wsCanon = workspaceDir().canonicalFile
+        val rawCwd = cwd.trim()
+        val base = if (rawCwd.isEmpty() || rawCwd == ".") {
+            wsCanon
         } else {
-            val cDir = File(cwd.trim())
-            if (cDir.isAbsolute) cDir else File(workspaceDir(), cwd.trim())
+            val cDir = File(rawCwd)
+            val candBase = (if (cDir.isAbsolute) cDir else File(wsCanon, rawCwd)).canonicalFile
+            if (candBase.path != wsCanon.path && !candBase.path.startsWith(wsCanon.path + File.separator)) {
+                throw SecurityException("Доступ за пределы VoltWorkspace запрещён: $cwd")
+            }
+            candBase
         }
         if (!base.exists()) base.mkdirs()
         val clean = relOrAbs.trim()
         if (clean.isEmpty() || clean == ".") return base
         val direct = File(clean)
-        return if (direct.isAbsolute) direct else File(base, clean)
+        val resolved = (if (direct.isAbsolute) direct else File(base, clean)).canonicalFile
+        if (resolved.path != wsCanon.path && !resolved.path.startsWith(wsCanon.path + File.separator)) {
+            throw SecurityException("Доступ за пределы VoltWorkspace запрещён: $relOrAbs")
+        }
+        return resolved
     }
 
     private fun buildWorkspaceTree(root: File, maxEntries: Int = 80): String {
@@ -458,7 +473,8 @@ class MainActivity : AppCompatActivity() {
     ): Triple<Boolean, Boolean, String> {
         val modeTag = if (useGpu) "Vulkan GPU" else "CPU"
         runOnUiThread {
-            webView.evaluateJavascript("window.onSdProgress(4, 'Загрузка весов ($modeTag • $quantType)...')", null)
+            val msg = JSONObject.quote("Загрузка весов ($modeTag • $quantType)...")
+            webView.evaluateJavascript("window.onSdProgress(4, $msg)", null)
         }
         val pb = ProcessBuilder(cmd).directory(cacheDir).redirectErrorStream(true)
         configureSdEnv(pb, useGpu)
@@ -542,7 +558,8 @@ class MainActivity : AppCompatActivity() {
         )
         val tag = if (useGpu) "Vulkan GPU" else "CPU"
         runOnUiThread {
-            webView.evaluateJavascript("window.onSdProgress($basePct, 'Апскейл 4× ($tag)...')", null)
+            val msg = JSONObject.quote("Апскейл 4× ($tag)...")
+            webView.evaluateJavascript("window.onSdProgress($basePct, $msg)", null)
         }
         val pb = ProcessBuilder(cmd).directory(cacheDir).redirectErrorStream(true)
         configureSdEnv(pb, useGpu)
@@ -695,9 +712,21 @@ class MainActivity : AppCompatActivity() {
 
                 dlClient.newCall(reqBuilder.build()).execute().use { resp ->
                     if (resp.code == 416) {
-                        if (target.exists()) target.delete()
-                        tmp.renameTo(target)
-                        return
+                        val rangeTotal = resp.header("Content-Range")
+                            ?.substringAfter("/", "")
+                            ?.trim()
+                            ?.toLongOrNull() ?: -1L
+                        if (rangeTotal > 0L && downloaded == rangeTotal) {
+                            if (target.exists()) target.delete()
+                            if (!tmp.renameTo(target)) {
+                                tmp.copyTo(target, overwrite = true)
+                                tmp.delete()
+                            }
+                            return
+                        }
+                        if (tmp.exists()) tmp.delete()
+                        downloaded = 0L
+                        throw Exception("Некорректный диапазон HTTP 416, перезапуск загрузки")
                     }
                     if (!resp.isSuccessful && resp.code != 206) throw Exception("HTTP ${resp.code}")
 
@@ -718,8 +747,9 @@ class MainActivity : AppCompatActivity() {
                                 val pct = progressStart + ((downloaded * progressSpan) / total).toInt()
                                 if (pct != lastPct) {
                                     lastPct = pct
+                                    val qId = JSONObject.quote(id)
                                     runOnUiThread {
-                                        webView.evaluateJavascript("$jsProgressFn('$id', $pct)", null)
+                                        webView.evaluateJavascript("$jsProgressFn($qId, $pct)", null)
                                     }
                                 }
                             }
@@ -730,7 +760,10 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (target.exists()) target.delete()
-                tmp.renameTo(target)
+                if (!tmp.renameTo(target)) {
+                    tmp.copyTo(target, overwrite = true)
+                    tmp.delete()
+                }
                 return
             } catch (e: Exception) {
                 if (e.message?.contains("HTTP 404") == true || e.message?.contains("HTTP 403") == true) throw e
@@ -742,37 +775,40 @@ class MainActivity : AppCompatActivity() {
 
     fun onNativeToken(token: String) {
         if (firstTokenTimeMs == 0L) firstTokenTimeMs = System.currentTimeMillis()
-        if (apiGenerationLatch != null) {
-            apiStreamBuffer.append(token)
-            val sseOut = activeSseOut
-            if (sseOut != null) {
-                try {
-                    val chunk = JSONObject().apply {
-                        put("id", activeSseId)
-                        put("object", "chat.completion.chunk")
-                        put("created", activeSseCreated)
-                        put("model", activeSseModel)
-                        put("choices", JSONArray().put(JSONObject().apply {
-                            put("index", 0)
-                            put("delta", JSONObject().put("content", token))
-                            put("finish_reason", JSONObject.NULL)
-                        }))
-                    }.toString()
-                    sseOut.write("data: $chunk\n\n".toByteArray(Charsets.UTF_8))
-                    sseOut.flush()
-                } catch (_: Exception) {
-                    activeSseOut = null
-                    nativeStop()
+        when (activeGenMode) {
+            "api" -> {
+                apiStreamBuffer.append(token)
+                val sseOut = activeSseOut
+                if (sseOut != null) {
+                    try {
+                        val chunk = JSONObject().apply {
+                            put("id", activeSseId)
+                            put("object", "chat.completion.chunk")
+                            put("created", activeSseCreated)
+                            put("model", activeSseModel)
+                            put("choices", JSONArray().put(JSONObject().apply {
+                                put("index", 0)
+                                put("delta", JSONObject().put("content", token))
+                                put("finish_reason", JSONObject.NULL)
+                            }))
+                        }.toString()
+                        sseOut.write("data: $chunk\n\n".toByteArray(Charsets.UTF_8))
+                        sseOut.flush()
+                    } catch (_: Exception) {
+                        activeSseOut = null
+                        nativeStop()
+                    }
                 }
             }
-            return
+            "ui" -> {
+                val escaped = JSONObject.quote(token)
+                runOnUiThread { webView.evaluateJavascript("window.onVoltToken($escaped)", null) }
+            }
         }
-        val escaped = JSONObject.quote(token)
-        runOnUiThread { webView.evaluateJavascript("window.onVoltToken($escaped)", null) }
     }
 
     fun onNativeStats(tokens: Int, tps: Double, totalSec: Double, visionState: Int, visionErr: String) {
-        if (apiGenerationLatch != null) return
+        if (activeGenMode != "ui") return
         runOnUiThread {
             val qErr = JSONObject.quote(visionErr)
             webView.evaluateJavascript("window.onVoltStats($tokens, $tps, $totalSec, $visionState, $qErr)", null)
@@ -861,7 +897,7 @@ class MainActivity : AppCompatActivity() {
         return if (readTotal == len) buf else buf.copyOf(readTotal)
     }
 
-    private fun readChunkedBytes(inp: InputStream): ByteArray {
+    private fun readChunkedBytes(inp: InputStream, maxBytes: Int): ByteArray? {
         val out = ByteArrayOutputStream()
         while (true) {
             val lineBaos = ByteArrayOutputStream()
@@ -869,11 +905,13 @@ class MainActivity : AppCompatActivity() {
                 val b = inp.read()
                 if (b == -1 || b == '\n'.code) break
                 if (b != '\r'.code) lineBaos.write(b)
+                if (lineBaos.size() > 1024) return null
             }
             val sizeStr = lineBaos.toString("UTF-8").trim().substringBefore(";")
             if (sizeStr.isEmpty()) break
-            val chunkSize = sizeStr.toIntOrNull(16) ?: break
-            if (chunkSize <= 0) break
+            val chunkSize = sizeStr.toIntOrNull(16) ?: return null
+            if (chunkSize < 0 || chunkSize > maxBytes - out.size()) return null
+            if (chunkSize == 0) break
             out.write(readExactBytes(inp, chunkSize))
             inp.read()
             inp.read()
@@ -908,23 +946,33 @@ class MainActivity : AppCompatActivity() {
             if (requestLine.isEmpty()) return
 
             var contentLength = 0
+            var hasInvalidLength = false
             var isChunked = false
+            var authHeader = ""
+            var apiKeyHeader = ""
             for (i in 1 until headerLines.size) {
                 val h = headerLines[i]
                 val hl = h.lowercase()
-                if (hl.startsWith("content-length:")) {
-                    contentLength = h.substringAfter(":").trim().toIntOrNull() ?: 0
-                } else if (hl.startsWith("transfer-encoding:") && hl.contains("chunked")) {
-                    isChunked = true
+                when {
+                    hl.startsWith("content-length:") -> {
+                        val parsed = h.substringAfter(":").trim().toLongOrNull()
+                        if (parsed == null || parsed < 0L || parsed > Int.MAX_VALUE) {
+                            hasInvalidLength = true
+                        } else {
+                            contentLength = parsed.toInt()
+                        }
+                    }
+                    hl.startsWith("transfer-encoding:") && hl.contains("chunked") -> {
+                        isChunked = true
+                    }
+                    hl.startsWith("authorization:") -> {
+                        authHeader = h.substringAfter(":").trim()
+                    }
+                    hl.startsWith("x-api-key:") -> {
+                        apiKeyHeader = h.substringAfter(":").trim()
+                    }
                 }
             }
-
-            val bodyBytes = when {
-                isChunked -> readChunkedBytes(inp)
-                contentLength > 0 -> readExactBytes(inp, contentLength)
-                else -> ByteArray(0)
-            }
-            val body = String(bodyBytes, Charsets.UTF_8)
 
             if (requestLine.startsWith("OPTIONS ")) {
                 val headers = "HTTP/1.1 204 No Content\r\n" +
@@ -936,6 +984,48 @@ class MainActivity : AppCompatActivity() {
                 socket.getOutputStream().flush()
                 return
             }
+
+            val requiredKey = apiRequiredKey
+            if (requiredKey.isNotEmpty()) {
+                val providedKey = when {
+                    authHeader.startsWith("Bearer ", ignoreCase = true) -> authHeader.substring(7).trim()
+                    apiKeyHeader.isNotEmpty() -> apiKeyHeader
+                    else -> ""
+                }
+                val match = providedKey.isNotEmpty() && java.security.MessageDigest.isEqual(
+                    providedKey.toByteArray(Charsets.UTF_8),
+                    requiredKey.toByteArray(Charsets.UTF_8)
+                )
+                if (!match) {
+                    val err = JSONObject().put("error", JSONObject()
+                        .put("message", "Invalid or missing API key")
+                        .put("type", "authentication_error")).toString()
+                    writeHttpJson(socket, "401 Unauthorized", err)
+                    return
+                }
+            }
+
+            val maxBodyBytes = 4 * 1024 * 1024
+            if (hasInvalidLength || contentLength > maxBodyBytes) {
+                val err = JSONObject().put("error", JSONObject()
+                    .put("message", "Request body too large (max ${maxBodyBytes / (1024 * 1024)} MB)")
+                    .put("type", "invalid_request_error")).toString()
+                writeHttpJson(socket, "413 Payload Too Large", err)
+                return
+            }
+
+            val bodyBytes = when {
+                isChunked -> readChunkedBytes(inp, maxBodyBytes) ?: run {
+                    val err = JSONObject().put("error", JSONObject()
+                        .put("message", "Invalid or oversized chunked request body")
+                        .put("type", "invalid_request_error")).toString()
+                    writeHttpJson(socket, "413 Payload Too Large", err)
+                    return
+                }
+                contentLength > 0 -> readExactBytes(inp, contentLength)
+                else -> ByteArray(0)
+            }
+            val body = String(bodyBytes, Charsets.UTF_8)
 
             val path = requestLine.split(" ").getOrNull(1)?.substringBefore("?") ?: "/"
 
@@ -1015,21 +1105,20 @@ class MainActivity : AppCompatActivity() {
                     out.write("data: $roleChunk\n\n".toByteArray(Charsets.UTF_8))
                     out.flush()
 
-                    synchronized(this) {
+                    synchronized(nativeGenLock) {
                         apiStreamBuffer = StringBuilder()
-                        apiGenerationLatch = CountDownLatch(1)
                         activeSseId = compId
                         activeSseModel = reqModel
                         activeSseCreated = nowSec
                         activeSseOut = out
+                        activeGenMode = "api"
                         promptStartTimeMs = System.currentTimeMillis()
                         firstTokenTimeMs = 0L
                         try {
                             nativeGenerate(chatSb.toString(), sysPrompt, null, 0, 0, temp, topP, maxTok)
                         } finally {
                             activeSseOut = null
-                            apiGenerationLatch?.countDown()
-                            apiGenerationLatch = null
+                            activeGenMode = "none"
                         }
                     }
 
@@ -1049,20 +1138,19 @@ class MainActivity : AppCompatActivity() {
                         out.flush()
                     } catch (_: Exception) {}
                 } else {
-                    synchronized(this) {
+                    val replyText = synchronized(nativeGenLock) {
                         apiStreamBuffer = StringBuilder()
-                        apiGenerationLatch = CountDownLatch(1)
                         activeSseOut = null
+                        activeGenMode = "api"
                         promptStartTimeMs = System.currentTimeMillis()
                         firstTokenTimeMs = 0L
                         try {
                             nativeGenerate(chatSb.toString(), sysPrompt, null, 0, 0, temp, topP, maxTok)
+                            apiStreamBuffer.toString().trim().ifEmpty { "Готово." }
                         } finally {
-                            apiGenerationLatch?.countDown()
-                            apiGenerationLatch = null
+                            activeGenMode = "none"
                         }
                     }
-                    val replyText = apiStreamBuffer.toString().trim().ifEmpty { "Готово." }
                     val respStr = JSONObject().apply {
                         put("id", compId)
                         put("object", "chat.completion")
@@ -1378,10 +1466,12 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val target = File(sdModelsDir(), "$id.safetensors")
                     downloadSingleFile(urlStr, target, 0, 100, id, "window.onSdDownloadProgress")
-                    runOnUiThread { webView.evaluateJavascript("window.onSdDownloadDone('$id')", null) }
+                    val qId = JSONObject.quote(id)
+                    runOnUiThread { webView.evaluateJavascript("window.onSdDownloadDone($qId)", null) }
                 } catch (e: Exception) {
+                    val qId = JSONObject.quote(id)
                     val err = JSONObject.quote(e.message ?: "Ошибка загрузки SD-модели")
-                    runOnUiThread { webView.evaluateJavascript("window.onSdDownloadError('$id', $err)", null) }
+                    runOnUiThread { webView.evaluateJavascript("window.onSdDownloadError($qId, $err)", null) }
                 }
             }
         }
@@ -1680,15 +1770,23 @@ class MainActivity : AppCompatActivity() {
                 val clean = base64Data.substringAfter(",")
                 val bytes = Base64.decode(clean, Base64.DEFAULT)
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                if (bmp == null) {
+                    runOnUiThread { webView.evaluateJavascript("window.onOcrDone('')", null) }
+                    return
+                }
                 val image = InputImage.fromBitmap(bmp, 0)
                 val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 recognizer.process(image)
                     .addOnSuccessListener { visionText ->
                         val q = JSONObject.quote(visionText.text)
-                        webView.evaluateJavascript("window.onOcrDone($q)", null)
+                        runOnUiThread { webView.evaluateJavascript("window.onOcrDone($q)", null) }
                     }
                     .addOnFailureListener {
-                        webView.evaluateJavascript("window.onOcrDone('')", null)
+                        runOnUiThread { webView.evaluateJavascript("window.onOcrDone('')", null) }
+                    }
+                    .addOnCompleteListener {
+                        try { recognizer.close() } catch (_: Exception) {}
+                        try { bmp.recycle() } catch (_: Exception) {}
                     }
             } catch (_: Exception) {
                 runOnUiThread { webView.evaluateJavascript("window.onOcrDone('')", null) }
@@ -2042,10 +2140,12 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         downloadSingleFile(urlStr, target, 0, 100, id)
                     }
-                    runOnUiThread { webView.evaluateJavascript("window.onDownloadDone('$id')", null) }
+                    val qId = JSONObject.quote(id)
+                    runOnUiThread { webView.evaluateJavascript("window.onDownloadDone($qId)", null) }
                 } catch (e: Exception) {
+                    val qId = JSONObject.quote(id)
                     val err = JSONObject.quote(e.message ?: "Ошибка загрузки")
-                    runOnUiThread { webView.evaluateJavascript("window.onDownloadError('$id', $err)", null) }
+                    runOnUiThread { webView.evaluateJavascript("window.onDownloadError($qId, $err)", null) }
                 }
             }
         }
@@ -2415,7 +2515,8 @@ class MainActivity : AppCompatActivity() {
                 val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
                 try { if (guardFile.exists()) guardFile.delete() } catch (_: Throwable) {}
                 isModelLoaded = ok
-                runOnUiThread { webView.evaluateJavascript("window.onModelLoaded('$id', $ok)", null) }
+                val qId = JSONObject.quote(id)
+                runOnUiThread { webView.evaluateJavascript("window.onModelLoaded($qId, $ok)", null) }
             }
         }
 
@@ -2449,28 +2550,39 @@ class MainActivity : AppCompatActivity() {
                         val clean = imgBase64.substringAfter(",")
                         val bytes = Base64.decode(clean, Base64.DEFAULT)
                         val rawBmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        val maxSide = 336
-                        val scale = minOf(maxSide.toFloat() / rawBmp.width, maxSide.toFloat() / rawBmp.height, 1.0f)
-                        val targetW = maxOf(28, (((rawBmp.width * scale).toInt() + 14) / 28) * 28)
-                        val targetH = maxOf(28, (((rawBmp.height * scale).toInt() + 14) / 28) * 28)
-                        val scaled = Bitmap.createScaledBitmap(rawBmp, targetW, targetH, true)
-                        w = scaled.width
-                        h = scaled.height
-                        val pixels = IntArray(w * h)
-                        scaled.getPixels(pixels, 0, w, 0, 0, w, h)
-                        val rgb = ByteArray(w * h * 3)
-                        for (i in pixels.indices) {
-                            val px = pixels[i]
-                            rgb[i * 3] = ((px shr 16) and 0xFF).toByte()
-                            rgb[i * 3 + 1] = ((px shr 8) and 0xFF).toByte()
-                            rgb[i * 3 + 2] = (px and 0xFF).toByte()
+                        if (rawBmp != null) {
+                            val maxSide = 336
+                            val scale = minOf(maxSide.toFloat() / rawBmp.width, maxSide.toFloat() / rawBmp.height, 1.0f)
+                            val targetW = maxOf(28, (((rawBmp.width * scale).toInt() + 14) / 28) * 28)
+                            val targetH = maxOf(28, (((rawBmp.height * scale).toInt() + 14) / 28) * 28)
+                            val scaled = Bitmap.createScaledBitmap(rawBmp, targetW, targetH, true)
+                            w = scaled.width
+                            h = scaled.height
+                            val pixels = IntArray(w * h)
+                            scaled.getPixels(pixels, 0, w, 0, 0, w, h)
+                            val rgb = ByteArray(w * h * 3)
+                            for (i in pixels.indices) {
+                                val px = pixels[i]
+                                rgb[i * 3] = ((px shr 16) and 0xFF).toByte()
+                                rgb[i * 3 + 1] = ((px shr 8) and 0xFF).toByte()
+                                rgb[i * 3 + 2] = (px and 0xFF).toByte()
+                            }
+                            rgbBytes = rgb
+                            if (scaled !== rawBmp) scaled.recycle()
+                            rawBmp.recycle()
                         }
-                        rgbBytes = rgb
                     } catch (_: Exception) {}
                 }
-                promptStartTimeMs = System.currentTimeMillis()
-                firstTokenTimeMs = 0L
-                nativeGenerate(formattedHistory, sysPrompt, rgbBytes, w, h, temp, topP, maxTokens)
+                synchronized(nativeGenLock) {
+                    activeGenMode = "ui"
+                    promptStartTimeMs = System.currentTimeMillis()
+                    firstTokenTimeMs = 0L
+                    try {
+                        nativeGenerate(formattedHistory, sysPrompt, rgbBytes, w, h, temp, topP, maxTokens)
+                    } finally {
+                        activeGenMode = "none"
+                    }
+                }
                 runOnUiThread { webView.evaluateJavascript("window.onVoltDone()", null) }
             }
         }
@@ -2802,12 +2914,32 @@ class MainActivity : AppCompatActivity() {
                             .directory(runDir)
                             .redirectErrorStream(true)
                             .start()
+                        try { proc.outputStream.close() } catch (_: Exception) {}
+                        val outBuf = StringBuilder()
+                        val maxCapture = 4096
+                        val reader = thread(name = "VoltShellReader") {
+                            try {
+                                proc.inputStream.bufferedReader(Charsets.UTF_8).use { br ->
+                                    val chBuf = CharArray(1024)
+                                    while (true) {
+                                        val n = br.read(chBuf)
+                                        if (n <= 0) break
+                                        if (outBuf.length < maxCapture) {
+                                            val keep = minOf(n, maxCapture - outBuf.length)
+                                            outBuf.append(chBuf, 0, keep)
+                                        }
+                                    }
+                                }
+                            } catch (_: Exception) {}
+                        }
                         val finished = proc.waitFor(15, TimeUnit.SECONDS)
                         if (!finished) {
                             proc.destroyForcibly()
+                            try { reader.join(500) } catch (_: Exception) {}
                             "Таймаут команды (15 сек): $cmd"
                         } else {
-                            val out = proc.inputStream.bufferedReader().readText().trim()
+                            try { reader.join(1000) } catch (_: Exception) {}
+                            val out = outBuf.toString().trim()
                             val code = proc.exitValue()
                             val clipped = if (out.length > 3500) out.take(3500) + "\n...[обрезано]" else out
                             "Exit code: $code\n${clipped.ifEmpty { "(без вывода)" }}"
@@ -2925,9 +3057,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 } catch (e: Exception) {
                     if (cloudCall?.isCanceled() != true) {
-                        val qErr = JSONObject.quote(e.message ?: "Ошибка облачного API")
+                        val qErr = JSONObject.quote("\n⚠️ " + (e.message ?: "Ошибка облачного API"))
                         runOnUiThread {
-                            webView.evaluateJavascript("window.onNativeToken('\n⚠️ ' + $qErr)", null)
+                            webView.evaluateJavascript("window.onNativeToken($qErr)", null)
                             webView.evaluateJavascript("window.onNativeStats(0, 0.0, 0.0, 0, '')", null)
                             webView.evaluateJavascript("if(typeof window.onVoltDone==='function' && (typeof activeGenTarget==='undefined' || activeGenTarget!=='agent')) window.onVoltDone();", null)
                         }
