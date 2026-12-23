@@ -1582,6 +1582,7 @@
         <button type="button" class="va-pill on" id="vaPermBtn" onclick="toggleVaPermMode()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg> <span>Спросить</span></button>
         <button type="button" class="va-pill" id="vaRecBtn" onclick="openRecModelsSheet()" title="Рекомендованные модели для агента"><svg class="v-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> <span>Модели</span></button>
         <button type="button" class="va-pill on" id="vaEngineBtn" onclick="toggleVaEngine()" title="Движок агента: Облако или Локальный CPU"><span>⚡ Авто</span></button>
+        <button type="button" class="va-pill" id="vaThinkBtn" onclick="toggleVaThinkMode()" title="Режим мышления агента: Выкл / Баланс / Максимум"><span>🧠 Выкл</span></button>
         <select id="vaMaxStepsSel" class="va-pill" onchange="setVaMaxSteps(this.value)" title="Лимит шагов агента" style="width:auto;flex:0 0 auto;padding:4px 8px;background:var(--card);color:var(--txt)"><option value="5">5 шагов</option><option value="10" selected>10 шагов</option><option value="15">15 шагов</option><option value="25">25 шагов</option><option value="50">50 шагов</option><option value="999">∞ шагов</option></select>
         <button type="button" class="va-pill warn" id="vaAccBtn" style="display:none" onclick="VoltAndroid.openAccessibilitySettings()"><svg class="v-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span>Доступ</span></button>
       </div>
@@ -2346,7 +2347,7 @@
         </div>
         <div class="set-row">
           <div class="set-head"><span>Лимит длины ответа</span><b id="valMax">1024 ток.</b></div>
-          <input type="range" id="setMax" min="256" max="16384" step="256" oninput="document.getElementById('valMax').innerText=this.value+' ток.'">
+          <input type="range" id="setMax" min="256" max="32768" step="256" oninput="document.getElementById('valMax').innerText=this.value+' ток.'">
         </div>
       </div>
       <button class="btn" onclick="saveSettings()">Сохранить</button>
@@ -2405,7 +2406,8 @@
             <option value="4096">4096 токенов — длинные диалоги (требует больше RAM)</option>
           
           <option value="8192">8192 токенов — большие файлы и код</option>
-          <option value="16384">16384 токенов — максимум (нужно много RAM)</option>
+          <option value="16384">16384 токенов — расширенный (6+ ГБ RAM)</option>
+          <option value="32768">32768 токенов — максимум 32K (гибрид Qwen 3.5 / 8+ ГБ RAM)</option>
         </select>
         </div>
       </div>
@@ -4383,7 +4385,7 @@ function startVaDirectCodeGen(targetPath) {
   activeGenTarget = 'agent';
   loopGuardTriggered = false;
   window._vaStepWaiting = true;
-  window.voltSendPrompt(usrCode, sysCode, '', 0.25, 0.9, 16384);
+  window.voltSendPrompt(usrCode, sysCode, '', 0.2, 0.9, 32768);
 }
 
 function onVaModelDone() {
@@ -8632,7 +8634,284 @@ setTimeout(updateMcpBtnBadge, 350);
         document.getElementById('vaSbTitle').innerText = fileName + ' (JS)';
         cons.style.color = '#94a3b8';
         cons.innerText = 'Выполнение JS...';
-        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out"></body><script>' +
+        const runner = '<!doctype html><html><body style="background:#0f1117;color:#e2e8f0;font-family:monospace;padding:14px;white-space:pre-wrap" id="out"><!-- VOLT_AGENT_STUDIO_V2_START -->
+<style id="volt-agent-studio-v2-css">
+  .va-think-box {
+    background: var(--surf);
+    border: 1px solid var(--bdr);
+    border-radius: 12px;
+    padding: 7px 10px;
+    margin: 4px 0 8px 0;
+    font-size: 12px;
+  }
+  .va-think-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--acc);
+    user-select: none;
+    list-style: none;
+  }
+  .va-think-box summary::-webkit-details-marker { display: none; }
+  .va-think-body {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--bdr);
+    color: var(--sub);
+    font-size: 11.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  #vaThinkBtn.mode-balance {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  #vaThinkBtn.mode-max {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--acc);
+    color: var(--acc);
+    font-weight: 700;
+  }
+</style>
+<script id="volt-agent-studio-v2-js">
+(function() {
+  const VA_THINK_KEY = 'volt_va_think_mode_v2';
+  const THINK_ORDER = ['off', 'balance', 'max'];
+  const THINK_META = {
+    off:     { label: '🧠 Выкл',     cls: '',             temp: 0.15, codeTok: 4096,  devTok: 1024, hint: 'Быстрые шаги без <think>' },
+    balance: { label: '🧠 Баланс',   cls: 'mode-balance', temp: 0.20, codeTok: 8192,  devTok: 2048, hint: 'Краткий план в <think> перед шагом' },
+    max:     { label: '🧠 Максимум', cls: 'mode-max',     temp: 0.25, codeTok: 16384, devTok: 4096, hint: 'Глубокий анализ и проверка ошибок в <think>' }
+  };
+
+  window.getVaThinkMode = function() {
+    try {
+      const v = localStorage.getItem(VA_THINK_KEY);
+      if (THINK_META[v]) return v;
+    } catch (_) {}
+    return (typeof cfg !== 'undefined' && cfg && cfg.thinking) ? 'balance' : 'off';
+  };
+
+  function ensureThinkBtn() {
+    let btn = document.getElementById('vaThinkBtn');
+    if (!btn) {
+      const eng = document.getElementById('vaEngineBtn');
+      if (eng && eng.parentElement) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'vaThinkBtn';
+        btn.className = 'va-pill';
+        btn.onclick = window.toggleVaThinkMode;
+        eng.insertAdjacentElement('afterend', btn);
+      }
+    }
+    return btn;
+  }
+
+  window.syncVaThinkUi = function() {
+    const mode = window.getVaThinkMode();
+    const meta = THINK_META[mode] || THINK_META.off;
+    const btn = ensureThinkBtn();
+    if (btn) {
+      btn.className = 'va-pill' + (meta.cls ? (' ' + meta.cls) : '');
+      btn.innerHTML = '<span>' + meta.label + '</span>';
+      btn.title = 'Мышление агента: ' + meta.hint;
+    }
+  };
+
+  window.toggleVaThinkMode = function() {
+    const cur = window.getVaThinkMode();
+    const next = THINK_ORDER[(THINK_ORDER.indexOf(cur) + 1) % THINK_ORDER.length];
+    try { localStorage.setItem(VA_THINK_KEY, next); } catch (_) {}
+    window.syncVaThinkUi();
+    if (typeof showToast === 'function') {
+      showToast('Агент • ' + THINK_META[next].label + ': ' + THINK_META[next].hint);
+    }
+  };
+
+  function getThinkPromptDirective(activeM) {
+    const mode = window.getVaThinkMode();
+    const isQ3 = (typeof isQwen3Model === 'function') ? isQwen3Model(activeM) : true;
+    if (mode === 'off') {
+      return isQ3 ? '\n/no_think' : '';
+    }
+    if (mode === 'balance') {
+      return '\n[Режим мышления: Баланс] Перед вызовом инструмента кратко (2-4 строки) продумай следующий шаг в <think>...</think>, проверь, не повторяешь ли прошлое действие, затем выведи строго команду.';
+    }
+    return '\n[Режим мышления: Максимум] В блоке <think>...</think> подробно разбери задачу, проверь ошибки прошлых шагов и крайние случаи, составь чёткий план, затем выведи строго команду.';
+  }
+
+  window.buildVaSystemPrompt = function() {
+    const activeM = (typeof models !== 'undefined' && Array.isArray(models))
+      ? models.find(x => x && x.id === activeId)
+      : null;
+    const thinkRule = getThinkPromptDirective(activeM);
+    const mode = (typeof vaMode !== 'undefined') ? vaMode : 'code';
+
+    if (mode === 'code') {
+      return `Ты — Volt Agent, автономный ИИ-программист на Android.
+
+СОЗДАНИЕ И ОБНОВЛЕНИЕ ФАЙЛОВ (основной способ, без экранирования JSON):
+<write_file path="index.html">
+ПОЛНЫЙ РАБОЧИЙ КОД ФАЙЛА
+</write_file>
+
+ОСТАЛЬНЫЕ КОМАНДЫ (строго один валидный JSON-объект без лишнего текста вокруг):
+{"thought":"короткий план","action":"КОМАНДА","target":"АРГУМЕНТ"}
+
+Инструменты:
+- tree_files (target: ".") — список файлов проекта
+- read_file (target: "путь") — прочитать файл
+- edit_file (target: "путь", old: "старый фрагмент", value: "новый фрагмент") — точечная правка
+- search_files (target: "текст") — поиск по файлам
+- mkdir (target: "папка") / delete_file (target: "путь")
+- run_shell (target: "команда sh") — выполнить команду shell
+- done (target: "краткий отчёт о результате") — завершить задачу
+
+Строгие правила:
+1. Для приложений, калькуляторов и игр пиши ПОЛНЫЙ автономный код (HTML + CSS + JS) в один .html файл через <write_file path="..."> без внешних CDN.
+2. ЗАПРЕЩЕНО вызывать search_web / SEARCH_WEB, если задача не требует поиска в интернете.
+3. НИКОГДА не повторяй уже выполненное действие с теми же аргументами. Если шаг вернул ошибку — измени подход.
+4. Как только задача выполнена и файл записан, сразу заверши вызовом {"action":"done","target":"Готово, файл создан и готов к проверке."}.` + thinkRule;
+    }
+
+    if (mode === 'device') {
+      return `Ты — Volt Agent, автономный агент управления Android.
+Отвечай СТРОГО одним валидным JSON-объектом:
+{"thought":"короткий шаг","action":"КОМАНДА","target":"ПАРАМЕТР","value":"ДОП"}
+
+Инструменты:
+- open_app (target: точное название приложения)
+- read_screen (target: "") — прочитать элементы экрана
+- click_id (target: "id") / click (target: "текст кнопки") / tap_xy (target: "x,y")
+- input_text (target: "текст", value: "id_поля")
+- scroll (target: "down") / scroll_up (target: "up") / back (target: "") / home (target: "")
+- set_alarm (target: "ЧЧ:ММ", value: "метка") / set_timer (target: "секунды")
+- flashlight (target: "on" или "off") / open_settings (target: "wifi|bluetooth|battery|main")
+- search_web (target: "запрос") — ТОЛЬКО если пользователь явно просил найти в интернете
+- done (target: "краткий отчёт")
+
+Правила:
+1. НИКОГДА не повторяй уже выполненное действие из истории шагов.
+2. После одного шага жди обновлённый экран и не выдумывай элементы, которых нет.
+3. Как только цель достигнута — сразу верни {"action":"done","target":"Готово"}.` + thinkRule;
+    }
+
+    return `Ты — Volt Agent. Для записи файлов используй <write_file path="имя">код</write_file>, для остальных действий — один JSON {"thought":"...","action":"...","target":"..."}. Не повторяй одинаковые шаги и не вызывай search_web без запроса. Финал: {"action":"done","target":"краткий отчёт"}.` + thinkRule;
+  };
+
+  window.startVaDirectCodeGen = function(targetPath) {
+    let cleanPath = String(targetPath || 'calculator.html').trim().replace(/^\/+/, '');
+    if (!cleanPath || cleanPath === '.') cleanPath = 'calculator.html';
+    window._vaDirectWritePath = cleanPath;
+
+    if (typeof vaLiveEl !== 'undefined' && vaLiveEl) vaLiveEl.remove();
+    const tl = document.getElementById('vaTimeline');
+    const card = document.createElement('div');
+    card.className = 'va-tool';
+    card.innerHTML = '<div class="va-tool-head"><div class="va-tool-left"><span class="va-tag write">CODE</span><span class="va-tool-target">Пишу код для ' + (typeof vaEsc === 'function' ? vaEsc(cleanPath) : cleanPath) + '...</span></div><span style="font-size:11px;color:var(--acc)">⏳</span></div>';
+    if (tl) tl.appendChild(card);
+    vaLiveEl = card;
+    vaRawStream = '';
+    if (typeof vaScroll === 'function') vaScroll();
+
+    const activeM = (typeof models !== 'undefined' && Array.isArray(models))
+      ? models.find(x => x && x.id === activeId)
+      : null;
+    const thinkRule = getThinkPromptDirective(activeM);
+    const isHtml = /\.html?$/i.test(cleanPath);
+    const sysCode = 'Ты — опытный программист. Верни ТОЛЬКО полный рабочий код файла ' + cleanPath + ' без объяснений и без JSON.' + thinkRule;
+    const usrCode = '<|im_start|>user\nЗадача: ' + vaGoal + '\nНапиши полный готовый код файла ' + cleanPath +
+      (isHtml ? ' (один автономный HTML-файл со встроенными <style> и <script>, без внешних библиотек). Начни сразу с <!DOCTYPE html>.' : '.') +
+      '<|im_end|>\n<|im_start|>assistant\n';
+
+    activeGenTarget = 'agent';
+    loopGuardTriggered = false;
+    window._vaStepWaiting = true;
+    window.voltSendPrompt(usrCode, sysCode, '', 0.2, 0.9, 32768);
+  };
+
+  window.onVaToken = function(tok) {
+    vaRawStream += tok;
+    const inThink = vaRawStream.includes('<think>') && !vaRawStream.includes('</think>');
+    if (!inThink && !loopGuardTriggered && !window._vaDirectWritePath && !vaRawStream.includes('<write_file') && !vaRawStream.includes('<!DOCTYPE') && vaRawStream.length > 480) {
+      const visible = vaRawStream.replace(/<think>[\s\S]*?<\/think>/gi, '');
+      if (visible.length > 420 && typeof detectTextLoop === 'function') {
+        const cutAt = detectTextLoop(visible);
+        if (cutAt !== null) {
+          loopGuardTriggered = true;
+          vaRawStream = visible.slice(0, cutAt);
+          if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+        }
+      }
+    }
+    if (typeof vaLiveEl !== 'undefined' && vaLiveEl) {
+      const tEl = vaLiveEl.querySelector('.va-tool-target');
+      if (tEl) {
+        const label = inThink ? '🧠 Думает (шаг ' + vaStep : '⚡ Шаг ' + vaStep;
+        tEl.innerText = label + ' • ' + vaRawStream.length + ' симв.)...';
+      }
+    }
+  };
+
+  if (typeof window.onVaModelDone === 'function') {
+    const _prevDoneV2 = window.onVaModelDone;
+    window.onVaModelDone = function() {
+      try {
+        const raw = String(typeof vaRawStream !== 'undefined' ? vaRawStream : '');
+        const m = raw.match(/<think>([\s\S]*?)<\/think>/i);
+        if (m && m[1] && m[1].trim().length > 8) {
+          const tl = document.getElementById('vaTimeline');
+          if (tl) {
+            const det = document.createElement('details');
+            det.className = 'va-think-box';
+            const sum = document.createElement('summary');
+            sum.textContent = '💭 Мысли агента (шаг ' + (typeof vaStep !== 'undefined' ? vaStep : 1) + ')';
+            const body = document.createElement('div');
+            body.className = 'va-think-body';
+            body.textContent = m[1].trim();
+            det.appendChild(sum);
+            det.appendChild(body);
+            tl.appendChild(det);
+          }
+        }
+      } catch (_) {}
+      return _prevDoneV2.apply(this, arguments);
+    };
+  }
+
+  if (typeof window.voltSendPrompt === 'function') {
+    const _prevSendV2 = window.voltSendPrompt;
+    window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, topP, maxTokens) {
+      const isAgent = (typeof activeGenTarget !== 'undefined' && activeGenTarget === 'agent');
+      if (isAgent) {
+        const mode = window.getVaThinkMode();
+        const meta = THINK_META[mode] || THINK_META.off;
+        const isDev = (typeof vaMode !== 'undefined' && vaMode === 'device');
+        const desiredMax = window._vaDirectWritePath
+          ? 32768
+          : Math.max(Number(maxTokens) || 0, isDev ? meta.devTok : meta.codeTok);
+        const tunedTemp = meta.temp;
+        return _prevSendV2.call(this, formattedHistory, sysPrompt, imgBase64, tunedTemp, topP || 0.9, Math.min(desiredMax, 32768));
+      }
+      return _prevSendV2.apply(this, arguments);
+    };
+  }
+
+  if (typeof window.openAgentStudio === 'function') {
+    const _prevOpenV2 = window.openAgentStudio;
+    window.openAgentStudio = function() {
+      const r = _prevOpenV2.apply(this, arguments);
+      window.syncVaThinkUi();
+      return r;
+    };
+  }
+
+  setTimeout(window.syncVaThinkUi, 400);
+})();
+</script>
+<!-- VOLT_AGENT_STUDIO_V2_END -->
+</body><script>' +
           'const out=document.getElementById("out");' +
           'console.log=(...a)=>{out.textContent+=a.map(x=>typeof x==="object"?JSON.stringify(x,null,2):String(x)).join(" ")+"\\n";};' +
           'window.onerror=(m,s,l)=>{out.textContent+="ОШИБКА: "+m+" (стр. "+l+")\\n";parent.postMessage({voltSbErr:m+" (строка "+l+")"},"*");};' +
@@ -9621,7 +9900,7 @@ setTimeout(updateMcpBtnBadge, 350);
     const _prevSend = VoltAndroid.sendPrompt.bind(VoltAndroid);
     VoltAndroid.sendPrompt = function(prompt, sysPrompt, imgData, temp, topP, maxTokens) {
       const isCloud = typeof activeId !== 'undefined' && String(activeId || '').startsWith('cloud:');
-      const unlim = isCloud ? 8192 : 16384;
+      const unlim = isCloud ? 16384 : 32768;
       const finalMax = Math.max(Number(maxTokens) || 0, unlim);
       return _prevSend(prompt, sysPrompt, imgData, temp, topP, finalMax);
     };
@@ -9697,7 +9976,7 @@ setTimeout(updateMcpBtnBadge, 350);
 /* === VOLT UNLIMITED SLIDER LABEL === */
 (function(){
   const fixLbl = () => {
-    document.querySelectorAll('input[type="range"][max="16384"]').forEach(el => {
+    document.querySelectorAll('input[type="range"][max="32768"]').forEach(el => {
       if (el.dataset.voltUnlimBound) return;
       el.dataset.voltUnlimBound = '1';
       const upd = () => {
@@ -9706,7 +9985,7 @@ setTimeout(updateMcpBtnBadge, 350);
         if (!row) return;
         row.querySelectorAll('span, div').forEach(sp => {
           if (/^\d+\s*ток\.?$|^∞ Безлимит$/.test(sp.textContent.trim())) {
-            sp.textContent = (v >= 16384) ? '∞ Безлимит' : (v + ' ток.');
+            sp.textContent = (v >= 32768) ? '∞ Безлимит' : (v + ' ток.');
           }
         });
       };
@@ -11542,7 +11821,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
           .trim();
         msgs.push({ role: 'user', content: raw || 'Продолжай выполнение задачи.' });
         // 4096 безопасно принимают почти все облачные API (в отличие от 16384/8192)
-        const safeMaxTok = Math.min(Math.max(Number(maxTokens) || 2048, 512), 4096);
+        const safeMaxTok = Math.min(Math.max(Number(maxTokens) || 4096, 512), 8192);
         clearVaCloudWatch();
         _vaCloudInFlight = true;
         VoltAndroid.sendCloudPrompt(

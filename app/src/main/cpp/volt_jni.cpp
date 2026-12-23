@@ -277,7 +277,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     g_lastMtmdErr.clear();
 
     const char* path = env->GetStringUTFChars(jpath, nullptr);
-    int safeCtx = (nCtx >= 512 && nCtx <= 16384) ? nCtx : 4096;
+    int safeCtx = (nCtx >= 512 && nCtx <= 32768) ? nCtx : 4096;
     int safeThreads = std::max(1, std::min((int)threads, 6));
     g_active_ctx = safeCtx;
     g_active_backend = "CPU";

@@ -960,7 +960,7 @@ class MainActivity : AppCompatActivity() {
                 val isStream = reqObj.optBoolean("stream", false)
                 val temp = reqObj.optDouble("temperature", 0.6).toFloat()
                 val topP = reqObj.optDouble("top_p", 0.9).toFloat()
-                val maxTok = reqObj.optInt("max_tokens", 4096).coerceIn(32, 16384)
+                val maxTok = reqObj.optInt("max_tokens", 4096).coerceIn(32, 32768)
 
                 var sysPrompt = "Ты — локальный AI-ассистент Volt AI (VOLTAGE). Отвечай чётко и по делу."
                 val chatSb = StringBuilder()
