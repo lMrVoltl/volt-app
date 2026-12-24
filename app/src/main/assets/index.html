@@ -9848,8 +9848,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       const vizHint =
         '\n\nИНТЕРАКТИВНАЯ ВЕКТОРНАЯ ГРАФИКА:\n' +
         'Если пользователь просит построить график, схему, чертёж, физическую/оптическую модель или интерактивную визуализацию:\n' +
-        '1) Для статичной схемы или чертежа используй блок ```svg с тегом <svg viewBox="0 0 600 400" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)"> (тёмный фон #111318, чёткие контрастные линии и подписи на русском).\n' +
-        '2) Для интерактивного графика (с зумом, сдвигом и координатами) или физической/оптической симуляции (например, перетаскивание линз, изменение фокусного расстояния, ползунки) используй блок ```volt-viz с компактным самодостаточным HTML+SVG+JS (без внешних CDN, с поддержкой touch/pointer: pointerdown/pointermove/pointerup, touch-action:none, ширина 100%, тёмная тема #111318).';
+        '1) Для ЛЮБЫХ графиков математических функций (y=x^2, sin, cos, прямые, кривые, координаты) ВСЕГДА используй блок ```volt-viz с HTML5 <canvas> и циклом for в JS (ctx.beginPath/lineTo/stroke, оси, сетка и подписи, тёмный фон #111318, ширина 100%, без внешних CDN). НЕ считай координаты точек кривой вручную в SVG.\n' +
+        '2) Для простых статичных схем или чертежей (треугольник, блок-схема, оптика) можно использовать блок ```svg с тегом <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"> (тёмный фон #111318, чёткие контрастные линии и подписи на русском).';
       return base + vizHint;
     };
   }
@@ -10017,7 +10017,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
     const bar = document.createElement('div');
     bar.className = 'vv-bar';
-    const title = mode === 'viz' ? '⚡ Интерактивная сцена' : '📐 Векторная графика (SVG)';
+    const fullTitle = mode === 'viz' ? '⚡ Интерактивная сцена' : '📐 Векторная графика (SVG)';
+    const title = mode === 'viz' ? '⚡ Сцена' : '📐 SVG';
     bar.innerHTML = '<div class="vv-title">' + title + '</div><div class="vv-tools"></div>';
     const tools = bar.querySelector('.vv-tools');
     card.appendChild(bar);
@@ -10060,7 +10061,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     const bFull = document.createElement('button');
     bFull.type = 'button'; bFull.className = 'vv-btn'; bFull.textContent = '⛶';
     bFull.title = 'На весь экран';
-    bFull.onclick = () => openFullscreen(mode, raw, title);
+    bFull.onclick = () => openFullscreen(mode, raw, fullTitle);
 
     const bCode = document.createElement('button');
     bCode.type = 'button'; bCode.className = 'vv-btn'; bCode.textContent = '</>';
@@ -12121,6 +12122,12 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
   }
   body.light-theme .exp-badge {
     background: rgba(220, 38, 38, .12);
+  }
+
+  /* Убирает разрыв между скоростью и ведущей точкой «•» в плашке статистики */
+  .stats-bar {
+    display: inline-block;
+    line-height: 1.45;
   }
 
   /* Уважение системной настройки «Убрать анимации» в Android */
