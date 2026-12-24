@@ -1476,21 +1476,21 @@
 
 
 <header>
-  <button class="icon-btn" onclick="openDrawer()">
+  <button class="icon-btn" aria-label="Открыть меню" onclick="openDrawer()">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
   </button>
-  <button class="pill" onclick="openSheet('modelSheet')">
+  <button class="pill" aria-label="Выбрать модель" onclick="openSheet('modelSheet')">
     <span id="curModelName">Выбрать модель</span>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
   </button>
-  <div style="display:flex;gap:2px">
-    <button class="icon-btn" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
-    <button class="icon-btn" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
-    <button class="icon-btn" onclick="createNewChat()">
+  <div style="display:flex;gap:2px;flex-shrink:0">
+    <button class="icon-btn" aria-label="Volt Agent" title="Volt Agent (Агентная студия)" onclick="openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg></button>
+    <button class="icon-btn" aria-label="Volt Студия" title="Volt Студия (генерация и апскейл)" onclick="openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg></button>
+    <button class="icon-btn" aria-label="Новый чат" onclick="createNewChat()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <button class="icon-btn" onclick="openSettings()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <button class="icon-btn" aria-label="Настройки" onclick="openSettings()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
   </div>
 </header>
@@ -1498,7 +1498,7 @@
   <span id="updBannerText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> <span>Доступно обновление Volt AI</span></span>
   <div style="display:flex;align-items:center;gap:6px">
     <span class="upd-pill">Обновить</span>
-    <span onclick="event.stopPropagation();document.getElementById('updBanner').classList.remove('show')" style="color:var(--sub);padding:2px 4px;font-size:15px">✕</span>
+    <span role="button" aria-label="Скрыть уведомление" onclick="event.stopPropagation();document.getElementById('updBanner').classList.remove('show')" style="color:var(--sub);padding:4px 6px;font-size:15px">✕</span>
   </div>
 </div>
 
@@ -1520,21 +1520,21 @@
   <div class="collapse-wrap" id="previewBar">
     <div>
       <div class="preview-bar-inner">
-        <img id="prevImg" style="display:none">
+        <img id="prevImg" style="display:none" alt="Предпросмотр">
         <span id="prevLabel" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-        <button onclick="clearAttachment()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:0 4px">✕</button>
+        <button aria-label="Убрать вложение" onclick="clearAttachment()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:4px 6px">✕</button>
       </div>
     </div>
   </div>
 
   <div class="dock" id="inputDock">
     <input type="file" id="fileInp" style="display:none" accept="image/*,.txt,.md,.py,.cpp,.c,.h,.kt,.java,.js,.json,.html,.css,.csv,.xml,.log" onchange="handleFile(this)">
-    <button class="attach-btn" title="Прикрепить" onclick="document.getElementById('fileInp').click()">
+    <button class="attach-btn" aria-label="Прикрепить файл" title="Прикрепить" onclick="document.getElementById('fileInp').click()">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <button class="attach-btn" id="thinkToggleBtn" title="Режим мышления (Вкл/Выкл)" onclick="toggleThinkingMode()" style="font-size:15px;opacity:.65;transition:all .2s"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04Z"/></svg></button>
-    <textarea class="inp" id="inp" rows="1" placeholder="Спросите Volt..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
-    <button class="send" id="sendBtn" onclick="send()">
+    <button class="attach-btn" id="thinkToggleBtn" aria-label="Режим мышления" title="Режим мышления (Вкл/Выкл)" onclick="toggleThinkingMode()" style="font-size:15px;opacity:.65;transition:all .2s"><svg class="v-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04Z"/></svg></button>
+    <textarea class="inp" id="inp" rows="1" placeholder="Спросите Volt..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+    <button class="send" id="sendBtn" aria-label="Отправить сообщение" onclick="send()">
       <svg id="sendIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
   </div>
@@ -1562,7 +1562,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <span id="vaStepBadge" style="font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums"></span>
-        <button onclick="closeSheets()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:4px">✕</button>
+        <button aria-label="Закрыть Volt Agent" onclick="closeSheets()" style="background:none;border:none;color:var(--sub);font-size:18px;padding:6px 8px">✕</button>
       </div>
     </div>
 
@@ -2944,7 +2944,7 @@ window.onSdDone = (dataUrl, savedPath, genSec, upSec, backendLabel) => {
 
 window.onSdError = (err) => {
   setSdBusyUi(false);
-  alert('Volt Студия: ' + err);
+  showToast('Volt Студия: ' + err);
 };
 
 function useSdResultAsInput(targetMode) {
@@ -3464,7 +3464,7 @@ function downloadViaBrowser(id, url, mmUrl) {
         }
       }, 800);
     }
-    alert('Загрузка открыта в браузере!\nПосле скачивания в Download перезапусти Volt AI или нажми «📂 Файл».');
+    showToast('Загрузка открыта в браузере. После скачивания нажми «📂 Файл» или перезапусти Volt AI.');
   }
 }
 
@@ -3485,7 +3485,7 @@ window.onModelAttached = (id, ok, err) => {
     renderModels();
     activateModel(id);
   } else {
-    alert('Ошибка установки файла: ' + err);
+    showToast('Ошибка установки файла: ' + err);
     renderModels();
   }
 };
@@ -3692,7 +3692,7 @@ async function send() {
     }
   } catch (err) {
     setGenerating(false);
-    alert('Ошибка отправки: ' + err.message);
+    showToast('Ошибка отправки: ' + err.message);
   }
 }
 
@@ -11906,14 +11906,15 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 - input_text (target: "текст", value: "id_поля")
 - scroll (target: "down") / scroll_up (target: "up") / back (target: "") / home (target: "")
 - set_alarm (target: "ЧЧ:ММ", value: "метка") / set_timer (target: "секунды")
-- flashlight (target: "on" или "off") / open_settings (target: "wifi|bluetooth|battery|main")
+- flashlight (target: "on" или "off") / open_settings (target: "wifi|bluetooth|battery|storage|apps|display|sound|about|accessibility|location|network|main")
 - search_web (target: "запрос") — ТОЛЬКО если пользователь явно просил найти в интернете
 - done (target: "краткий отчёт")
 
 Правила:
 1. НИКОГДА не повторяй уже выполненное действие из истории шагов.
 2. После одного шага жди обновлённый экран и не выдумывай элементы, которых нет.
-3. Как только цель достигнута — сразу верни {"action":"done","target":"Готово"}.` + thinkRule;
+3. Если просят «очистить кэш» всего телефона — на Android нет общей кнопки без системных прав: сразу открой open_settings с target "storage" или "apps" и заверши {"action":"done","target":"Открыл раздел памяти/приложений — кэш отдельных приложений можно очистить там вручную."}.
+4. Как только цель достигнута — сразу верни {"action":"done","target":"Готово"}.` + thinkRule;
     }
 
     return `Ты — Volt Agent. Для записи файлов используй <write_file path="имя">код</write_file>, для остальных действий — один JSON {"thought":"...","action":"...","target":"..."}. Не повторяй одинаковые шаги и не вызывай search_web без запроса. Финал: {"action":"done","target":"краткий отчёт"}.` + thinkRule;
@@ -12068,5 +12069,69 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 })();
 </script>
 <!-- VOLT_AGENT_STUDIO_V2_END -->
+<style id="volt-polish-fixes">
+  /* Safe-area insets для вырезов камеры и Android 15 edge-to-edge */
+  header {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+  footer {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .drawer {
+    padding-top: calc(20px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  #agentStudioSheet .sheet-head,
+  #voltVizModal .vv-m-head {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+  }
+
+  /* Более удобные зоны нажатия и аккуратное обрезание длинного имени модели */
+  header .pill {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  #curModelName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  button, .pill, .icon-btn, .attach-btn, .send, .va-pill, .chat-item, .set-cat-item {
+    touch-action: manipulation;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+  }
+
+  /* Контраст акцентов в светлой теме (тёмная тема не меняется) */
+  body.light-theme .att-tag {
+    background: rgba(37, 99, 235, .11);
+  }
+  body.light-theme .spark.thinking {
+    background: rgba(37, 99, 235, .14);
+  }
+  body.light-theme .dock.gen-active {
+    box-shadow: 0 0 18px rgba(37, 99, 235, .16);
+  }
+  body.light-theme .exp-badge {
+    background: rgba(220, 38, 38, .12);
+  }
+
+  /* Уважение системной настройки «Убрать анимации» в Android */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
 </body>
 </html>

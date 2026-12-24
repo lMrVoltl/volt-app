@@ -2806,13 +2806,26 @@ class MainActivity : AppCompatActivity() {
                         "Открыт поиск: $target"
                     }
                     "open_settings" -> {
-                        val act = when (target.lowercase()) {
-                            "wifi" -> Settings.ACTION_WIFI_SETTINGS
-                            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
-                            "battery" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+                        val key = target.trim().lowercase()
+                        val act = when {
+                            key == "wifi" || key.contains("wi-fi") || key.contains("вайфай") -> Settings.ACTION_WIFI_SETTINGS
+                            key == "bluetooth" || key.contains("блютуз") -> Settings.ACTION_BLUETOOTH_SETTINGS
+                            key == "battery" || key.contains("батар") || key.contains("аккум") -> Settings.ACTION_BATTERY_SAVER_SETTINGS
+                            key == "storage" || key == "memory" || key == "cache" || key.contains("памя") || key.contains("кэш") || key.contains("хран") -> Settings.ACTION_INTERNAL_STORAGE_SETTINGS
+                            key == "apps" || key == "applications" || key.contains("прилож") -> Settings.ACTION_APPLICATION_SETTINGS
+                            key == "display" || key == "screen" || key.contains("экран") -> Settings.ACTION_DISPLAY_SETTINGS
+                            key == "sound" || key == "audio" || key.contains("звук") -> Settings.ACTION_SOUND_SETTINGS
+                            key == "about" || key == "device" || key.contains("телефон") -> Settings.ACTION_DEVICE_INFO_SETTINGS
+                            key == "accessibility" || key.contains("спец") -> Settings.ACTION_ACCESSIBILITY_SETTINGS
+                            key == "location" || key == "gps" || key.contains("гео") -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
+                            key == "network" || key == "data" || key.contains("интернет") -> Settings.ACTION_WIRELESS_SETTINGS
                             else -> Settings.ACTION_SETTINGS
                         }
-                        startActivity(Intent(act).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                        try {
+                            startActivity(Intent(act).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                        } catch (_: Exception) {
+                            startActivity(Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                        }
                         "Открыты настройки ($target)"
                     }
                     "tree_files" -> {

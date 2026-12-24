@@ -64,6 +64,37 @@ static bool volt_is_special_tag_token(const std::string& p) {
     return true;
 }
 
+// Detects the number of big/prime cores (>= 85% of peak max freq) so token decode
+// avoids stalling on slow little cores (e.g., 2+6 SoCs use 2 decode threads instead of 4).
+static int volt_recommended_decode_threads(int safeThreads) {
+    int fallback = std::max(1, std::min(safeThreads, 4));
+    long freqs[16];
+    int count = 0;
+    long maxFreq = 0;
+    for (int i = 0; i < 16; ++i) {
+        char path[96];
+        std::snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", i);
+        FILE* f = std::fopen(path, "r");
+        if (!f) break;
+        long khz = 0;
+        if (std::fscanf(f, "%ld", &khz) == 1 && khz > 0) {
+            freqs[count++] = khz;
+            if (khz > maxFreq) maxFreq = khz;
+        }
+        std::fclose(f);
+    }
+    if (count < 2 || maxFreq <= 0) return fallback;
+    long threshold = (maxFreq * 85L) / 100L;
+    int bigCores = 0;
+    for (int i = 0; i < count; ++i) {
+        if (freqs[i] >= threshold) bigCores++;
+    }
+    if (bigCores >= 2 && bigCores <= 4) {
+        return std::min(safeThreads, bigCores);
+    }
+    return fallback;
+}
+
 static void volt_write_gpu_log(const std::string& msg, bool truncate = false) {
     if (!truncate && !g_logging_load.load(std::memory_order_relaxed)) return;
     const char* logPath = getenv("VOLT_GPU_LOG_PATH");
@@ -413,13 +444,14 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
             if (cpu_dev) mp.devices = cpu_only;
             g_model = llama_model_load_from_file(path, mp);
             if (g_model) {
+                const int decodeThreads = volt_recommended_decode_threads(safeThreads);
                 auto makeCpuCtxParams = [&](ggml_type tk, ggml_type tv, enum llama_flash_attn_type fa) {
                     auto cp = llama_context_default_params();
                     cp.n_ctx = safeCtx;
-                    cp.n_batch = 256;
+                    cp.n_batch = 512;
                     cp.n_ubatch = (safeCtx >= 16384) ? 128 : 256;
-                    // Keep decode on big cores (<=4) to avoid throttling; allow up to safeThreads for compute-bound prefill
-                    cp.n_threads = std::min(safeThreads, 4);
+                    // Run decode on detected big/prime cores only; use up to safeThreads for compute-bound prefill
+                    cp.n_threads = decodeThreads;
                     cp.n_threads_batch = safeThreads;
                     cp.type_k = tk;
                     cp.type_v = tv;
@@ -449,9 +481,10 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
                     if (g_ctx) kvLabel = "F16";
                 }
                 if (g_ctx) {
+                    const std::string cpuTag = "CPU " + std::to_string(decodeThreads) + "/" + std::to_string(safeThreads) + "t [KV:" + kvLabel + "]";
                     volt_set_active_backend(wantGpu
-                        ? (failLog.empty() ? ("CPU [KV:" + kvLabel + "] (no GPU dev)") : ("CPU [KV:" + kvLabel + "] (fallback: " + failLog + ")"))
-                        : ("CPU [KV:" + kvLabel + "]"));
+                        ? (failLog.empty() ? (cpuTag + " (no GPU dev)") : (cpuTag + " (fallback: " + failLog + ")"))
+                        : cpuTag);
                 }
             }
             if (!g_ctx) {
@@ -686,7 +719,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         }
 
         const std::string activeBackend = volt_get_active_backend();
-        const int chunkSize = (activeBackend.find("Vulkan") != std::string::npos) ? 32 : 256;
+        const int chunkSize = (activeBackend.find("Vulkan") != std::string::npos) ? 32 : 512;
         for (int offset = (int)common; offset < (int)tokens.size(); offset += chunkSize) {
             if (g_stop) {
                 llama_memory_seq_rm(mem, 0, (llama_pos)g_cached_tokens.size(), -1);
@@ -753,30 +786,32 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         bool stopAfterDecode = false;
 
         if (n > 0) {
-            if (piece.find("<|thought>") != std::string::npos) {
+            const bool hasLt = (piece.find('<') != std::string::npos);
+            if (hasLt && piece.find("<|thought>") != std::string::npos) {
                 emitText("<think>");
                 hidden_tok_count = 0;
-            } else if (piece.find("<thought|>") != std::string::npos) {
+            } else if (hasLt && piece.find("<thought|>") != std::string::npos) {
                 emitText("</think>");
                 hidden_tok_count = 0;
-            } else if (piece.find("<|im_") != std::string::npos ||
+            } else if (hasLt && (
+                       piece.find("<|im_") != std::string::npos ||
                        piece.find("<|endoftext|>") != std::string::npos ||
                        piece.find("<end_of_turn>") != std::string::npos ||
                        piece.find("<turn|>") != std::string::npos ||
                        piece.find("<|eot_id|>") != std::string::npos ||
                        piece.find("<|end|>") != std::string::npos ||
-                       piece.find("</s>") != std::string::npos) {
+                       piece.find("</s>") != std::string::npos)) {
                 if (generated > 0 || i >= 4) break;
                 hidden_tok_count++;
-            } else if (piece.find("<|box_start|>") != std::string::npos) {
+            } else if (hasLt && piece.find("<|box_start|>") != std::string::npos) {
                 inBoxTag = true;
                 hidden_tok_count++;
-            } else if (piece.find("<|box_end|>") != std::string::npos) {
+            } else if (hasLt && piece.find("<|box_end|>") != std::string::npos) {
                 inBoxTag = false;
                 hidden_tok_count++;
-            } else if (piece.find("<|object_ref_") != std::string::npos ||
-                       inBoxTag ||
-                       volt_is_special_tag_token(piece)) {
+            } else if (inBoxTag || (hasLt && (
+                       piece.find("<|object_ref_") != std::string::npos ||
+                       volt_is_special_tag_token(piece)))) {
                 hidden_tok_count++;
             } else {
                 hidden_tok_count = 0;

@@ -29,9 +29,29 @@ class VoltAgentService : AccessibilityService() {
 
         fun isEnabled(): Boolean = instance != null
 
+        private fun getTargetRoot(svc: AccessibilityService): AccessibilityNodeInfo? {
+            val active = svc.rootInActiveWindow
+            if (active != null && active.packageName?.toString() != svc.packageName) {
+                return active
+            }
+            // If Volt AI is running in a floating/split window on top, pick the topmost app window underneath
+            try {
+                val wins = svc.windows ?: return active
+                val best = wins
+                    .filter { w ->
+                        w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                            w.root?.packageName?.toString() != svc.packageName &&
+                            w.root != null
+                    }
+                    .maxByOrNull { it.layer }
+                if (best?.root != null) return best.root
+            } catch (_: Exception) {}
+            return active
+        }
+
         fun dumpScreenTree(): String {
             val svc = instance ?: return """{"error":"Спец. возможности отключены. Включи Volt AI в настройках Accessibility."}"""
-            val root = svc.rootInActiveWindow ?: return """{"error":"Активное окно недоступно"}"""
+            val root = getTargetRoot(svc) ?: return """{"error":"Активное окно недоступно"}"""
             val arr = JSONArray()
             val pkg = root.packageName?.toString() ?: "unknown"
             val collected = mutableListOf<AccessibilityNodeInfo>()
@@ -89,7 +109,7 @@ class VoltAgentService : AccessibilityService() {
 
         fun clickByText(query: String): Boolean {
             val svc = instance ?: return false
-            val root = svc.rootInActiveWindow ?: return false
+            val root = getTargetRoot(svc) ?: return false
             val q = query.trim().lowercase()
             if (q.isEmpty()) return false
 
@@ -147,7 +167,7 @@ class VoltAgentService : AccessibilityService() {
 
         fun inputText(text: String, nodeId: Int = -1): Boolean {
             val svc = instance ?: return false
-            val root = svc.rootInActiveWindow ?: return false
+            val root = getTargetRoot(svc) ?: return false
             val cached = if (nodeId >= 0) synchronized(nodesLock) { lastNodes.getOrNull(nodeId) } else null
             val target = cached
                 ?: root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
