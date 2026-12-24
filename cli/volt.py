@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -449,32 +450,82 @@ def pick_think_mode(cfg: dict):
 def download_quant(model_name: str, quant: dict) -> Path:
     dst = DEFAULT_MODELS_DIR / quant["filename"]
     tmp = DEFAULT_MODELS_DIR / (quant["filename"] + ".part")
+    max_attempts = 6
 
-    req = urllib.request.Request(quant["url"], headers={"User-Agent": "VoltCLI/3.0"})
-    with urllib.request.urlopen(req) as resp:
-        total_size = int(resp.headers.get("Content-Length", 0))
-        with Progress(
-            SpinnerColumn(style=C_FRONT),
-            TextColumn(f"[{C_TEXT}]{{task.description}}"),
-            BarColumn(complete_style=C_FRONT, finished_style=C_OK),
-            DownloadColumn(),
-            TransferSpeedColumn(),
-            TimeRemainingColumn(),
-            console=console,
-        ) as progress:
-            task = progress.add_task(f"{model_name} [{quant['label']}]", total=total_size or None)
-            with open(tmp, "wb") as f:
-                while True:
-                    chunk = resp.read(1024 * 256)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    progress.update(task, advance=len(chunk))
+    for attempt in range(1, max_attempts + 1):
+        downloaded = tmp.stat().st_size if tmp.exists() else 0
+        headers = {"User-Agent": "VoltCLI/3.0"}
+        if downloaded > 0:
+            headers["Range"] = f"bytes={downloaded}-"
 
-    tmp.rename(dst)
-    console.print(f"[{C_OK}]✅ Скачано:[/] {dst}")
-    time.sleep(0.8)
-    return dst
+        req = urllib.request.Request(quant["url"], headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                status = getattr(resp, "status", 200)
+                append_mode = (status == 206 and downloaded > 0)
+                if not append_mode:
+                    downloaded = 0
+
+                content_len = int(resp.headers.get("Content-Length", 0) or 0)
+                total_size = (downloaded + content_len) if content_len > 0 else 0
+
+                with Progress(
+                    SpinnerColumn(style=C_FRONT),
+                    TextColumn(f"[{C_TEXT}]{{task.description}}"),
+                    BarColumn(complete_style=C_FRONT, finished_style=C_OK),
+                    DownloadColumn(),
+                    TransferSpeedColumn(),
+                    TimeRemainingColumn(),
+                    console=console,
+                ) as progress:
+                    desc = f"{model_name} [{quant['label']}]" + (f" (докачка {attempt}/{max_attempts})" if append_mode else "")
+                    task = progress.add_task(desc, total=total_size or None, completed=downloaded)
+                    with open(tmp, "ab" if append_mode else "wb") as f:
+                        while True:
+                            chunk = resp.read(1024 * 256)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            downloaded += len(chunk)
+                            progress.update(task, advance=len(chunk))
+
+                if total_size > 0 and downloaded < total_size:
+                    raise IOError(f"Неполная загрузка: {downloaded} / {total_size}")
+
+            tmp.rename(dst)
+            console.print(f"[{C_OK}]✅ Скачано:[/] {dst}")
+            time.sleep(0.8)
+            return dst
+
+        except urllib.error.HTTPError as e:
+            if e.code == 416:
+                content_range = e.headers.get("Content-Range", "")
+                if "/" in content_range:
+                    total_str = content_range.rsplit("/", 1)[-1].strip()
+                    if total_str.isdigit() and downloaded == int(total_str):
+                        tmp.rename(dst)
+                        console.print(f"[{C_OK}]✅ Скачано:[/] {dst}")
+                        time.sleep(0.8)
+                        return dst
+                if tmp.exists():
+                    tmp.unlink()
+                if attempt >= max_attempts:
+                    raise
+                console.print(f"[{C_DIM}]Сброс битого диапазона (HTTP 416), повтор...[/]")
+                time.sleep(1.0)
+                continue
+            if e.code in (403, 404) or attempt >= max_attempts:
+                raise
+            console.print(f"[{C_DIM}]HTTP {e.code}, повтор {attempt}/{max_attempts}...[/]")
+            time.sleep(2.0)
+
+        except Exception as e:
+            if attempt >= max_attempts:
+                raise
+            console.print(f"[{C_DIM}]Обрыв ({e}), докачка {attempt}/{max_attempts}...[/]")
+            time.sleep(2.0)
+
+    raise RuntimeError("Не удалось скачать файл")
 
 
 def model_detail_screen(cfg: dict, model: dict):
