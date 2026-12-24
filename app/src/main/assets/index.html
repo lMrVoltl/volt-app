@@ -9848,7 +9848,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       const vizHint =
         '\n\nИНТЕРАКТИВНАЯ ВЕКТОРНАЯ ГРАФИКА:\n' +
         'Если пользователь просит построить график, схему, чертёж, физическую/оптическую модель или интерактивную визуализацию:\n' +
-        '1) Для ЛЮБЫХ графиков математических функций (y=x^2, sin, cos, прямые, кривые, координаты) ВСЕГДА используй блок ```volt-viz с HTML5 <canvas> и циклом for в JS (ctx.beginPath/lineTo/stroke, оси, сетка и подписи, тёмный фон #111318, ширина 100%, без внешних CDN). НЕ считай координаты точек кривой вручную в SVG.\n' +
+        '1) Для ЛЮБЫХ графиков математических функций (y=x^2, sin, cos, прямые, кривые, координаты) ВСЕГДА используй блок ```volt-viz с HTML5 <canvas> и циклом for в JS (НЕ пиши координаты кривой вручную в SVG). Минимальный шаблон:\n' +
+        '```volt-viz\n<canvas id="c" width="360" height="280" style="width:100%;background:#111318"></canvas><script>const x=c.getContext("2d");x.strokeStyle="#38bdf8";x.beginPath();for(let i=-5;i<=5;i+=0.1){const px=180+i*30,py=200-i*i*6;i===-5?x.moveTo(px,py):x.lineTo(px,py);}x.stroke();<\/script>\n```\n' +
         '2) Для простых статичных схем или чертежей (треугольник, блок-схема, оптика) можно использовать блок ```svg с тегом <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"> (тёмный фон #111318, чёткие контрастные линии и подписи на русском).';
       return base + vizHint;
     };
@@ -12140,5 +12141,214 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     }
   }
 </style>
+<!-- VOLT_MATH_PLOTTER_START -->
+<script id="volt-math-plotter">
+(function() {
+  if (window.__VOLT_MATH_PLOTTER__) return;
+  window.__VOLT_MATH_PLOTTER__ = true;
+
+  const ALLOWED_FUNCS = {
+    sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan', tg: 'Math.tan',
+    ctg: '(function(v){return 1/Math.tan(v);})',
+    asin: 'Math.asin', acos: 'Math.acos', atan: 'Math.atan',
+    sinh: 'Math.sinh', cosh: 'Math.cosh', tanh: 'Math.tanh',
+    abs: 'Math.abs', sqrt: 'Math.sqrt', cbrt: 'Math.cbrt',
+    log: 'Math.log10', ln: 'Math.log', exp: 'Math.exp',
+    pow: 'Math.pow', min: 'Math.min', max: 'Math.max',
+    floor: 'Math.floor', ceil: 'Math.ceil', round: 'Math.round',
+    pi: 'Math.PI', e: 'Math.E'
+  };
+  const FUNC_NAMES = Object.keys(ALLOWED_FUNCS).sort((a, b) => b.length - a.length);
+  const FUNC_RE = new RegExp('\\b(' + FUNC_NAMES.join('|') + ')\\b', 'gi');
+  const COLORS = ['#38bdf8', '#facc15', '#4ade80', '#f472b6'];
+
+  function sanitizeExpr(rawExpr) {
+    let s = String(rawExpr || '').trim();
+    if (!s || s.length > 90) return null;
+    s = s.replace(/^(?:y|f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\))\s*=\s*/i, '');
+    s = s.replace(/²/g, '**2').replace(/³/g, '**3')
+         .replace(/[×·]/g, '*').replace(/[−–]/g, '-')
+         .replace(/π/g, 'pi').replace(/√\s*\(/g, 'sqrt(')
+         .replace(/,/g, '.').replace(/\^/g, '**');
+    // Implicit multiplication: 2x, 2(, 2sin(x), )(, x(
+    s = s.replace(/(\d)([a-zA-Z(])/g, '$1*$2')
+         .replace(/\)\s*([0-9a-zA-Z(])/g, ')*$1')
+         .replace(/\b([xX])\s*\(/g, '$1*(');
+    // Disambiguate JS precedence for unary minus before exponentiation: -x**2 -> -(x**2)
+    s = s.replace(/(^|[(,+\-*/\s])-([xX]\*\*[0-9.]+)/g, '$1-($2)');
+
+    const stripped = s.replace(FUNC_RE, '').replace(/[0-9xX+\-*/().\s]/g, '');
+    if (stripped.length > 0) return null;
+
+    // Protect against invalid double operators other than **
+    if (/\*{3,}|\/\/|\+\+/.test(s)) return null;
+
+    const jsExpr = s.replace(FUNC_RE, function(m) {
+      return ALLOWED_FUNCS[m.toLowerCase()] || m;
+    }).replace(/\bX\b/g, 'x');
+
+    // Quick compile & smoke-test (still runs only inside sandboxed iframe)
+    try {
+      const fn = new Function('x', 'return (' + jsExpr + ');');
+      let anyFinite = false;
+      for (const tx of [-2, -1, 0, 1, 2, 0.5]) {
+        const val = fn(tx);
+        if (typeof val === 'number' && Number.isFinite(val)) { anyFinite = true; break; }
+      }
+      if (!anyFinite) return null;
+      return { label: String(rawExpr).trim(), js: jsExpr };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function parsePlotRequest(raw) {
+    const t = String(raw || '').trim();
+    if (!t || t.length > 140) return null;
+    const m = t.match(/^(?:нарисуй|построй|изобрази|сделай|покажи|plot|draw|graph)(?:\s+(?:мне\s+)?(?:график|функци[юи]|кривую))?\s+(.+)$/i);
+    const body = m ? m[1].trim() : (/^(?:y|f\s*\(\s*x\s*\))\s*=/i.test(t) ? t : '');
+    if (!body) return null;
+    // Skip mixed prose prompts like "Нарисуй y=x^2 и объясни" (JS \b does not match Cyrillic)
+    if (/(?:^|[\s,.;:!?])(?:объясни|расскажи|реши|найди|производн|интеграл|свойств|анализ|подробн|explain|solve|and)(?:$|[\s,.;:!?а-яёa-z])/i.test(body)) {
+      return null;
+    }
+    const parts = body.split(/\s*;\s*/).filter(Boolean).slice(0, 4);
+    const specs = [];
+    for (const p of parts) {
+      const clean = p.replace(/[.!?]+$/, '').trim();
+      const sp = sanitizeExpr(clean);
+      if (!sp) return null;
+      specs.push(sp);
+    }
+    return specs.length ? specs : null;
+  }
+
+  function buildInteractivePlotHtml(specs) {
+    const safeTitle = specs.map(s => s.label).join(' ; ')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const exprListJson = JSON.stringify(specs.map((s, i) => ({
+      label: s.label,
+      js: s.js,
+      color: COLORS[i % COLORS.length]
+    }))).replace(/<\//g, '<\\/');
+
+    return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>' +
+      '*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,system-ui,sans-serif}' +
+      'html,body{background:#111318;color:#e2e8f0;height:100%;overflow:hidden}' +
+      '.wrap{position:relative;width:100%;height:300px;touch-action:none}' +
+      'canvas{width:100%;height:100%;display:block;cursor:grab}' +
+      '.hud{position:absolute;left:10px;bottom:8px;background:rgba(17,19,24,.82);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:4px 9px;font-size:11.5px;color:#cbd5e1;font-variant-numeric:tabular-nums;pointer-events:none}' +
+      '.lbl{position:absolute;left:10px;top:8px;background:rgba(17,19,24,.82);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:3px 9px;font-size:12px;color:#38bdf8;font-weight:600;pointer-events:none;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.ctr{position:absolute;right:8px;top:8px;display:flex;gap:4px}' +
+      '.ctr button{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(30,41,59,.88);color:#f1f5f9;font-size:14px;cursor:pointer}' +
+      '</style></head><body>' +
+      '<div class="wrap" id="w">' +
+      '<canvas id="cv"></canvas>' +
+      '<div class="lbl">' + safeTitle + '</div>' +
+      '<div class="ctr"><button id="zo">−</button><button id="zi">+</button><button id="zr">↻</button></div>' +
+      '<div class="hud" id="hud">Тяни — сдвиг • Щипок/± — масштаб</div>' +
+      '</div>' +
+      '<script>' +
+      'const SPECS=' + exprListJson + '.map(s=>({label:s.label,color:s.color,fn:new Function("x","return ("+s.js+");")}));' +
+      'const cv=document.getElementById("cv"),w=document.getElementById("w"),hud=document.getElementById("hud"),ctx=cv.getContext("2d");' +
+      'let cx=0,cy=0,scale=42,drag=false,lx=0,ly=0,pDist=0,pScale=42,probeX=null;' +
+      'function niceStep(px){const raw=52/px,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;}' +
+      'function resize(){const d=window.devicePixelRatio||1,r=w.getBoundingClientRect();cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);ctx.setTransform(d,0,0,d,0,0);draw();}' +
+      'function draw(){' +
+      'const r=w.getBoundingClientRect(),W=r.width,H=r.height;' +
+      'ctx.fillStyle="#111318";ctx.fillRect(0,0,W,H);' +
+      'const ox=W/2-cx*scale,oy=H/2+cy*scale,step=niceStep(scale);' +
+      'const xMin=-ox/scale,xMax=(W-ox)/scale,yMin=(oy-H)/scale,yMax=oy/scale;' +
+      'ctx.lineWidth=1;ctx.strokeStyle="#1f2533";ctx.beginPath();' +
+      'for(let x=Math.floor(xMin/step)*step;x<=xMax;x+=step){const px=ox+x*scale;ctx.moveTo(px,0);ctx.lineTo(px,H);}' +
+      'for(let y=Math.floor(yMin/step)*step;y<=yMax;y+=step){const py=oy-y*scale;ctx.moveTo(0,py);ctx.lineTo(W,py);}' +
+      'ctx.stroke();' +
+      'ctx.strokeStyle="#64748b";ctx.lineWidth=1.4;ctx.beginPath();' +
+      'if(oy>=0&&oy<=H){ctx.moveTo(0,oy);ctx.lineTo(W,oy);}' +
+      'if(ox>=0&&ox<=W){ctx.moveTo(ox,0);ctx.lineTo(ox,H);}' +
+      'ctx.stroke();' +
+      'ctx.fillStyle="#94a3b8";ctx.font="11px -apple-system,system-ui,sans-serif";' +
+      'ctx.textAlign="center";ctx.textBaseline="top";' +
+      'for(let x=Math.floor(xMin/step)*step;x<=xMax;x+=step){if(Math.abs(x)<step*0.01)continue;const px=ox+x*scale,ty=Math.min(H-16,Math.max(4,oy+4));ctx.fillText(+x.toFixed(2),px,ty);}' +
+      'ctx.textAlign="right";ctx.textBaseline="middle";' +
+      'for(let y=Math.floor(yMin/step)*step;y<=yMax;y+=step){if(Math.abs(y)<step*0.01)continue;const py=oy-y*scale,tx=Math.min(W-4,Math.max(26,ox-5));ctx.fillText(+y.toFixed(2),tx,py);}' +
+      'const samples=Math.max(300,Math.floor(W*1.6));' +
+      'for(const sp of SPECS){ctx.strokeStyle=sp.color;ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.beginPath();let pen=false,prevY=0;' +
+      'for(let i=0;i<=samples;i++){const x=xMin+(i/samples)*(xMax-xMin);let y;try{y=sp.fn(x);}catch(_){pen=false;continue;}' +
+      'if(typeof y!=="number"||!Number.isFinite(y)||Math.abs(y-cy)>1e4){pen=false;continue;}' +
+      'const px=ox+x*scale,py=oy-y*scale;' +
+      'if(pen&&Math.abs(py-prevY)>H*1.4){pen=false;}' +
+      'if(!pen){ctx.moveTo(px,py);pen=true;}else{ctx.lineTo(px,py);}prevY=py;}' +
+      'ctx.stroke();}' +
+      'if(probeX!==null){const sp=SPECS[0];let y;try{y=sp.fn(probeX);}catch(_){y=NaN;}' +
+      'if(Number.isFinite(y)){const px=ox+probeX*scale,py=oy-y*scale;' +
+      'ctx.strokeStyle="rgba(250,204,21,.35)";ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();ctx.setLineDash([]);' +
+      'ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(px,py,4.5,0,Math.PI*2);ctx.fill();' +
+      'hud.textContent="x = "+probeX.toFixed(2)+"  •  y = "+y.toFixed(2);}}' +
+      '}' +
+      'function setProbe(clientX){const r=w.getBoundingClientRect();const ox=r.width/2-cx*scale;probeX=(clientX-r.left-ox)/scale;draw();}' +
+      'w.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;drag=true;lx=e.clientX;ly=e.clientY;setProbe(e.clientX);});' +
+      'w.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;cx-=dx/scale;cy+=dy/scale;setProbe(e.clientX);});' +
+      'w.addEventListener("pointerup",()=>{drag=false;});' +
+      'w.addEventListener("touchstart",e=>{if(e.touches.length===2){drag=false;pDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)||1;pScale=scale;}},{passive:true});' +
+      'w.addEventListener("touchmove",e=>{if(e.touches.length===2&&pDist>0){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);scale=Math.min(400,Math.max(6,pScale*(d/pDist)));draw();}},{passive:true});' +
+      'w.addEventListener("wheel",e=>{e.preventDefault();scale=Math.min(400,Math.max(6,scale*(e.deltaY<0?1.18:0.85)));draw();},{passive:false});' +
+      'document.getElementById("zi").onclick=()=>{scale=Math.min(400,scale*1.35);draw();};' +
+      'document.getElementById("zo").onclick=()=>{scale=Math.max(6,scale/1.35);draw();};' +
+      'document.getElementById("zr").onclick=()=>{cx=0;cy=0;scale=42;probeX=null;hud.textContent="Тяни — сдвиг • Щипок/± — масштаб";draw();};' +
+      'window.addEventListener("resize",resize);resize();' +
+      '<\/script></body></html>';
+  }
+
+  function renderInstantPlot(rawInput, specs) {
+    let c = (typeof chats !== 'undefined') ? chats.find(x => x && x.id === currentChatId) : null;
+    if (!c && typeof createNewChat === 'function') { createNewChat(); c = chats[0]; }
+    if (!c) return false;
+
+    const plotHtml = buildInteractivePlotHtml(specs);
+    const labelStr = specs.map(s => '`' + s.label + '`').join(', ');
+    const botText = 'Построил точный график ' + labelStr + ':\n\n```volt-viz\n' + plotHtml + '\n```';
+
+    if (!c.messages.length) c.title = ('📈 ' + specs[0].label).slice(0, 30);
+    c.messages.push({ role: 'user', displayText: rawInput, llmText: rawInput });
+    c.messages.push({ role: 'assistant', text: botText, stats: '⚡ <b>Мгновенно</b> • локальный график • 0 ток' });
+
+    const inpEl = document.getElementById('inp');
+    if (inpEl) { inpEl.value = ''; inpEl.style.height = 'auto'; }
+    if (typeof saveChats === 'function') saveChats();
+    if (typeof renderCurrentChat === 'function') renderCurrentChat(true);
+    setTimeout(() => {
+      if (typeof window.voltUpgradeVectorBlocks === 'function') window.voltUpgradeVectorBlocks();
+    }, 30);
+    return true;
+  }
+
+  // Wrap window.send AFTER liveStats hook so pure plot requests skip LLM & liveTimer completely
+  if (typeof window.send === 'function' && !window.__VOLT_PLOT_WRAPPED__) {
+    window.__VOLT_PLOT_WRAPPED__ = true;
+    const _prevSend = window.send;
+    window.send = function(...args) {
+      try {
+        const inpEl = document.getElementById('inp');
+        const txt = inpEl ? inpEl.value.trim() : '';
+        const busy = (typeof generating !== 'undefined' && generating);
+        const hasAtt = (typeof pendingAttachment !== 'undefined' && !!pendingAttachment);
+        const inAgent = (typeof agentMode !== 'undefined' && agentMode);
+        if (txt && !busy && !hasAtt && !inAgent) {
+          const specs = parsePlotRequest(txt);
+          if (specs) {
+            renderInstantPlot(txt, specs);
+            return;
+          }
+        }
+      } catch (_) {}
+      return _prevSend.apply(this, args);
+    };
+  }
+})();
+</script>
+<!-- VOLT_MATH_PLOTTER_END -->
 </body>
 </html>
