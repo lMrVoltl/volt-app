@@ -2358,7 +2358,7 @@
         <div class="grp-sub">Баланс скорости (ток/с), нагрева и расхода RAM</div>
         
         <div class="set-row">
-          <div class="set-head"><span>Ускоритель вычислений</span><b id="valBackendNow" style="color:var(--acc)">CPU</b></div>
+          <div class="set-head" style="gap:8px"><span>Ускоритель вычислений</span><b id="valBackendNow" style="color:var(--acc);font-size:12px;white-space:nowrap">CPU</b></div>
           <select id="setComputeBackend" onchange="onComputeBackendChange(this.value)">
             <option value="auto">Авто (Adreno GPU → CPU)</option>
             <option value="vulkan">GPU Adreno (Vulkan — Gemma 4 / Q4_K_M / Q4_0)</option>
@@ -8897,20 +8897,26 @@ setTimeout(updateMcpBtnBadge, 350);
   function refreshNgramStatsLabel() {
     const el = document.getElementById('valNgramStats');
     if (!el) return;
+    if (!ngramEnabled) {
+      el.innerText = 'Выключено (обычное декодирование по 1 токену)';
+      return;
+    }
     if (!window.VoltAndroid || !VoltAndroid.getLastNgramStatsJson) {
-      el.innerText = '';
+      el.innerText = 'Включено';
       return;
     }
     try {
       const st = JSON.parse(VoltAndroid.getLastNgramStatsJson() || '{}');
-      if (st.reason === 'off') el.innerText = 'Выключено (обычное декодирование по 1 токену)';
+      if (st.enabled === false || st.reason === 'off') el.innerText = 'Выключено (обычное декодирование по 1 токену)';
       else if (st.reason === 'hybrid') el.innerText = 'Пропущено: гибридная/рекуррентная модель';
       else if (st.reason === 'vision') el.innerText = 'Пропущено на последнем Vision-ответе';
-      else if (st.reason === 'seqrm') el.innerText = 'Отключено для безопасности KV-кэша';
+      else if (st.reason === 'seqrm') el.innerText = 'Отключено: бэкенд не поддержал откат KV-кэша';
+      else if (st.reason === 'pos') el.innerText = 'Пропущено: несовпадение позиции KV-кэша';
+      else if (st.reason === 'ready') el.innerText = 'Готово к работе (проверь после ответа модели)';
       else if (st.drafted > 0) el.innerText = 'Последний ответ: принято ' + st.accepted + ' из ' + st.drafted + ' черновиков';
-      else el.innerText = st.state === 1 ? 'Активно (совпадений в последнем ответе не было)' : '';
+      else el.innerText = st.state === 1 ? 'Активно (совпадений в последнем ответе не было)' : 'Готово к работе';
     } catch (_) {
-      el.innerText = '';
+      el.innerText = 'Готово к работе';
     }
   }
 
@@ -9096,6 +9102,7 @@ setTimeout(updateMcpBtnBadge, 350);
     const _origStats = window.onVoltStats;
     window.onVoltStats = function(tokens, tps, totalSec, visionState, visionErr) {
       stopLiveStatsTimer();
+      refreshNgramStatsLabel();
       const res = _origStats.apply(this, arguments);
       if (activeGenTarget === 'agent') return res;
       const ttftMs = (window.VoltAndroid && VoltAndroid.getLastTtftMs) ? (VoltAndroid.getLastTtftMs() || liveFirstTokMs) : liveFirstTokMs;
@@ -9119,6 +9126,15 @@ setTimeout(updateMcpBtnBadge, 350);
     window.onModelLoaded = function(...a) {
       const r = _origLoaded.apply(this, a);
       setTimeout(syncStatsSettingsUi, 150);
+      return r;
+    };
+  }
+
+  if (typeof window.openSettingsSection === 'function') {
+    const _origOpenSecPerf = window.openSettingsSection;
+    window.openSettingsSection = function(secId, title) {
+      const r = _origOpenSecPerf.apply(this, arguments);
+      if (secId === 'perf') syncStatsSettingsUi();
       return r;
     };
   }

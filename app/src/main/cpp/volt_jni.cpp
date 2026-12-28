@@ -31,7 +31,7 @@ static int g_active_ctx = 4096;
 static std::atomic<bool> g_ngram_enabled{true};
 static std::atomic<int> g_last_ngram_drafted{0};
 static std::atomic<int> g_last_ngram_accepted{0};
-static std::atomic<int> g_last_ngram_state{0}; // 0=off, 1=active, 2=skip-hybrid, 3=skip-vision, 4=skip-seqrm
+static std::atomic<int> g_last_ngram_state{-1}; // -1=ready, 0=off, 1=active, 2=skip-hybrid, 3=skip-vision, 4=skip-seqrm, 5=skip-pos
 
 static void volt_set_active_backend(const std::string& val) {
     std::lock_guard<std::mutex> lk(g_backend_mtx);
@@ -592,6 +592,10 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         }
         env->ReleaseStringUTFChars(jmmproj, mmpath);
     }
+    g_last_ngram_drafted.store(0, std::memory_order_relaxed);
+    g_last_ngram_accepted.store(0, std::memory_order_relaxed);
+    const bool isHybridOrRec = llama_model_is_recurrent(g_model) || llama_model_is_hybrid(g_model);
+    g_last_ngram_state.store(isHybridOrRec ? 2 : -1, std::memory_order_relaxed);
     return JNI_TRUE;
 }
 
@@ -607,6 +611,9 @@ Java_com_voltage_ai_MainActivity_nativeUnloadModel(JNIEnv*, jobject) {
     }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_lastMtmdErr.clear();
+    g_last_ngram_drafted.store(0, std::memory_order_relaxed);
+    g_last_ngram_accepted.store(0, std::memory_order_relaxed);
+    g_last_ngram_state.store(-1, std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -849,7 +856,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             useNgram = true;
             g_last_ngram_state.store(1, std::memory_order_relaxed);
         } else {
-            g_last_ngram_state.store(4, std::memory_order_relaxed);
+            g_last_ngram_state.store(5, std::memory_order_relaxed);
         }
     }
 
@@ -1068,17 +1075,20 @@ Java_com_voltage_ai_MainActivity_nativeSetNgramEnabled(JNIEnv*, jobject, jboolea
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_voltage_ai_MainActivity_nativeGetLastNgramStats(JNIEnv* env, jobject) {
+    const bool enabled = g_ngram_enabled.load(std::memory_order_relaxed);
     int st = g_last_ngram_state.load(std::memory_order_relaxed);
     int d = g_last_ngram_drafted.load(std::memory_order_relaxed);
     int a = g_last_ngram_accepted.load(std::memory_order_relaxed);
     const char* reason = "";
-    if (st == 0) reason = "off";
+    if (!enabled) reason = "off";
     else if (st == 2) reason = "hybrid";
     else if (st == 3) reason = "vision";
     else if (st == 4) reason = "seqrm";
+    else if (st == 5) reason = "pos";
+    else if (st <= 0) reason = "ready";
     char buf[128];
     std::snprintf(buf, sizeof(buf), "{\"enabled\":%s,\"state\":%d,\"drafted\":%d,\"accepted\":%d,\"reason\":\"%s\"}",
-                  g_ngram_enabled.load(std::memory_order_relaxed) ? "true" : "false", st, d, a, reason);
+                  enabled ? "true" : "false", st, d, a, reason);
     return env->NewStringUTF(buf);
 }
 
