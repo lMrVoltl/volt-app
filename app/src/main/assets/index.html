@@ -2373,6 +2373,18 @@
           <pre id="gpuDiagBox" style="display:none;margin-top:8px;padding:9px;border-radius:12px;background:var(--code-bg);color:var(--code-txt);font-size:10.5px;line-height:1.35;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre>
         </div>
 
+        <div class="set-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div style="font-size:14px;font-weight:500">Ускорение N-gram (Prompt Lookup)</div>
+            <div class="set-hint">Черновики по 4 токена из контекста без доп. модели в RAM. Ускоряет код, JSON и повторы; гибридные модели и Vision пропускаются автоматически.</div>
+            <div class="set-hint" id="valNgramStats" style="color:var(--acc);margin-top:3px"></div>
+          </div>
+          <label class="volt-switch">
+            <input type="checkbox" id="setNgram" onchange="onNgramToggle(this.checked)">
+            <span class="sw-track"></span>
+          </label>
+        </div>
+
         <div class="set-row">
           <div class="set-head"><span>Статистика генерации</span></div>
           <select id="setStatsMode" onchange="onStatsModeChange(this.value)">
@@ -8877,6 +8889,43 @@ setTimeout(updateMcpBtnBadge, 350);
     try { VoltAndroid.setComputeBackend(computeBackend); } catch (_) {}
   }
 
+  let ngramEnabled = localStorage.getItem('volt_ngram_enabled') !== '0';
+  if (window.VoltAndroid && VoltAndroid.setNgramEnabled) {
+    try { VoltAndroid.setNgramEnabled(ngramEnabled); } catch (_) {}
+  }
+
+  function refreshNgramStatsLabel() {
+    const el = document.getElementById('valNgramStats');
+    if (!el) return;
+    if (!window.VoltAndroid || !VoltAndroid.getLastNgramStatsJson) {
+      el.innerText = '';
+      return;
+    }
+    try {
+      const st = JSON.parse(VoltAndroid.getLastNgramStatsJson() || '{}');
+      if (st.reason === 'off') el.innerText = 'Выключено (обычное декодирование по 1 токену)';
+      else if (st.reason === 'hybrid') el.innerText = 'Пропущено: гибридная/рекуррентная модель';
+      else if (st.reason === 'vision') el.innerText = 'Пропущено на последнем Vision-ответе';
+      else if (st.reason === 'seqrm') el.innerText = 'Отключено для безопасности KV-кэша';
+      else if (st.drafted > 0) el.innerText = 'Последний ответ: принято ' + st.accepted + ' из ' + st.drafted + ' черновиков';
+      else el.innerText = st.state === 1 ? 'Активно (совпадений в последнем ответе не было)' : '';
+    } catch (_) {
+      el.innerText = '';
+    }
+  }
+
+  window.onNgramToggle = function(checked) {
+    ngramEnabled = !!checked;
+    try { localStorage.setItem('volt_ngram_enabled', ngramEnabled ? '1' : '0'); } catch (_) {}
+    if (window.VoltAndroid && VoltAndroid.setNgramEnabled) {
+      try { VoltAndroid.setNgramEnabled(ngramEnabled); } catch (_) {}
+    }
+    refreshNgramStatsLabel();
+    if (typeof showToast === 'function') {
+      showToast(ngramEnabled ? 'N-gram ускорение включено' : 'N-gram ускорение выключено');
+    }
+  };
+
   function syncStatsSettingsUi() {
     const bSel = document.getElementById('setComputeBackend');
     if (bSel) bSel.value = computeBackend;
@@ -8884,6 +8933,9 @@ setTimeout(updateMcpBtnBadge, 350);
     if (bNow && window.VoltAndroid && VoltAndroid.getBackendInfo) {
       try { bNow.innerText = VoltAndroid.getBackendInfo() || 'CPU'; } catch (_) {}
     }
+    const ngCb = document.getElementById('setNgram');
+    if (ngCb) ngCb.checked = ngramEnabled;
+    refreshNgramStatsLabel();
     const mSel = document.getElementById('setStatsMode');
     if (mSel) mSel.value = statsMode;
     const box = document.getElementById('statsMetricsBox');

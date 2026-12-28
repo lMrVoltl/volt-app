@@ -258,12 +258,15 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var useVulkanGpu: Boolean = false
     @Volatile private var computeBackendMode: String = "cpu"
     @Volatile private var gpuCrashRecovered: Boolean = false
+    @Volatile private var ngramEnabled: Boolean = true
 
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
     external fun nativeUnloadModel()
     external fun nativeGetBackendInfo(): String
+    external fun nativeSetNgramEnabled(enabled: Boolean)
+    external fun nativeGetLastNgramStats(): String
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -2180,6 +2183,20 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getBackendInfo(): String {
             return try { nativeGetBackendInfo() } catch (_: Throwable) { "CPU" }
+        }
+
+        @JavascriptInterface
+        fun setNgramEnabled(enabled: Boolean) {
+            ngramEnabled = enabled
+            try { nativeSetNgramEnabled(enabled) } catch (_: Throwable) {}
+        }
+
+        @JavascriptInterface
+        fun isNgramEnabled(): Boolean = ngramEnabled
+
+        @JavascriptInterface
+        fun getLastNgramStatsJson(): String {
+            return try { nativeGetLastNgramStats() } catch (_: Throwable) { "{\"enabled\":false,\"state\":0,\"drafted\":0,\"accepted\":0,\"reason\":\"err\"}" }
         }
 
         @JavascriptInterface

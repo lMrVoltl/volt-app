@@ -28,6 +28,10 @@ static std::string g_active_backend = "CPU";
 static bool g_backend_inited = false;
 static std::string g_lastMtmdErr;
 static int g_active_ctx = 4096;
+static std::atomic<bool> g_ngram_enabled{true};
+static std::atomic<int> g_last_ngram_drafted{0};
+static std::atomic<int> g_last_ngram_accepted{0};
+static std::atomic<int> g_last_ngram_state{0}; // 0=off, 1=active, 2=skip-hybrid, 3=skip-vision, 4=skip-seqrm
 
 static void volt_set_active_backend(const std::string& val) {
     std::lock_guard<std::mutex> lk(g_backend_mtx);
@@ -93,6 +97,54 @@ static int volt_recommended_decode_threads(int safeThreads) {
         return std::min(safeThreads, bigCores);
     }
     return fallback;
+}
+
+// Lightweight draftless Prompt Lookup (N-gram) speculative decoding.
+// Scans up to the last 4096 tokens (plus pendingTok) for a matching 4-gram
+// (preferred) or 3-gram and proposes up to maxDraft following tokens.
+static void volt_ngram_draft(
+    const std::vector<llama_token>& history,
+    llama_token pendingTok,
+    const llama_vocab* vocab,
+    int maxDraft,
+    std::vector<llama_token>& outDraft
+) {
+    outDraft.clear();
+    if (maxDraft <= 0) return;
+    const size_t total = history.size() + 1;
+    if (total < 4) return;
+
+    auto at = [&](size_t idx) -> llama_token {
+        return (idx < history.size()) ? history[idx] : pendingTok;
+    };
+
+    const size_t searchStart = (total > 4096) ? (total - 4096) : 0;
+    for (int ngram = 4; ngram >= 3; --ngram) {
+        if (total <= (size_t)ngram) continue;
+        const size_t tailStart = total - (size_t)ngram;
+        size_t i = tailStart;
+        while (i > searchStart) {
+            --i;
+            bool match = true;
+            for (int m = 0; m < ngram; ++m) {
+                if (at(i + (size_t)m) != at(tailStart + (size_t)m)) {
+                    match = false;
+                    break;
+                }
+            }
+            if (!match) continue;
+            const size_t copyStart = i + (size_t)ngram;
+            if (copyStart >= total) continue;
+            for (int d = 0; d < maxDraft; ++d) {
+                const size_t src = copyStart + (size_t)d;
+                if (src >= total) break;
+                llama_token tok = at(src);
+                if (llama_vocab_is_eog(vocab, tok)) break;
+                outDraft.push_back(tok);
+            }
+            if (!outDraft.empty()) return;
+        }
+    }
 }
 
 static void volt_write_gpu_log(const std::string& msg, bool truncate = false) {
@@ -275,18 +327,17 @@ static bool tryInitOnGpuDevice(
 
     volt_write_gpu_log("[VOLT] Model loaded on " + label + ", creating context...");
 
-    auto makeCtxParams = [&](bool offloadKqv) {
+    auto makeCtxParams = [&](bool offloadKqv, ggml_type tk, ggml_type tv, enum llama_flash_attn_type fa) {
         auto cp = llama_context_default_params();
         cp.n_ctx = safeCtx;
         cp.n_batch = isVulkan ? 32 : 512;
         cp.n_ubatch = isVulkan ? 32 : 256;
         cp.n_threads = std::min(safeThreads, 4);
         cp.n_threads_batch = std::min(safeThreads, 4);
-        // F16 обязателен для type_v при LLAMA_FLASH_ATTN_TYPE_DISABLED
-        cp.type_k = GGML_TYPE_F16;
-        cp.type_v = GGML_TYPE_F16;
+        cp.type_k = tk;
+        cp.type_v = tv;
         cp.offload_kqv = offloadKqv;
-        cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
+        cp.flash_attn_type = fa;
         cp.no_perf = true;
         cp.abort_callback = volt_abort_cb;
         cp.abort_callback_data = nullptr;
@@ -295,19 +346,34 @@ static bool tryInitOnGpuDevice(
 
     llama_context* ctx = nullptr;
     bool kqvOnGpu = true;
+    std::string kvTag = "F16";
+    // Keep GPU KQV on F16 + FA disabled to avoid known Adreno OpenCL/Vulkan Q8_0 FA driver crashes.
     try {
-        auto cp = makeCtxParams(true);
+        auto cp = makeCtxParams(true, GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
         ctx = llama_init_from_model(mdl, cp);
     } catch (...) {
         ctx = nullptr;
     }
 
     if (!ctx) {
+        volt_write_gpu_log("[VOLT] Retrying context with offload_kqv=false (Q8_0 + FA)...");
+        kqvOnGpu = false;
+        try {
+            auto cp = makeCtxParams(false, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
+            ctx = llama_init_from_model(mdl, cp);
+            if (ctx) kvTag = "Q8_0 FA";
+        } catch (...) {
+            ctx = nullptr;
+        }
+    }
+
+    if (!ctx) {
         volt_write_gpu_log("[VOLT] Retrying context with offload_kqv=false (F16)...");
         kqvOnGpu = false;
         try {
-            auto cp = makeCtxParams(false);
+            auto cp = makeCtxParams(false, GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
             ctx = llama_init_from_model(mdl, cp);
+            if (ctx) kvTag = "F16";
         } catch (...) {
             ctx = nullptr;
         }
@@ -321,10 +387,10 @@ static bool tryInitOnGpuDevice(
         return false;
     }
 
-    volt_write_gpu_log("[VOLT] SUCCESS on " + label + (kqvOnGpu ? " [KQV:GPU]" : " [KQV:CPU]"));
+    volt_write_gpu_log("[VOLT] SUCCESS on " + label + (kqvOnGpu ? " [KQV:GPU F16]" : (" [KQV:CPU " + kvTag + "]")));
     g_model = mdl;
     g_ctx = ctx;
-    volt_set_active_backend(kqvOnGpu ? label : (label + " [KV:CPU]"));
+    volt_set_active_backend(kqvOnGpu ? label : (label + " [KV:" + kvTag + "]"));
     return true;
 }
 
@@ -465,10 +531,15 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
 
                 std::string kvLabel = "Q8_0";
                 if (safeCtx >= 16384) {
-                    // Long context (16K-32K): try Q8_0 K / Q4_0 V first to reduce RAM pressure and avoid Android LMK
-                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                    // Long context (16K-32K): try Q8_0 K / Q4_0 V + Flash Attention first to minimize RAM pressure
+                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
                     g_ctx = llama_init_from_model(g_model, cp);
-                    if (g_ctx) kvLabel = "Q8_0/Q4_0";
+                    if (g_ctx) kvLabel = "Q8_0/Q4_0 FA";
+                }
+                if (!g_ctx) {
+                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
+                    g_ctx = llama_init_from_model(g_model, cp);
+                    if (g_ctx) kvLabel = "Q8_0 FA";
                 }
                 if (!g_ctx) {
                     auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
@@ -754,6 +825,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     llama_sampler_chain_add(smpl, llama_sampler_init_dist(volt_next_seed()));
 
     int generated = 0;
+    int sampled_total = 0;
     int limit = maxTokens > 0 ? maxTokens : 8192;
     llama_token prev_id = -1;
     int same_tok_count = 0;
@@ -761,13 +833,32 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     bool inBoxTag = false;
     std::string tail_buf;
 
-    for (int i = 0; i < limit && !g_stop; i++) {
-        llama_token id = llama_sampler_sample(smpl, g_ctx, -1);
-        if (llama_vocab_is_eog(vocab, id)) break;
+    auto* mem = llama_get_memory(g_ctx);
+    const bool wantNgram = g_ngram_enabled.load(std::memory_order_relaxed);
+    const bool isHybridOrRec = llama_model_is_recurrent(g_model) || llama_model_is_hybrid(g_model);
+    bool useNgram = false;
+    if (!wantNgram) {
+        g_last_ngram_state.store(0, std::memory_order_relaxed);
+    } else if (isVisionTurn) {
+        g_last_ngram_state.store(3, std::memory_order_relaxed);
+    } else if (isHybridOrRec) {
+        g_last_ngram_state.store(2, std::memory_order_relaxed);
+    } else {
+        llama_pos maxPos = llama_memory_seq_pos_max(mem, 0);
+        if (maxPos + 1 == (llama_pos)g_cached_tokens.size()) {
+            useNgram = true;
+            g_last_ngram_state.store(1, std::memory_order_relaxed);
+        } else {
+            g_last_ngram_state.store(4, std::memory_order_relaxed);
+        }
+    }
+
+    auto processToken = [&](llama_token id, int stepIdx) -> int {
+        if (llama_vocab_is_eog(vocab, id)) return 1;
 
         if (id == prev_id) {
             same_tok_count++;
-            if (same_tok_count >= 16) break;
+            if (same_tok_count >= 16) return 1;
         } else {
             same_tok_count = 0;
             prev_id = id;
@@ -801,7 +892,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                        piece.find("<|eot_id|>") != std::string::npos ||
                        piece.find("<|end|>") != std::string::npos ||
                        piece.find("</s>") != std::string::npos)) {
-                if (generated > 0 || i >= 4) break;
+                if (generated > 0 || stepIdx >= 4) return 1;
                 hidden_tok_count++;
             } else if (hasLt && piece.find("<|box_start|>") != std::string::npos) {
                 inBoxTag = true;
@@ -816,7 +907,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             } else {
                 hidden_tok_count = 0;
                 generated++;
-                if (!emitText(piece)) break;
+                if (!emitText(piece)) return 1;
                 tail_buf += piece;
                 if (tail_buf.size() > 64) tail_buf.erase(0, tail_buf.size() - 64);
                 if (tail_buf.find("</search>") != std::string::npos) {
@@ -827,11 +918,134 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             hidden_tok_count++;
         }
 
-        if (hidden_tok_count >= 12 && (generated > 0 || i >= 12)) break;
-        if (llama_decode(g_ctx, llama_batch_get_one(&id, 1)) != 0) break;
-        if (!isVisionTurn) g_cached_tokens.push_back(id);
-        if (stopAfterDecode) break;
+        if (hidden_tok_count >= 12 && (generated > 0 || stepIdx >= 12)) return 1;
+        return stopAfterDecode ? 2 : 0;
+    };
+
+    constexpr int MAX_DRAFT = 4; // 1 pending token + up to 4 draft tokens (max 5/pass)
+    std::vector<llama_token> draft;
+    draft.reserve(MAX_DRAFT);
+    llama_pos n_past = (llama_pos)g_cached_tokens.size();
+    int uncommitted_drafts = 0;
+    int ngram_drafted = 0;
+    int ngram_accepted = 0;
+
+    while (sampled_total < limit && !g_stop) {
+        llama_token pending_tok = 0;
+        bool has_pending = false;
+        bool stopNow = false;
+
+        for (int i_dft = 0; i_dft <= (int)draft.size() && sampled_total < limit && !g_stop; ++i_dft) {
+            llama_token id = llama_sampler_sample(smpl, g_ctx, draft.empty() ? -1 : i_dft);
+            int rc = processToken(id, sampled_total);
+            sampled_total++;
+            if (rc == 1) {
+                stopNow = true;
+                break;
+            }
+            if (i_dft < (int)draft.size() && id == draft[i_dft]) {
+                if (!isVisionTurn) {
+                    g_cached_tokens.push_back(id);
+                    n_past++;
+                }
+                uncommitted_drafts--;
+                ngram_accepted++;
+                if (rc == 2) {
+                    stopNow = true;
+                    break;
+                }
+                continue;
+            }
+            pending_tok = id;
+            has_pending = true;
+            if (rc == 2) {
+                stopNow = true;
+            }
+            break;
+        }
+
+        if (stopNow || sampled_total >= limit || g_stop || !has_pending) {
+            break;
+        }
+
+        if (!isVisionTurn && uncommitted_drafts > 0) {
+            if (!llama_memory_seq_rm(mem, 0, n_past, -1)) {
+                useNgram = false;
+                g_last_ngram_state.store(4, std::memory_order_relaxed);
+                llama_memory_clear(mem, true);
+                g_cached_tokens.clear();
+                uncommitted_drafts = 0;
+                break;
+            }
+            uncommitted_drafts = 0;
+        }
+
+        draft.clear();
+        if (useNgram) {
+            int maxDraft = std::min(MAX_DRAFT, std::max(0, g_active_ctx - (int)n_past - 4));
+            volt_ngram_draft(g_cached_tokens, pending_tok, vocab, maxDraft, draft);
+        }
+
+        const int n_draft = (int)draft.size();
+        int decRes = 0;
+        if (n_draft == 0) {
+            decRes = llama_decode(g_ctx, llama_batch_get_one(&pending_tok, 1));
+        } else {
+            const int n_tok_batch = 1 + n_draft;
+            llama_token b_tok[1 + MAX_DRAFT];
+            llama_pos b_pos[1 + MAX_DRAFT];
+            int32_t b_nseq[1 + MAX_DRAFT];
+            llama_seq_id b_seq_val[1 + MAX_DRAFT];
+            llama_seq_id* b_seq_ptr[1 + MAX_DRAFT];
+            int8_t b_logits[1 + MAX_DRAFT];
+            for (int j = 0; j < n_tok_batch; ++j) {
+                b_tok[j] = (j == 0) ? pending_tok : draft[j - 1];
+                b_pos[j] = n_past + j;
+                b_nseq[j] = 1;
+                b_seq_val[j] = 0;
+                b_seq_ptr[j] = &b_seq_val[j];
+                b_logits[j] = 1;
+            }
+            llama_batch batch = {};
+            batch.n_tokens = n_tok_batch;
+            batch.token = b_tok;
+            batch.embd = nullptr;
+            batch.pos = b_pos;
+            batch.n_seq_id = b_nseq;
+            batch.seq_id = b_seq_ptr;
+            batch.logits = b_logits;
+            decRes = llama_decode(g_ctx, batch);
+        }
+
+        if (decRes != 0) {
+            if (!isVisionTurn && n_draft > 0) {
+                if (!llama_memory_seq_rm(mem, 0, n_past, -1)) {
+                    llama_memory_clear(mem, true);
+                    g_cached_tokens.clear();
+                }
+            }
+            draft.clear();
+            uncommitted_drafts = 0;
+            break;
+        }
+
+        if (!isVisionTurn) {
+            g_cached_tokens.push_back(pending_tok);
+            n_past++;
+        }
+        uncommitted_drafts = n_draft;
+        ngram_drafted += n_draft;
     }
+
+    if (!isVisionTurn && uncommitted_drafts > 0) {
+        if (!llama_memory_seq_rm(mem, 0, n_past, -1)) {
+            llama_memory_clear(mem, true);
+            g_cached_tokens.clear();
+        }
+    }
+
+    g_last_ngram_drafted.store(ngram_drafted, std::memory_order_relaxed);
+    g_last_ngram_accepted.store(ngram_accepted, std::memory_order_relaxed);
 
     auto t_end = std::chrono::steady_clock::now();
     double gen_sec = std::chrono::duration<double>(t_end - t_gen_start).count();
@@ -845,6 +1059,27 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         if (env->ExceptionCheck()) env->ExceptionClear();
     }
     llama_sampler_free(smpl);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_voltage_ai_MainActivity_nativeSetNgramEnabled(JNIEnv*, jobject, jboolean enabled) {
+    g_ngram_enabled.store(enabled == JNI_TRUE, std::memory_order_relaxed);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_voltage_ai_MainActivity_nativeGetLastNgramStats(JNIEnv* env, jobject) {
+    int st = g_last_ngram_state.load(std::memory_order_relaxed);
+    int d = g_last_ngram_drafted.load(std::memory_order_relaxed);
+    int a = g_last_ngram_accepted.load(std::memory_order_relaxed);
+    const char* reason = "";
+    if (st == 0) reason = "off";
+    else if (st == 2) reason = "hybrid";
+    else if (st == 3) reason = "vision";
+    else if (st == 4) reason = "seqrm";
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "{\"enabled\":%s,\"state\":%d,\"drafted\":%d,\"accepted\":%d,\"reason\":\"%s\"}",
+                  g_ngram_enabled.load(std::memory_order_relaxed) ? "true" : "false", st, d, a, reason);
+    return env->NewStringUTF(buf);
 }
 
 extern "C" JNIEXPORT jstring JNICALL
