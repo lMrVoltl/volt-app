@@ -260,6 +260,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var gpuCrashRecovered: Boolean = false
     @Volatile private var ngramEnabled: Boolean = true
     @Volatile private var kvCacheMode: String = "auto"
+    @Volatile private var draftModelMode: String = "off"
 
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
@@ -268,6 +269,7 @@ class MainActivity : AppCompatActivity() {
     external fun nativeGetBackendInfo(): String
     external fun nativeSetNgramEnabled(enabled: Boolean)
     external fun nativeSetKvCacheMode(mode: Int)
+    external fun nativeSetDraftModelPath(path: String)
     external fun nativeGetLastNgramStats(): String
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -2212,6 +2214,83 @@ class MainActivity : AppCompatActivity() {
             try { nativeSetKvCacheMode(code) } catch (_: Throwable) {}
         }
 
+        private fun draftSpec(draftId: String): Pair<String, String>? = when (draftId) {
+            "qwen35-0.8b" -> "Qwen3.5-0.8B-Q4_0.gguf" to "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf"
+            "qwen3-0.6b" -> "Qwen3-0.6B-Q4_0.gguf" to "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf"
+            else -> null
+        }
+
+        private fun findDraftFile(fileName: String): File {
+            val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val primary = File(modelsDir(), fileName)
+            if (primary.exists() && primary.length() > 50_000_000L) return primary
+            val alt = File(dlRoot, fileName)
+            if (alt.exists() && alt.length() > 50_000_000L) return alt
+            return primary
+        }
+
+        @JavascriptInterface
+        fun setDraftModelMode(mode: String) {
+            val clean = mode.trim().lowercase()
+            draftModelMode = when (clean) {
+                "auto", "qwen35-0.8b", "qwen3-0.6b", "off" -> clean
+                else -> "off"
+            }
+        }
+
+        @JavascriptInterface
+        fun getDraftModelsStatusJson(): String {
+            return try {
+                val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+                val mi = android.app.ActivityManager.MemoryInfo()
+                am.getMemoryInfo(mi)
+                val q35 = findDraftFile("Qwen3.5-0.8B-Q4_0.gguf")
+                val q3 = findDraftFile("Qwen3-0.6B-Q4_0.gguf")
+                JSONObject()
+                    .put("mode", draftModelMode)
+                    .put("totalRamMb", mi.totalMem / (1024L * 1024L))
+                    .put("availRamMb", mi.availMem / (1024L * 1024L))
+                    .put("qwen35", JSONObject()
+                        .put("exists", q35.exists() && q35.length() > 50_000_000L)
+                        .put("sizeMb", if (q35.exists()) q35.length() / (1024L * 1024L) else 0L))
+                    .put("qwen3", JSONObject()
+                        .put("exists", q3.exists() && q3.length() > 50_000_000L)
+                        .put("sizeMb", if (q3.exists()) q3.length() / (1024L * 1024L) else 0L))
+                    .toString()
+            } catch (_: Throwable) {
+                "{\"mode\":\"off\",\"totalRamMb\":0,\"availRamMb\":0,\"qwen35\":{\"exists\":false,\"sizeMb\":0},\"qwen3\":{\"exists\":false,\"sizeMb\":0}}"
+            }
+        }
+
+        @JavascriptInterface
+        fun downloadDraftModel(draftId: String) {
+            val spec = draftSpec(draftId) ?: return
+            thread(name = "VoltDraftDl") {
+                val qId = JSONObject.quote(draftId)
+                try {
+                    val target = File(modelsDir(), spec.first)
+                    downloadSingleFile(spec.second, target, 0, 100, draftId, "window.onDraftDownloadProgress")
+                    runOnUiThread { webView.evaluateJavascript("window.onDraftDownloadDone && window.onDraftDownloadDone($qId)", null) }
+                } catch (e: Exception) {
+                    val err = JSONObject.quote(e.message ?: "Ошибка загрузки draft-модели")
+                    runOnUiThread { webView.evaluateJavascript("window.onDraftDownloadError && window.onDraftDownloadError($qId, $err)", null) }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun deleteDraftModel(draftId: String): Boolean {
+            val spec = draftSpec(draftId) ?: return false
+            return try {
+                val f = File(modelsDir(), spec.first)
+                val p = File(modelsDir(), spec.first + ".part")
+                if (p.exists()) p.delete()
+                if (f.exists()) f.delete() else true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
         @JavascriptInterface
         fun getLastNgramStatsJson(): String {
             return try { nativeGetLastNgramStats() } catch (_: Throwable) { "{\"enabled\":false,\"state\":0,\"drafted\":0,\"accepted\":0,\"reason\":\"err\"}" }
@@ -2547,6 +2626,21 @@ class MainActivity : AppCompatActivity() {
                 if (offloadCode != 0) {
                     try { guardFile.writeText(computeBackendMode) } catch (_: Throwable) {}
                 }
+                val draftPath = when (draftModelMode) {
+                    "qwen35-0.8b" -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
+                    "qwen3-0.6b" -> findDraftFile("Qwen3-0.6B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
+                    "auto" -> {
+                        val lowId = (id + " " + file.name).lowercase()
+                        val cand = when {
+                            lowId.contains("3.5") || lowId.contains("qwen35") || lowId.contains("qwen3.5") -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf")
+                            lowId.contains("qwen3") || lowId.contains("qwen-3") || lowId.contains("quantum-3") -> findDraftFile("Qwen3-0.6B-Q4_0.gguf")
+                            else -> null
+                        }
+                        if (cand != null && cand.exists() && cand.length() > 50_000_000L) cand.absolutePath else ""
+                    }
+                    else -> ""
+                }
+                try { nativeSetDraftModelPath(draftPath) } catch (_: Throwable) {}
                 val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
                 try { if (guardFile.exists()) guardFile.delete() } catch (_: Throwable) {}
                 isModelLoaded = ok

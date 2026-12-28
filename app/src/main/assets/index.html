@@ -2397,6 +2397,29 @@
         </div>
 
         <div class="set-row">
+          <div class="set-head"><span>Ускоритель (Draft-модель Q4_0)</span></div>
+          <select id="setDraftMode" onchange="onDraftModeChange(this.value)">
+            <option value="off">Выкл (экономия RAM)</option>
+            <option value="auto">Авто (подбор к Qwen 3 / Volt Quantum 3.5)</option>
+            <option value="qwen35-0.8b">Qwen3.5-0.8B Q4_0 (~484 МБ — для Quantum 3.5)</option>
+            <option value="qwen3-0.6b">Qwen3-0.6B Q4_0 (~365 МБ — для Qwen 3)</option>
+          </select>
+          <div class="set-hint">Вторая маленькая модель набрасывает 2–4 токена, основная проверяет их разом — качество ответа не падает. Для применения перезагрузи модель.</div>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+            <button type="button" class="preset-chip" id="btnDraftQ35" onclick="onDraftChipClick('qwen35-0.8b')">Скачать Qwen3.5-0.8B</button>
+            <button type="button" class="preset-chip" id="btnDraftQ3" onclick="onDraftChipClick('qwen3-0.6b')">Скачать Qwen3-0.6B</button>
+          </div>
+          <div id="draftDlWrap" style="display:none;margin-top:8px">
+            <div style="height:5px;border-radius:999px;background:var(--surf2);overflow:hidden">
+              <div id="draftDlBar" style="height:100%;width:0%;background:var(--acc);transition:width .2s"></div>
+            </div>
+            <div class="set-hint" id="draftDlTxt" style="margin-top:3px">Загрузка...</div>
+          </div>
+          <div class="set-hint" id="valDraftStats" style="color:var(--acc);margin-top:5px"></div>
+          <div class="set-hint" id="valDraftRamHint" style="margin-top:2px"></div>
+        </div>
+
+        <div class="set-row">
           <div class="set-head"><span>Статистика генерации</span></div>
           <select id="setStatsMode" onchange="onStatsModeChange(this.value)">
             <option value="none">Без статистики</option>
@@ -8921,6 +8944,143 @@ setTimeout(updateMcpBtnBadge, 350);
     }
   };
 
+  let draftMode = localStorage.getItem('volt_draft_mode') || 'off';
+  let draftDownloadingId = '';
+  let draftStatusCache = { qwen35: { exists: false, sizeMb: 0 }, qwen3: { exists: false, sizeMb: 0 }, totalRamMb: 0, availRamMb: 0 };
+  if (window.VoltAndroid && VoltAndroid.setDraftModelMode) {
+    try { VoltAndroid.setDraftModelMode(draftMode); } catch (_) {}
+  }
+
+  function refreshDraftUi(stOpt) {
+    const sel = document.getElementById('setDraftMode');
+    if (sel) sel.value = draftMode;
+    const b35 = document.getElementById('btnDraftQ35');
+    const b3 = document.getElementById('btnDraftQ3');
+    const dEl = document.getElementById('valDraftStats');
+    const rEl = document.getElementById('valDraftRamHint');
+    if (window.VoltAndroid && VoltAndroid.getDraftModelsStatusJson) {
+      try { draftStatusCache = JSON.parse(VoltAndroid.getDraftModelsStatusJson() || '{}'); } catch (_) {}
+    }
+    const has35 = !!(draftStatusCache.qwen35 && draftStatusCache.qwen35.exists);
+    const has3 = !!(draftStatusCache.qwen3 && draftStatusCache.qwen3.exists);
+    if (b35) {
+      b35.innerText = draftDownloadingId === 'qwen35-0.8b' ? 'Загрузка Qwen3.5...'
+        : (has35 ? '✓ Qwen3.5-0.8B (' + draftStatusCache.qwen35.sizeMb + ' МБ)' : 'Скачать Qwen3.5-0.8B (484 МБ)');
+    }
+    if (b3) {
+      b3.innerText = draftDownloadingId === 'qwen3-0.6b' ? 'Загрузка Qwen3...'
+        : (has3 ? '✓ Qwen3-0.6B (' + draftStatusCache.qwen3.sizeMb + ' МБ)' : 'Скачать Qwen3-0.6B (365 МБ)');
+    }
+    if (rEl) {
+      const tot = draftStatusCache.totalRamMb || 0;
+      const av = draftStatusCache.availRamMb || 0;
+      if (tot > 0 && draftMode !== 'off') {
+        const warn = (tot < 5800 || (av > 0 && av < 1600)) ? ' • мало RAM, возможен вылет!' : '';
+        rEl.innerText = 'RAM: свободно ' + (av / 1024).toFixed(1) + ' / ' + (tot / 1024).toFixed(1) + ' ГБ' + warn;
+        rEl.style.color = warn ? 'var(--warn)' : '';
+      } else {
+        rEl.innerText = '';
+      }
+    }
+    if (!dEl) return;
+    if (draftMode === 'off') {
+      dEl.innerText = 'Выключено (работает только основная модель / N-gram)';
+      return;
+    }
+    const st = stOpt || (() => {
+      try {
+        return (window.VoltAndroid && VoltAndroid.getLastNgramStatsJson)
+          ? JSON.parse(VoltAndroid.getLastNgramStatsJson() || '{}') : {};
+      } catch (_) { return {}; }
+    })();
+    if (st.draftReason === 'vocab') dEl.innerText = 'Отключено: словарь draft не совпадает с основной моделью';
+    else if (st.draftReason === 'load') dEl.innerText = 'Ошибка загрузки draft-модели (проверь файл и RAM)';
+    else if (st.draftReason === 'hybrid_no_rs') dEl.innerText = 'Пропущено: сборка llama.cpp без n_rs_seq для гибридной модели';
+    else if (st.draftReason === 'vision') dEl.innerText = 'Пропущено на последнем Vision-ответе';
+    else if (st.draftReason === 'runtime') dEl.innerText = 'Отключено на лету (контекст/ошибка отката)';
+    else if (st.draftDrafted > 0) {
+      const pct = Math.round((100 * (st.draftAccepted || 0)) / st.draftDrafted);
+      dEl.innerText = 'Активно: принято ' + st.draftAccepted + ' из ' + st.draftDrafted + ' черновиков (' + pct + '%)';
+    } else if (st.draftState === 1) {
+      dEl.innerText = 'Активно (готово к генерации)';
+    } else if ((draftMode === 'qwen35-0.8b' && !has35) || (draftMode === 'qwen3-0.6b' && !has3) || (draftMode === 'auto' && !has35 && !has3)) {
+      dEl.innerText = 'Скачай подходящую draft-модель выше и перезагрузи основную';
+    } else {
+      dEl.innerText = 'Выбрано (' + draftMode + ') — перезагрузи модель для активации';
+    }
+  }
+
+  window.onDraftModeChange = function(val) {
+    draftMode = (val === 'auto' || val === 'qwen35-0.8b' || val === 'qwen3-0.6b') ? val : 'off';
+    try { localStorage.setItem('volt_draft_mode', draftMode); } catch (_) {}
+    if (window.VoltAndroid && VoltAndroid.setDraftModelMode) {
+      try { VoltAndroid.setDraftModelMode(draftMode); } catch (_) {}
+    }
+    refreshDraftUi();
+    if (typeof showToast === 'function') {
+      showToast(draftMode === 'off' ? 'Draft-модель выключена (перезагрузи модель)' : 'Draft-модель: ' + draftMode + ' (перезагрузи модель)');
+    }
+  };
+
+  window.onDraftChipClick = function(draftId) {
+    if (!window.VoltAndroid || !VoltAndroid.downloadDraftModel) {
+      if (typeof showToast === 'function') showToast('Доступно только в Android APK');
+      return;
+    }
+    if (draftDownloadingId) {
+      if (typeof showToast === 'function') showToast('Загрузка уже идёт: ' + draftDownloadingId);
+      return;
+    }
+    const is35 = (draftId === 'qwen35-0.8b');
+    const info = is35 ? draftStatusCache.qwen35 : draftStatusCache.qwen3;
+    if (info && info.exists) {
+      if (confirm('Удалить draft-модель ' + draftId + ' (' + info.sizeMb + ' МБ) из памяти телефона?')) {
+        try { VoltAndroid.deleteDraftModel(draftId); } catch (_) {}
+        if (typeof showToast === 'function') showToast('Удалено: ' + draftId);
+        refreshDraftUi();
+      }
+      return;
+    }
+    draftDownloadingId = draftId;
+    const wrap = document.getElementById('draftDlWrap');
+    const bar = document.getElementById('draftDlBar');
+    const txt = document.getElementById('draftDlTxt');
+    if (wrap) wrap.style.display = 'block';
+    if (bar) bar.style.width = '0%';
+    if (txt) txt.innerText = 'Загрузка ' + draftId + '... 0%';
+    refreshDraftUi();
+    try { VoltAndroid.downloadDraftModel(draftId); } catch (e) {
+      draftDownloadingId = '';
+      if (wrap) wrap.style.display = 'none';
+      if (typeof showToast === 'function') showToast('Ошибка загрузки: ' + e);
+      refreshDraftUi();
+    }
+  };
+
+  window.onDraftDownloadProgress = function(id, pct) {
+    const bar = document.getElementById('draftDlBar');
+    const txt = document.getElementById('draftDlTxt');
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (bar) bar.style.width = p + '%';
+    if (txt) txt.innerText = 'Загрузка ' + id + '... ' + p + '%';
+  };
+
+  window.onDraftDownloadDone = function(id) {
+    draftDownloadingId = '';
+    const wrap = document.getElementById('draftDlWrap');
+    if (wrap) wrap.style.display = 'none';
+    if (typeof showToast === 'function') showToast('Draft-модель скачана: ' + id);
+    refreshDraftUi();
+  };
+
+  window.onDraftDownloadError = function(id, err) {
+    draftDownloadingId = '';
+    const wrap = document.getElementById('draftDlWrap');
+    if (wrap) wrap.style.display = 'none';
+    if (typeof showToast === 'function') showToast('Ошибка загрузки ' + id + ': ' + (err || 'сбой сети'));
+    refreshDraftUi();
+  };
+
   function refreshNgramStatsLabel() {
     const el = document.getElementById('valNgramStats');
     const pfEl = document.getElementById('valPrefillDiag');
@@ -8928,6 +9088,7 @@ setTimeout(updateMcpBtnBadge, 350);
     if (!el) return;
     if (!window.VoltAndroid || !VoltAndroid.getLastNgramStatsJson) {
       el.innerText = ngramEnabled ? 'Включено' : 'Выключено (обычное декодирование по 1 токену)';
+      refreshDraftUi();
       return;
     }
     try {
@@ -8946,8 +9107,10 @@ setTimeout(updateMcpBtnBadge, 350);
       else if (st.reason === 'ready') el.innerText = 'Готово к работе (проверь после ответа модели)';
       else if (st.drafted > 0) el.innerText = 'Последний ответ: принято ' + st.accepted + ' из ' + st.drafted + ' черновиков';
       else el.innerText = st.state === 1 ? 'Активно (совпадений в последнем ответе не было)' : 'Готово к работе';
+      refreshDraftUi(st);
     } catch (_) {
       el.innerText = ngramEnabled ? 'Готово к работе' : 'Выключено';
+      refreshDraftUi();
     }
   }
 
