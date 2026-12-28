@@ -2404,7 +2404,7 @@
             <option value="qwen35-0.8b">Qwen3.5-0.8B Q4_0 (~484 МБ — для Quantum 3.5)</option>
             <option value="qwen3-0.6b">Qwen3-0.6B Q4_0 (~365 МБ — для Qwen 3)</option>
           </select>
-          <div class="set-hint">Вторая маленькая модель набрасывает 2–4 токена, основная проверяет их разом — качество ответа не падает. Для применения перезагрузи модель.</div>
+          <div class="set-hint">Вторая маленькая модель набрасывает 2–8 токенов (адаптивно), основная проверяет их разом — качество ответа не падает. Для применения перезагрузи модель.</div>
           <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
             <button type="button" class="preset-chip" id="btnDraftQ35" onclick="onDraftChipClick('qwen35-0.8b')">Скачать Qwen3.5-0.8B</button>
             <button type="button" class="preset-chip" id="btnDraftQ3" onclick="onDraftChipClick('qwen3-0.6b')">Скачать Qwen3-0.6B</button>
@@ -9096,7 +9096,11 @@ setTimeout(updateMcpBtnBadge, 350);
       if (pfEl && st.promptToks > 0) {
         const tag = st.cacheReset === 2 ? 'сброс (seq_rm)' : (st.cacheReset === 1 ? 'холодный старт' : 'попадание');
         const pfTxt = st.prefillMs >= 1000 ? (st.prefillMs / 1000).toFixed(2) + ' с' : st.prefillMs + ' мс';
-        pfEl.innerText = 'Кэш промпта: ' + st.cachedToks + '/' + st.promptToks + ' ток. (' + tag + ') • prefill ' + pfTxt;
+        let dpfTxt = '';
+        if (st.draftPrefillMs > 0) {
+          dpfTxt = ' + draft ' + (st.draftPrefillMs >= 1000 ? (st.draftPrefillMs / 1000).toFixed(2) + ' с' : st.draftPrefillMs + ' мс');
+        }
+        pfEl.innerText = 'Кэш промпта: ' + st.cachedToks + '/' + st.promptToks + ' ток. (' + tag + ') • prefill ' + pfTxt + dpfTxt;
       }
       if (!ngramEnabled || st.enabled === false || st.reason === 'off') {
         el.innerText = 'Выключено (обычное декодирование по 1 токену)';
