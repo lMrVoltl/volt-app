@@ -32,6 +32,11 @@ static std::atomic<bool> g_ngram_enabled{true};
 static std::atomic<int> g_last_ngram_drafted{0};
 static std::atomic<int> g_last_ngram_accepted{0};
 static std::atomic<int> g_last_ngram_state{-1}; // -1=ready, 0=off, 1=active, 2=skip-hybrid, 3=skip-vision, 4=skip-seqrm, 5=skip-pos
+static std::atomic<int> g_kv_cache_mode{0};     // 0=auto, 1=f16, 2=q8_0
+static std::atomic<int> g_last_prompt_toks{0};
+static std::atomic<int> g_last_cached_toks{0};
+static std::atomic<int> g_last_prefill_ms{0};
+static std::atomic<int> g_last_cache_reset{0};  // 0=hit, 1=cold, 2=seqrm_fail
 
 static void volt_set_active_backend(const std::string& val) {
     std::lock_guard<std::mutex> lk(g_backend_mtx);
@@ -529,27 +534,62 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
                     return cp;
                 };
 
+                const int kvMode = g_kv_cache_mode.load(std::memory_order_relaxed);
                 std::string kvLabel = "Q8_0";
-                if (safeCtx >= 16384) {
-                    // Long context (16K-32K): try Q8_0 K / Q4_0 V + Flash Attention first to minimize RAM pressure
-                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
-                    g_ctx = llama_init_from_model(g_model, cp);
-                    if (g_ctx) kvLabel = "Q8_0/Q4_0 FA";
-                }
-                if (!g_ctx) {
-                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
-                    g_ctx = llama_init_from_model(g_model, cp);
-                    if (g_ctx) kvLabel = "Q8_0 FA";
-                }
-                if (!g_ctx) {
-                    auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
-                    g_ctx = llama_init_from_model(g_model, cp);
-                    if (g_ctx) kvLabel = "Q8_0";
-                }
-                if (!g_ctx) {
+                if (kvMode == 1) {
+                    // Explicit F16: zero KV dequantization overhead for max short-context tok/s
                     auto cp = makeCpuCtxParams(GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
                     g_ctx = llama_init_from_model(g_model, cp);
                     if (g_ctx) kvLabel = "F16";
+                    if (!g_ctx) {
+                        auto cp2 = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                        g_ctx = llama_init_from_model(g_model, cp2);
+                        if (g_ctx) kvLabel = "Q8_0";
+                    }
+                } else if (kvMode == 2) {
+                    // Explicit Q8_0: prioritize KV RAM savings with Flash Attention
+                    if (safeCtx >= 16384) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "Q8_0/Q4_0 FA";
+                    }
+                    if (!g_ctx) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "Q8_0 FA";
+                    }
+                    if (!g_ctx) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "Q8_0";
+                    }
+                    if (!g_ctx) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "F16";
+                    }
+                } else {
+                    // Auto: avoid forcing FA:ENABLED on short contexts (<16K); save max RAM on 16K-32K
+                    if (safeCtx >= 16384) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q4_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "Q8_0/Q4_0 FA";
+                        if (!g_ctx) {
+                            auto cp2 = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_ENABLED);
+                            g_ctx = llama_init_from_model(g_model, cp2);
+                            if (g_ctx) kvLabel = "Q8_0 FA";
+                        }
+                    }
+                    if (!g_ctx) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "Q8_0";
+                    }
+                    if (!g_ctx) {
+                        auto cp = makeCpuCtxParams(GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
+                        g_ctx = llama_init_from_model(g_model, cp);
+                        if (g_ctx) kvLabel = "F16";
+                    }
                 }
                 if (g_ctx) {
                     const std::string cpuTag = "CPU " + std::to_string(decodeThreads) + "/" + std::to_string(safeThreads) + "t [KV:" + kvLabel + "]";
@@ -782,12 +822,15 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         }
         if (common == tokens.size() && common > 0) common--;
 
+        int cacheResetCode = 0; // 0=hit, 1=cold, 2=seqrm_fail
         auto* mem = llama_get_memory(g_ctx);
         if (common == 0) {
+            cacheResetCode = 1;
             llama_memory_clear(mem, true);
             g_cached_tokens.clear();
         } else if (common < g_cached_tokens.size()) {
             if (!llama_memory_seq_rm(mem, 0, (llama_pos)common, -1)) {
+                cacheResetCode = 2;
                 llama_memory_clear(mem, true);
                 g_cached_tokens.clear();
                 common = 0;
@@ -796,6 +839,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             }
         }
 
+        const auto t_prefill_start = std::chrono::steady_clock::now();
         const std::string activeBackend = volt_get_active_backend();
         const int chunkSize = (activeBackend.find("Vulkan") != std::string::npos) ? 32 : 512;
         for (int offset = (int)common; offset < (int)tokens.size(); offset += chunkSize) {
@@ -819,6 +863,12 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             }
             g_cached_tokens.insert(g_cached_tokens.end(), tokens.begin() + offset, tokens.begin() + offset + cur);
         }
+        const int prefillMs = (int)std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - t_prefill_start).count();
+        g_last_prompt_toks.store((int)tokens.size(), std::memory_order_relaxed);
+        g_last_cached_toks.store((int)common, std::memory_order_relaxed);
+        g_last_prefill_ms.store(prefillMs, std::memory_order_relaxed);
+        g_last_cache_reset.store(cacheResetCode, std::memory_order_relaxed);
     }
 
     auto t_gen_start = std::chrono::steady_clock::now();
@@ -1073,12 +1123,22 @@ Java_com_voltage_ai_MainActivity_nativeSetNgramEnabled(JNIEnv*, jobject, jboolea
     g_ngram_enabled.store(enabled == JNI_TRUE, std::memory_order_relaxed);
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_voltage_ai_MainActivity_nativeSetKvCacheMode(JNIEnv*, jobject, jint mode) {
+    int safe = (mode >= 0 && mode <= 2) ? (int)mode : 0;
+    g_kv_cache_mode.store(safe, std::memory_order_relaxed);
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_voltage_ai_MainActivity_nativeGetLastNgramStats(JNIEnv* env, jobject) {
     const bool enabled = g_ngram_enabled.load(std::memory_order_relaxed);
     int st = g_last_ngram_state.load(std::memory_order_relaxed);
     int d = g_last_ngram_drafted.load(std::memory_order_relaxed);
     int a = g_last_ngram_accepted.load(std::memory_order_relaxed);
+    int pTok = g_last_prompt_toks.load(std::memory_order_relaxed);
+    int cTok = g_last_cached_toks.load(std::memory_order_relaxed);
+    int pfMs = g_last_prefill_ms.load(std::memory_order_relaxed);
+    int cReset = g_last_cache_reset.load(std::memory_order_relaxed);
     const char* reason = "";
     if (!enabled) reason = "off";
     else if (st == 2) reason = "hybrid";
@@ -1086,9 +1146,11 @@ Java_com_voltage_ai_MainActivity_nativeGetLastNgramStats(JNIEnv* env, jobject) {
     else if (st == 4) reason = "seqrm";
     else if (st == 5) reason = "pos";
     else if (st <= 0) reason = "ready";
-    char buf[128];
-    std::snprintf(buf, sizeof(buf), "{\"enabled\":%s,\"state\":%d,\"drafted\":%d,\"accepted\":%d,\"reason\":\"%s\"}",
-                  enabled ? "true" : "false", st, d, a, reason);
+    char buf[256];
+    std::snprintf(buf, sizeof(buf),
+                  "{\"enabled\":%s,\"state\":%d,\"drafted\":%d,\"accepted\":%d,\"reason\":\"%s\","
+                  "\"promptToks\":%d,\"cachedToks\":%d,\"prefillMs\":%d,\"cacheReset\":%d}",
+                  enabled ? "true" : "false", st, d, a, reason, pTok, cTok, pfMs, cReset);
     return env->NewStringUTF(buf);
 }
 

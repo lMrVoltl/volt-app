@@ -259,6 +259,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var computeBackendMode: String = "cpu"
     @Volatile private var gpuCrashRecovered: Boolean = false
     @Volatile private var ngramEnabled: Boolean = true
+    @Volatile private var kvCacheMode: String = "auto"
 
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
@@ -266,6 +267,7 @@ class MainActivity : AppCompatActivity() {
     external fun nativeUnloadModel()
     external fun nativeGetBackendInfo(): String
     external fun nativeSetNgramEnabled(enabled: Boolean)
+    external fun nativeSetKvCacheMode(mode: Int)
     external fun nativeGetLastNgramStats(): String
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -2193,6 +2195,22 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isNgramEnabled(): Boolean = ngramEnabled
+
+        @JavascriptInterface
+        fun setKvCacheMode(mode: String) {
+            val normalized = when (mode.lowercase()) {
+                "f16" -> "f16"
+                "q8_0", "q8" -> "q8_0"
+                else -> "auto"
+            }
+            kvCacheMode = normalized
+            val code = when (normalized) {
+                "f16" -> 1
+                "q8_0" -> 2
+                else -> 0
+            }
+            try { nativeSetKvCacheMode(code) } catch (_: Throwable) {}
+        }
 
         @JavascriptInterface
         fun getLastNgramStatsJson(): String {

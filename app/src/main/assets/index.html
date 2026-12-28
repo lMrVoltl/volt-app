@@ -2378,11 +2378,22 @@
             <div style="font-size:14px;font-weight:500">Ускорение N-gram (Prompt Lookup)</div>
             <div class="set-hint">Черновики по 4 токена из контекста без доп. модели в RAM. Ускоряет код, JSON и повторы; гибридные модели и Vision пропускаются автоматически.</div>
             <div class="set-hint" id="valNgramStats" style="color:var(--acc);margin-top:3px"></div>
+            <div class="set-hint" id="valPrefillDiag" style="margin-top:2px"></div>
           </div>
           <label class="volt-switch">
             <input type="checkbox" id="setNgram" onchange="onNgramToggle(this.checked)">
             <span class="sw-track"></span>
           </label>
+        </div>
+
+        <div class="set-row">
+          <div class="set-head"><span>KV-кэш CPU (память / скорость)</span></div>
+          <select id="setKvCacheMode" onchange="onKvCacheModeChange(this.value)">
+            <option value="auto">Авто (Q8_0, FA:AUTO • макс. сжатие на 16K–32K)</option>
+            <option value="f16">F16 (без деквантизации — быстрее на 2K–4K)</option>
+            <option value="q8_0">Q8_0 + FA (минимум RAM на длинном контексте)</option>
+          </select>
+          <div class="set-hint">Для применения перезагрузи модель. При нехватке RAM движок безопасно откатится.</div>
         </div>
 
         <div class="set-row">
@@ -8894,21 +8905,41 @@ setTimeout(updateMcpBtnBadge, 350);
     try { VoltAndroid.setNgramEnabled(ngramEnabled); } catch (_) {}
   }
 
+  let kvCacheMode = localStorage.getItem('volt_kv_cache_mode') || 'auto';
+  if (window.VoltAndroid && VoltAndroid.setKvCacheMode) {
+    try { VoltAndroid.setKvCacheMode(kvCacheMode); } catch (_) {}
+  }
+
+  window.onKvCacheModeChange = function(val) {
+    kvCacheMode = (val === 'f16' || val === 'q8_0') ? val : 'auto';
+    try { localStorage.setItem('volt_kv_cache_mode', kvCacheMode); } catch (_) {}
+    if (window.VoltAndroid && VoltAndroid.setKvCacheMode) {
+      try { VoltAndroid.setKvCacheMode(kvCacheMode); } catch (_) {}
+    }
+    if (typeof showToast === 'function') {
+      showToast('KV-кэш: ' + kvCacheMode.toUpperCase() + ' (перезагрузи модель)');
+    }
+  };
+
   function refreshNgramStatsLabel() {
     const el = document.getElementById('valNgramStats');
+    const pfEl = document.getElementById('valPrefillDiag');
+    if (pfEl) pfEl.innerText = '';
     if (!el) return;
-    if (!ngramEnabled) {
-      el.innerText = 'Выключено (обычное декодирование по 1 токену)';
-      return;
-    }
     if (!window.VoltAndroid || !VoltAndroid.getLastNgramStatsJson) {
-      el.innerText = 'Включено';
+      el.innerText = ngramEnabled ? 'Включено' : 'Выключено (обычное декодирование по 1 токену)';
       return;
     }
     try {
       const st = JSON.parse(VoltAndroid.getLastNgramStatsJson() || '{}');
-      if (st.enabled === false || st.reason === 'off') el.innerText = 'Выключено (обычное декодирование по 1 токену)';
-      else if (st.reason === 'hybrid') el.innerText = 'Пропущено: гибридная/рекуррентная модель';
+      if (pfEl && st.promptToks > 0) {
+        const tag = st.cacheReset === 2 ? 'сброс (seq_rm)' : (st.cacheReset === 1 ? 'холодный старт' : 'попадание');
+        const pfTxt = st.prefillMs >= 1000 ? (st.prefillMs / 1000).toFixed(2) + ' с' : st.prefillMs + ' мс';
+        pfEl.innerText = 'Кэш промпта: ' + st.cachedToks + '/' + st.promptToks + ' ток. (' + tag + ') • prefill ' + pfTxt;
+      }
+      if (!ngramEnabled || st.enabled === false || st.reason === 'off') {
+        el.innerText = 'Выключено (обычное декодирование по 1 токену)';
+      } else if (st.reason === 'hybrid') el.innerText = 'Пропущено: гибридная/рекуррентная модель';
       else if (st.reason === 'vision') el.innerText = 'Пропущено на последнем Vision-ответе';
       else if (st.reason === 'seqrm') el.innerText = 'Отключено: бэкенд не поддержал откат KV-кэша';
       else if (st.reason === 'pos') el.innerText = 'Пропущено: несовпадение позиции KV-кэша';
@@ -8916,7 +8947,7 @@ setTimeout(updateMcpBtnBadge, 350);
       else if (st.drafted > 0) el.innerText = 'Последний ответ: принято ' + st.accepted + ' из ' + st.drafted + ' черновиков';
       else el.innerText = st.state === 1 ? 'Активно (совпадений в последнем ответе не было)' : 'Готово к работе';
     } catch (_) {
-      el.innerText = 'Готово к работе';
+      el.innerText = ngramEnabled ? 'Готово к работе' : 'Выключено';
     }
   }
 
@@ -8939,6 +8970,8 @@ setTimeout(updateMcpBtnBadge, 350);
     if (bNow && window.VoltAndroid && VoltAndroid.getBackendInfo) {
       try { bNow.innerText = VoltAndroid.getBackendInfo() || 'CPU'; } catch (_) {}
     }
+    const kvSel = document.getElementById('setKvCacheMode');
+    if (kvSel) kvSel.value = kvCacheMode;
     const ngCb = document.getElementById('setNgram');
     if (ngCb) ngCb.checked = ngramEnabled;
     refreshNgramStatsLabel();
