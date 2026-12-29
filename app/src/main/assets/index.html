@@ -1922,6 +1922,10 @@
         <span id="ramChip" style="font-size:11.5px;color:var(--sub)"></span>
       </div>
     </div>
+    <div id="pairPickBar" style="display:none;margin:10px 0 8px;padding:8px 11px;border-radius:14px;background:rgba(var(--acc-rgb),.12);border:1px solid rgba(var(--acc-rgb),.28);font-size:12px;align-items:center;justify-content:space-between;gap:8px">
+      <span id="pairPickTxt" style="color:var(--txt);font-weight:500">Шаг 1/2: выбери основную модель</span>
+      <button type="button" onclick="cancelPairPick(true)" style="background:none;border:none;color:var(--acc);font-weight:600;font-size:12px;padding:2px 4px;white-space:nowrap">Выкл</button>
+    </div>
     <div id="modelsList" class="qm-list">Загрузка каталога...</div>
     <button type="button" class="btn" style="margin-top:12px" onclick="openModelsHub()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg> <span>Хаб моделей и скачивание</span> <svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <div id="importStatus" style="font-size:12px;color:var(--acc);margin-top:6px;text-align:center"></div>
@@ -2220,6 +2224,15 @@
       <div class="card" id="vuCustCard" style="margin-top:10px">
         <div style="font-size:15px;font-weight:800;margin-bottom:4px"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg> <span>Оформление и анимации</span></div>
         <div class="set-hint">Тонкая настройка цвета, живого градиента, темпа 500–600 мс и каскадных эффектов</div>
+
+        <div class="set-row" style="margin-top:12px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:6px">Стиль интерфейса</div>
+          <div class="preset-row" id="uiStyleSwitch">
+            <button type="button" class="preset-chip" id="btnUiGlass" onclick="setVoltUiStyle('glass')">✨ Liquid Glass</button>
+            <button type="button" class="preset-chip" id="btnUiMat" onclick="setVoltUiStyle('material')">Material You</button>
+          </div>
+          <div class="set-hint" style="margin-top:4px">Текучее стекло с бликами и плавным морфингом — либо классический Material You.</div>
+        </div>
 
         <div class="set-row" style="margin-top:12px">
           <div style="font-size:13px;font-weight:600">Акцентный цвет</div>
@@ -3132,7 +3145,16 @@ function saveChats() {
 function openDrawer(){ renderChatList(); document.getElementById('drawerBg').classList.add('open'); }
 function closeDrawer(){ document.getElementById('drawerBg').classList.remove('open'); }
 function openSheet(id){ document.getElementById(id).classList.add('open'); }
-function closeSheets(){ document.querySelectorAll('.sheet-bg').forEach(e=>e.classList.remove('open')); }
+function closeSheets(){
+  document.querySelectorAll('.sheet-bg').forEach(e=>e.classList.remove('open'));
+  if (typeof voltPairPickMode !== 'undefined') {
+    voltPairPickMode = false;
+    voltPairPrimaryId = '';
+    const bar = document.getElementById('pairPickBar');
+    if (bar) bar.style.display = 'none';
+    if (typeof window.syncQuickDraftBtn === 'function') window.syncQuickDraftBtn();
+  }
+}
 
 function showSettingsHome() {
   const home = document.getElementById('setHomeView');
@@ -3504,35 +3526,133 @@ function deleteModelUi(id, name) {
   }
 }
 
+let voltPairPickMode = false;
+let voltPairPrimaryId = '';
+window.cancelPairPick = function(turnOffDraft) {
+  voltPairPickMode = false;
+  voltPairPrimaryId = '';
+  const bar = document.getElementById('pairPickBar');
+  if (bar) bar.style.display = 'none';
+  if (turnOffDraft && typeof window.onDraftModeChange === 'function') {
+    window.onDraftModeChange('off');
+    if (typeof activeId !== 'undefined' && activeId && !String(activeId).startsWith('cloud:')) {
+      activateModel(activeId);
+    }
+  }
+  renderModels();
+};
+
 function renderModels() {
   const box = document.getElementById('modelsList');
+  const bar = document.getElementById('pairPickBar');
+  const barTxt = document.getElementById('pairPickTxt');
+  if (bar) {
+    bar.style.display = voltPairPickMode ? 'flex' : 'none';
+    if (voltPairPickMode && barTxt) {
+      if (!voltPairPrimaryId) {
+        barTxt.innerText = 'Шаг 1/2: нажми основную модель';
+      } else {
+        const pm = models.find(x => x.id === voltPairPrimaryId);
+        barTxt.innerText = 'Шаг 2/2: выбери draft для ' + (pm ? getModelDisplayName(pm) : voltPairPrimaryId);
+      }
+    }
+  }
   if (box) {
     box.innerHTML = '';
     const downloaded = models.filter(m => m.downloaded);
-    if (!downloaded.length) {
+    if (!downloaded.length && !voltPairPickMode) {
       box.innerHTML = '<div class="qm-empty">Пока нет скачанных моделей.<br>Нажми кнопку ниже, чтобы выбрать и скачать модель в дуговом хабе.</div>';
     } else {
       downloaded.forEach(m => {
         const isAct = (m.id === activeId);
+        const isPrim = voltPairPickMode && (m.id === voltPairPrimaryId);
         const row = document.createElement('div');
-        row.className = 'qm-row' + (isAct ? ' active' : '');
+        row.className = 'qm-row' + ((isAct || isPrim) ? ' active' : '');
+        const isDraftModel = !!(m.is_draft || m.id === 'qwen35-0.8b-draft' || m.id === 'qwen3-0.6b-draft');
         const icons = (m.vision ? ' 👁' : '') + (m.uncensored ? ' 🔓' : '') + (m.coder ? ' 🤖' : '');
+        const draftBadge = isDraftModel && !isPrim ? '<span class="m-badge" style="margin-left:6px;background:rgba(var(--acc-rgb),.14);color:var(--acc)">⚡ Draft</span>' : '';
+        const roleTag = isPrim
+          ? '<span class="m-badge vis" style="margin-left:6px">1 • Основная</span>'
+          : (voltPairPickMode && voltPairPrimaryId ? '<span class="m-badge" style="margin-left:6px">→ Draft</span>' : draftBadge);
         row.innerHTML =
           '<div class="qm-row-main">' +
-            '<div class="qm-row-name">' + vaEsc(getModelDisplayName(m)) + icons + '</div>' +
+            '<div class="qm-row-name">' + vaEsc(getModelDisplayName(m)) + icons + roleTag + '</div>' +
             '<div class="qm-row-sub">' + vaEsc(getModelSubName(m)) + ' • ' + m.size_mb + ' МБ</div>' +
           '</div>' +
           '<div class="qm-dot"></div>';
         row.onclick = () => {
+          if (voltPairPickMode) {
+            if (!voltPairPrimaryId) {
+              voltPairPrimaryId = m.id;
+              renderModels();
+              return;
+            }
+            if (voltPairPrimaryId === m.id) {
+              voltPairPrimaryId = '';
+              renderModels();
+              return;
+            }
+            const targetId = voltPairPrimaryId;
+            voltPairPickMode = false;
+            voltPairPrimaryId = '';
+            if (bar) bar.style.display = 'none';
+            if (typeof window.onDraftModeChange === 'function') {
+              const modeVal = m.id === 'qwen35-0.8b-draft' ? 'qwen35-0.8b'
+                : (m.id === 'qwen3-0.6b-draft' ? 'qwen3-0.6b' : ('id:' + m.id));
+              window.onDraftModeChange(modeVal);
+            }
+            activateModel(targetId);
+            closeSheets();
+            return;
+          }
           activateModel(m.id);
           closeSheets();
         };
         box.appendChild(row);
       });
+
+      // In Step 2 of pair mode, list downloaded built-in Q4_0 draft models if not already in `downloaded` above
+      if (voltPairPickMode && voltPairPrimaryId && window.VoltAndroid && VoltAndroid.getDraftModelsStatusJson) {
+        try {
+          const st = JSON.parse(VoltAndroid.getDraftModelsStatusJson() || '{}');
+          const dlIds = new Set(downloaded.map(x => x.id));
+          const extras = [];
+          if (st.qwen35 && st.qwen35.exists && !dlIds.has('qwen35-0.8b-draft')) {
+            extras.push({ key: 'qwen35-0.8b', name: 'Qwen3.5-0.8B (Draft Q4_0)', sub: 'Для Volt Quantum 3.5 • ' + st.qwen35.sizeMb + ' МБ' });
+          }
+          if (st.qwen3 && st.qwen3.exists && !dlIds.has('qwen3-0.6b-draft')) {
+            extras.push({ key: 'qwen3-0.6b', name: 'Qwen3-0.6B (Draft Q4_0)', sub: 'Для Qwen 3 • ' + st.qwen3.sizeMb + ' МБ' });
+          }
+          extras.forEach(d => {
+            const row = document.createElement('div');
+            row.className = 'qm-row';
+            row.style.borderStyle = 'dashed';
+            row.innerHTML =
+              '<div class="qm-row-main">' +
+                '<div class="qm-row-name">⚡ ' + vaEsc(d.name) + ' <span class="m-badge vis" style="margin-left:6px">2 • Draft</span></div>' +
+                '<div class="qm-row-sub">' + vaEsc(d.sub) + '</div>' +
+              '</div>' +
+              '<div class="qm-dot"></div>';
+            row.onclick = () => {
+              const targetId = voltPairPrimaryId;
+              voltPairPickMode = false;
+              voltPairPrimaryId = '';
+              if (bar) bar.style.display = 'none';
+              if (typeof window.onDraftModeChange === 'function') {
+                window.onDraftModeChange(d.key);
+              }
+              activateModel(targetId);
+              closeSheets();
+            };
+            box.appendChild(row);
+          });
+        } catch (_) {}
+      }
     }
   }
   syncModelNamesUi();
   renderArcModels();
+  if (typeof window.syncQuickDraftBtn === 'function') window.syncQuickDraftBtn();
 }
 
 function downloadViaBrowser(id, url, mmUrl) {
@@ -3604,6 +3724,11 @@ window.onDownloadDone = (id) => {
   const m = models.find(x => x.id === id);
   if (m) m.downloaded = true;
   renderModels();
+  if (typeof window.syncQuickDraftBtn === 'function') window.syncQuickDraftBtn();
+  if (id === 'qwen35-0.8b-draft' || id === 'qwen3-0.6b-draft') {
+    if (typeof showToast === 'function') showToast('Draft-модель скачана — выбери в ⚡ Связка');
+    return;
+  }
   activateModel(id);
 };
 window.onDownloadError = (id, err) => {
@@ -9000,18 +9125,53 @@ setTimeout(updateMcpBtnBadge, 350);
     try { VoltAndroid.setDraftModelMode(draftMode); } catch (_) {}
   }
 
+  function getDraftLabel(mode) {
+    if (!mode || mode === 'off') return 'Выкл';
+    if (mode === 'auto') return 'Авто';
+    if (mode === 'qwen35-0.8b') return 'Qwen3.5-0.8B';
+    if (mode === 'qwen3-0.6b') return 'Qwen3-0.6B';
+    if (String(mode).startsWith('id:')) {
+      const dId = String(mode).slice(3);
+      if (typeof models !== 'undefined' && Array.isArray(models)) {
+        const dm = models.find(x => x && x.id === dId);
+        if (dm) {
+          return (typeof getModelDisplayName === 'function') ? getModelDisplayName(dm) : (dm.name || dId);
+        }
+      }
+      return dId;
+    }
+    return String(mode);
+  }
+
   function refreshDraftUi(stOpt) {
     const qBtn = document.getElementById('quickDraftBtn');
     const qLbl = document.getElementById('quickDraftLbl');
+    const isPicking = (typeof voltPairPickMode !== 'undefined' && !!voltPairPickMode);
     if (qBtn) {
-      const on = draftMode !== 'off';
+      const on = isPicking || draftMode !== 'off';
       qBtn.style.borderColor = on ? 'var(--acc)' : '';
       qBtn.style.color = on ? 'var(--acc)' : '';
-      qBtn.style.background = on ? 'rgba(var(--acc-rgb),.14)' : '';
-      if (qLbl) qLbl.innerText = on ? 'Связка Вкл' : 'Связка';
+      qBtn.style.background = on ? 'rgba(var(--acc-rgb),.16)' : '';
+      if (qLbl) {
+        qLbl.innerText = isPicking ? 'Выбор 1→2' : (draftMode !== 'off' ? 'Связка Вкл' : 'Связка');
+      }
     }
     const sel = document.getElementById('setDraftMode');
-    if (sel) sel.value = draftMode;
+    if (sel) {
+      let customOpt = document.getElementById('optDraftCustomPair');
+      if (String(draftMode).startsWith('id:')) {
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.id = 'optDraftCustomPair';
+          sel.appendChild(customOpt);
+        }
+        customOpt.value = draftMode;
+        customOpt.textContent = 'Связка: ' + getDraftLabel(draftMode);
+      } else if (customOpt) {
+        customOpt.remove();
+      }
+      sel.value = draftMode;
+    }
     const b35 = document.getElementById('btnDraftQ35');
     const b3 = document.getElementById('btnDraftQ3');
     const dEl = document.getElementById('valDraftStats');
@@ -9060,21 +9220,23 @@ setTimeout(updateMcpBtnBadge, 350);
       const pct = Math.round((100 * (st.draftAccepted || 0)) / st.draftDrafted);
       dEl.innerText = 'Активно: принято ' + st.draftAccepted + ' из ' + st.draftDrafted + ' черновиков (' + pct + '%)';
     } else if (st.draftState === 1) {
-      dEl.innerText = 'Активно (готово к генерации)';
+      dEl.innerText = 'Активно (' + getDraftLabel(draftMode) + ', готово к генерации)';
     } else if ((draftMode === 'qwen35-0.8b' && !has35) || (draftMode === 'qwen3-0.6b' && !has3) || (draftMode === 'auto' && !has35 && !has3)) {
       dEl.innerText = 'Скачай подходящую draft-модель выше и перезагрузи основную';
     } else {
-      dEl.innerText = 'Выбрано (' + draftMode + ') — нажми «⚡ Загрузить связку»';
+      dEl.innerText = 'Выбрано (' + getDraftLabel(draftMode) + ') — нажми «⚡ Загрузить связку»';
     }
   }
+  window.syncQuickDraftBtn = function() { refreshDraftUi(); };
 
   window.toggleQuickDraftMode = function() {
-    const next = (draftMode === 'off') ? 'auto' : 'off';
-    window.onDraftModeChange(next);
-    if (typeof activeId !== 'undefined' && activeId && !String(activeId).startsWith('cloud:')) {
-      if (typeof activateModel === 'function') activateModel(activeId);
-    } else if (next !== 'off' && typeof showToast === 'function') {
-      showToast('Связка Вкл — теперь выбери основную модель ниже');
+    if (typeof voltPairPickMode === 'undefined') return;
+    voltPairPickMode = !voltPairPickMode;
+    voltPairPrimaryId = '';
+    if (typeof renderModels === 'function') renderModels();
+    refreshDraftUi();
+    if (voltPairPickMode && typeof showToast === 'function') {
+      showToast('Режим связки: нажми 1-ю (основную), затем 2-ю (draft)');
     }
   };
 
@@ -9096,14 +9258,22 @@ setTimeout(updateMcpBtnBadge, 350);
   };
 
   window.onDraftModeChange = function(val) {
-    draftMode = (val === 'auto' || val === 'qwen35-0.8b' || val === 'qwen3-0.6b') ? val : 'off';
+    const raw = String(val || '').trim();
+    const low = raw.toLowerCase();
+    if (low === 'auto' || low === 'qwen35-0.8b' || low === 'qwen3-0.6b') {
+      draftMode = low;
+    } else if (raw.startsWith('id:') && raw.length > 3) {
+      draftMode = raw;
+    } else {
+      draftMode = 'off';
+    }
     try { localStorage.setItem('volt_draft_mode', draftMode); } catch (_) {}
     if (window.VoltAndroid && VoltAndroid.setDraftModelMode) {
       try { VoltAndroid.setDraftModelMode(draftMode); } catch (_) {}
     }
     refreshDraftUi();
     if (typeof showToast === 'function') {
-      showToast(draftMode === 'off' ? 'Draft-модель выключена (перезагрузи модель)' : 'Draft-модель: ' + draftMode + ' (перезагрузи модель)');
+      showToast(draftMode === 'off' ? 'Draft-модель выключена (перезагрузи модель)' : 'Связка: ' + getDraftLabel(draftMode));
     }
   };
 
@@ -9121,6 +9291,12 @@ setTimeout(updateMcpBtnBadge, 350);
     if (info && info.exists) {
       if (confirm('Удалить draft-модель ' + draftId + ' (' + info.sizeMb + ' МБ) из памяти телефона?')) {
         try { VoltAndroid.deleteDraftModel(draftId); } catch (_) {}
+        if (typeof models !== 'undefined' && Array.isArray(models)) {
+          const catId = is35 ? 'qwen35-0.8b-draft' : 'qwen3-0.6b-draft';
+          const cm = models.find(x => x && x.id === catId);
+          if (cm) cm.downloaded = false;
+          if (typeof renderModels === 'function') renderModels();
+        }
         if (typeof showToast === 'function') showToast('Удалено: ' + draftId);
         refreshDraftUi();
       }
@@ -9154,6 +9330,12 @@ setTimeout(updateMcpBtnBadge, 350);
     draftDownloadingId = '';
     const wrap = document.getElementById('draftDlWrap');
     if (wrap) wrap.style.display = 'none';
+    if (typeof models !== 'undefined' && Array.isArray(models)) {
+      const catId = id === 'qwen35-0.8b' ? 'qwen35-0.8b-draft' : (id === 'qwen3-0.6b' ? 'qwen3-0.6b-draft' : '');
+      const cm = catId ? models.find(x => x && x.id === catId) : null;
+      if (cm) cm.downloaded = true;
+      if (typeof renderModels === 'function') renderModels();
+    }
     if (typeof showToast === 'function') showToast('Draft-модель скачана: ' + id);
     refreshDraftUi();
   };
@@ -10595,7 +10777,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 (function() {
   const Q35_CATALOG_ENTRY = {
     id: 'volt-quantum-3.5-flash',
-    name: 'Volt Quantum 3.5 Core',
+    name: 'Volt Quantum 3.5 Flash',
     family: 'Volt Quantum',
     family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
     params: '2B',
@@ -10611,7 +10793,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     mmproj_url: ''
   };
 
-  /* === 1. Инъекция Volt Quantum 3.5 Core в каталог скачивания === */
+  /* === 1. Инъекция Volt Quantum 3.5 Flash в каталог скачивания === */
   if (typeof window.onCatalogLoaded === 'function') {
     const _origCatLoaded = window.onCatalogLoaded;
     window.onCatalogLoaded = function(raw) {
@@ -10619,8 +10801,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.models)) {
           const exists = parsed.models.some(function(m) {
-            const k = ((m.id || '') + ' ' + (m.name || '')).toLowerCase();
-            return k.includes('quantum-3.5') || k.includes('quantum 3.5') || k.includes('3.5-flash');
+            return String((m && m.id) || '').toLowerCase().includes('3.5-flash');
           });
           if (!exists) {
             parsed.models.unshift(Object.assign({ downloaded: false }, Q35_CATALOG_ENTRY));
@@ -11329,7 +11510,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
   const Q35_SINGLE = {
     id: 'volt-quantum-3.5-flash',
-    name: 'Volt Quantum 3.5 Core',
+    name: 'Volt Quantum 3.5 Flash',
     family: 'Volt Quantum',
     family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
     params: '2B',
@@ -12067,12 +12248,14 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       try {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.models)) {
-          const exists = parsed.models.some(function(m) {
-            const k = ((m.id || '') + ' ' + (m.name || '')).toLowerCase();
-            return k.includes('3.5-core') || k.includes('3.5 core');
+          const existing = parsed.models.find(function(m) {
+            return String((m && m.id) || '').toLowerCase().includes('3.5-core');
           });
-          if (!exists) {
+          if (!existing) {
             parsed.models.unshift(Object.assign({ downloaded: false }, Q35_CORE_SINGLE));
+            raw = JSON.stringify(parsed);
+          } else if (!Array.isArray(existing.quants) || existing.quants.length < 2) {
+            existing.quants = Q35_CORE_QUANTS;
             raw = JSON.stringify(parsed);
           }
         }
@@ -12703,5 +12886,399 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 })();
 </script>
 <!-- VOLT_MATH_PLOTTER_END -->
+<!-- VOLT_LIQUID_GLASS_START -->
+<style id="volt-liquid-glass-css">
+  #uiStyleSwitch .preset-chip.lg-active{
+    background:rgba(var(--acc-rgb),.20);
+    border-color:var(--acc);
+    color:var(--acc);
+    box-shadow:0 0 0 1px rgba(var(--acc-rgb),.25) inset;
+  }
+
+  /* === LIQUID GLASS DESIGN SYSTEM (GPU-friendly CSS, zero heavy SVG filters) === */
+  body[data-ui="glass"]{
+    --lg-bg:rgba(255,255,255,.065);
+    --lg-bg-strong:rgba(20,22,27,.60);
+    --lg-bg-hi:rgba(255,255,255,.115);
+    --lg-bdr:rgba(255,255,255,.16);
+    --lg-bdr-hi:rgba(255,255,255,.32);
+    --lg-spec:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.05);
+    --lg-spec-soft:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.18);
+    --lg-shadow:0 12px 32px rgba(0,0,0,.34),0 2px 8px rgba(0,0,0,.18);
+    --lg-shadow-sm:0 6px 18px rgba(0,0,0,.22);
+    --lg-sheen:linear-gradient(152deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.03) 44%,rgba(var(--acc-rgb),.06) 100%);
+    --lg-blur:blur(22px) saturate(185%);
+    --lg-blur-sheet:blur(28px) saturate(195%);
+    --lg-ease:cubic-bezier(.22,1.24,.36,1);
+    --lg-fade:linear-gradient(to top,rgba(12,13,16,.48) 0%,rgba(12,13,16,.14) 55%,transparent 100%);
+  }
+  body.light-theme[data-ui="glass"]{
+    --lg-bg:rgba(255,255,255,.52);
+    --lg-bg-strong:rgba(255,255,255,.74);
+    --lg-bg-hi:rgba(255,255,255,.78);
+    --lg-bdr:rgba(255,255,255,.80);
+    --lg-bdr-hi:rgba(255,255,255,.96);
+    --lg-spec:inset 0 1.5px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(15,23,42,.06);
+    --lg-spec-soft:inset 0 1px 0 rgba(255,255,255,.90),inset 0 -1px 0 rgba(15,23,42,.05);
+    --lg-shadow:0 12px 32px rgba(15,23,42,.12),0 2px 8px rgba(15,23,42,.06);
+    --lg-shadow-sm:0 6px 16px rgba(15,23,42,.08);
+    --lg-sheen:linear-gradient(152deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.30) 46%,rgba(var(--acc-rgb),.08) 100%);
+    --lg-fade:linear-gradient(to top,rgba(247,247,245,.56) 0%,rgba(247,247,245,.16) 55%,transparent 100%);
+  }
+
+  /* Richer ambient backdrop so Liquid Glass refracts live accent glow */
+  body[data-ui="glass"] .vu-blob{opacity:.32}
+  body.light-theme[data-ui="glass"] .vu-blob{opacity:.20}
+  body[data-ui="glass"] .vu-ambient{filter:saturate(1.12)}
+
+  /* Floating detached translucent header */
+  body[data-ui="glass"] header{
+    height:60px;
+    padding:8px 12px 6px;
+    background:transparent;
+    z-index:5;
+  }
+  body[data-ui="glass"] .pill{
+    background:var(--lg-sheen),var(--lg-bg-strong);
+    backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec),var(--lg-shadow-sm);
+    border-radius:999px;
+    transition:transform .32s var(--lg-ease),border-color .26s ease,box-shadow .32s ease,background .26s ease;
+  }
+  body[data-ui="glass"] .pill:active{
+    transform:scale(.93);
+    border-color:rgba(var(--acc-rgb),.48);
+    box-shadow:var(--lg-spec),0 0 18px rgba(var(--acc-rgb),.26);
+  }
+  body[data-ui="glass"] header .icon-btn{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--lg-sheen),var(--lg-bg);
+    backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft),var(--lg-shadow-sm);
+    transition:transform .32s var(--lg-ease),border-color .24s ease,box-shadow .28s ease,background .24s ease;
+  }
+  body[data-ui="glass"] header .icon-btn:active{
+    transform:scale(.86);
+    background:rgba(var(--acc-rgb),.20);
+    border-color:rgba(var(--acc-rgb),.48);
+    box-shadow:var(--lg-spec),0 0 16px rgba(var(--acc-rgb),.25);
+  }
+
+  /* Transparent footer with floating liquid-glass capsule dock */
+  body[data-ui="glass"] footer{
+    background:var(--lg-fade);
+    padding:8px 12px max(14px,env(safe-area-inset-bottom));
+    position:relative;z-index:5;
+  }
+  body[data-ui="glass"] .dock,
+  body[data-ui="glass"] .va-dock{
+    background:var(--lg-sheen),var(--lg-bg-strong);
+    backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);
+    border:1px solid var(--lg-bdr-hi);
+    border-radius:30px;
+    box-shadow:var(--lg-spec),var(--lg-shadow);
+    transition:transform .38s var(--lg-ease),border-color .28s ease,box-shadow .36s ease,background .28s ease;
+  }
+  body[data-ui="glass"] .dock:focus-within,
+  body[data-ui="glass"] .va-dock:focus-within{
+    transform:translateY(-1.5px);
+    border-color:rgba(var(--acc-rgb),.60)!important;
+    box-shadow:var(--lg-spec),0 14px 36px rgba(0,0,0,.32),0 0 0 3px rgba(var(--acc-rgb),.14),0 0 24px rgba(var(--acc-rgb),.20)!important;
+  }
+  body.light-theme[data-ui="glass"] .dock:focus-within,
+  body.light-theme[data-ui="glass"] .va-dock:focus-within{
+    box-shadow:var(--lg-spec),0 14px 34px rgba(15,23,42,.14),0 0 0 3px rgba(var(--acc-rgb),.14),0 0 20px rgba(var(--acc-rgb),.16)!important;
+  }
+  body[data-ui="glass"] .attach-btn,
+  body[data-ui="glass"] .agent-btn{
+    background:var(--lg-bg-hi);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    transition:transform .34s var(--lg-ease),background .24s ease,border-color .24s ease,box-shadow .28s ease,border-radius .28s var(--lg-ease);
+  }
+  body[data-ui="glass"] .attach-btn:active,
+  body[data-ui="glass"] .agent-btn:active{
+    transform:scale(.85);
+    border-color:rgba(var(--acc-rgb),.45);
+    box-shadow:var(--lg-spec),0 0 14px rgba(var(--acc-rgb),.26);
+  }
+  body[data-ui="glass"] .agent-btn.on{
+    background:linear-gradient(145deg,var(--acc2),var(--acc));
+    color:var(--accTxt);
+    border-color:rgba(255,255,255,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(var(--acc-rgb),.36);
+  }
+  body[data-ui="glass"] .send{
+    background:linear-gradient(145deg,var(--acc2),var(--acc));
+    color:var(--accTxt);
+    border:1px solid rgba(255,255,255,.32);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.46),0 6px 18px rgba(var(--acc-rgb),.34);
+    transition:transform .32s var(--lg-ease),box-shadow .26s ease,filter .2s ease;
+  }
+  body[data-ui="glass"] .send:active{
+    transform:scale(.86);
+    filter:brightness(1.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 10px rgba(var(--acc-rgb),.42);
+  }
+
+  /* Chat bubbles, stats & inline glass pills */
+  body[data-ui="glass"] main{
+    padding-top:10px;
+    padding-bottom:26px;
+  }
+  body[data-ui="glass"] .msg-u{
+    background:linear-gradient(145deg,rgba(var(--acc-rgb),.20),rgba(var(--acc-rgb),.08)),var(--lg-bg-hi);
+    border:1px solid rgba(var(--acc-rgb),.28);
+    box-shadow:var(--lg-spec-soft),var(--lg-shadow-sm);
+    backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);
+    border-radius:24px 24px 8px 24px;
+    transition:transform .32s var(--lg-ease),border-color .22s ease;
+  }
+  body[data-ui="glass"] .msg-u:active{transform:scale(.96)}
+  body[data-ui="glass"] .spark{
+    background:var(--lg-sheen),var(--lg-bg-hi);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+  }
+  body[data-ui="glass"] .stats-bar{
+    background:var(--lg-sheen),var(--lg-bg);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    border-radius:14px;
+    padding:5px 11px;
+  }
+  body[data-ui="glass"] .think-box,
+  body[data-ui="glass"] .agent-step-box,
+  body[data-ui="glass"] .agent-strip-inner,
+  body[data-ui="glass"] .preview-bar-inner{
+    background:var(--lg-sheen),var(--lg-bg);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    border-radius:16px;
+  }
+  body[data-ui="glass"] .upd-banner{
+    background:linear-gradient(135deg,rgba(var(--acc-rgb),.22),rgba(var(--acc-rgb),.08)),var(--lg-bg-strong);
+    backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);
+    border:1px solid rgba(var(--acc-rgb),.38);
+    box-shadow:var(--lg-spec),var(--lg-shadow-sm);
+    border-radius:18px;
+  }
+
+  /* Frosted elevated sheets, drawer & action sheet */
+  body[data-ui="glass"] .sheet-bg.open,
+  body[data-ui="glass"] .drawer-bg.open,
+  body[data-ui="glass"] .msg-act-sheet.open{
+    backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%);
+  }
+  body[data-ui="glass"] .sheet,
+  body[data-ui="glass"] .msg-act-box{
+    background:var(--lg-sheen),var(--lg-bg-strong);
+    backdrop-filter:var(--lg-blur-sheet);-webkit-backdrop-filter:var(--lg-blur-sheet);
+    border-top:1px solid var(--lg-bdr-hi);
+    border-left:1px solid var(--lg-bdr);
+    border-right:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec),0 -18px 48px rgba(0,0,0,.38);
+    border-radius:32px 32px 0 0;
+  }
+  body.light-theme[data-ui="glass"] .sheet,
+  body.light-theme[data-ui="glass"] .msg-act-box{
+    box-shadow:var(--lg-spec),0 -14px 40px rgba(15,23,42,.16);
+  }
+  body[data-ui="glass"] .drawer{
+    background:var(--lg-sheen),var(--lg-bg-strong);
+    backdrop-filter:var(--lg-blur-sheet);-webkit-backdrop-filter:var(--lg-blur-sheet);
+    border-right:1px solid var(--lg-bdr-hi);
+    box-shadow:var(--lg-spec),16px 0 44px rgba(0,0,0,.34);
+  }
+  body[data-ui="glass"] .sheet-grab{
+    background:var(--txt);
+    opacity:.26;
+    width:44px;
+    height:4.5px;
+    border-radius:999px;
+  }
+
+  /* Inner glass surfaces (lightweight, no nested blur for 60fps scrolling!) */
+  body[data-ui="glass"] .card,
+  body[data-ui="glass"] .set-cat-item,
+  body[data-ui="glass"] .qm-row,
+  body[data-ui="glass"] .fam-card,
+  body[data-ui="glass"] .ver-item,
+  body[data-ui="glass"] .sd-model-row,
+  body[data-ui="glass"] .tg-field,
+  body[data-ui="glass"] .act-tile,
+  body[data-ui="glass"] .act-list,
+  body[data-ui="glass"] .arc-detail,
+  body[data-ui="glass"] .hub-prov,
+  body[data-ui="glass"] .bento-box{
+    background:var(--lg-sheen),var(--lg-bg);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+  }
+  body[data-ui="glass"] .set-cat-ico{
+    background:var(--lg-bg-hi);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+  }
+  body[data-ui="glass"] .qm-row.active,
+  body[data-ui="glass"] .chat-item.active{
+    background:linear-gradient(135deg,rgba(var(--acc-rgb),.22),rgba(var(--acc-rgb),.08)),var(--lg-bg-hi);
+    border-color:rgba(var(--acc-rgb),.44);
+    box-shadow:var(--lg-spec-soft),0 0 18px rgba(var(--acc-rgb),.14);
+  }
+  body[data-ui="glass"] .set-cat-item:active,
+  body[data-ui="glass"] .qm-row:active,
+  body[data-ui="glass"] .act-tile:active,
+  body[data-ui="glass"] .chat-item:active{
+    transform:scale(.95);
+    border-color:rgba(var(--acc-rgb),.38);
+  }
+
+  /* Controls, chips, segmented tabs, inputs & toast */
+  body[data-ui="glass"] .btn:not(.sec):not(.danger){
+    background:linear-gradient(145deg,var(--acc2),var(--acc));
+    color:var(--accTxt);
+    border:1px solid rgba(255,255,255,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 8px 22px rgba(var(--acc-rgb),.28);
+    border-radius:18px;
+  }
+  body[data-ui="glass"] .btn.sec,
+  body[data-ui="glass"] .preset-chip,
+  body[data-ui="glass"] .qm-nm-chip,
+  body[data-ui="glass"] .hub-mchip,
+  body[data-ui="glass"] .back-btn,
+  body[data-ui="glass"] .tg-copy,
+  body[data-ui="glass"] .fam-arrow,
+  body[data-ui="glass"] .agent-mini-btn{
+    background:var(--lg-bg-hi);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    border-radius:999px;
+    transition:transform .28s var(--lg-ease),background .22s ease,border-color .22s ease,box-shadow .24s ease;
+  }
+  body[data-ui="glass"] .btn.sec{border-radius:18px}
+  body[data-ui="glass"] .preset-chip:active,
+  body[data-ui="glass"] .qm-nm-chip:active,
+  body[data-ui="glass"] .hub-mchip:active{
+    transform:scale(.90);
+    border-color:rgba(var(--acc-rgb),.46);
+  }
+  body[data-ui="glass"] .sd-tabs,
+  body[data-ui="glass"] .va-tabs,
+  body[data-ui="glass"] .va-bar{
+    background:var(--lg-bg);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    border-radius:18px;
+  }
+  body[data-ui="glass"] .sd-tab.active,
+  body[data-ui="glass"] .va-tab.active{
+    background:linear-gradient(145deg,var(--acc2),var(--acc));
+    color:var(--accTxt);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 4px 12px rgba(var(--acc-rgb),.28);
+  }
+  body[data-ui="glass"] select,
+  body[data-ui="glass"] textarea.sys-inp,
+  body[data-ui="glass"] input.sys-inp{
+    background:var(--lg-bg-hi);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    border-radius:15px;
+  }
+  body[data-ui="glass"] .sw-track{
+    background:var(--lg-bg-hi);
+    border:1px solid var(--lg-bdr);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.22);
+  }
+  body[data-ui="glass"] .volt-switch input:checked + .sw-track{
+    background:linear-gradient(145deg,var(--acc2),var(--acc));
+    border-color:rgba(255,255,255,.32);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 0 12px rgba(var(--acc-rgb),.32);
+  }
+  body[data-ui="glass"] .toast{
+    background:var(--lg-sheen),var(--lg-bg-strong);
+    color:var(--txt);
+    backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);
+    border:1px solid var(--lg-bdr-hi);
+    box-shadow:var(--lg-spec),var(--lg-shadow);
+    border-radius:999px;
+  }
+  body[data-ui="glass"] .vu-notif{
+    background:var(--lg-sheen),var(--lg-bg-strong);
+    backdrop-filter:var(--lg-blur-sheet);-webkit-backdrop-filter:var(--lg-blur-sheet);
+    border:1px solid rgba(var(--acc-rgb),.36);
+    box-shadow:var(--lg-spec),var(--lg-shadow);
+  }
+  body[data-ui="glass"] #pairPickBar{
+    background:linear-gradient(135deg,rgba(var(--acc-rgb),.20),rgba(var(--acc-rgb),.08))!important;
+    border:1px solid rgba(var(--acc-rgb),.38)!important;
+    box-shadow:var(--lg-spec-soft),0 6px 18px rgba(var(--acc-rgb),.14);
+    border-radius:16px!important;
+  }
+  body[data-ui="glass"] .arc-stage{
+    background:radial-gradient(circle at 50% 24%,rgba(var(--acc-rgb),.16),transparent 62%),var(--lg-bg);
+    border:1px solid var(--lg-bdr);
+    box-shadow:var(--lg-spec-soft);
+    border-radius:24px;
+  }
+
+  /* Subtle elastic entrance for messages & respects reduced motion */
+  @media (prefers-reduced-motion: reduce){
+    body[data-ui="glass"] *{
+      transition-duration:.01ms!important;
+      animation-duration:.01ms!important;
+    }
+  }
+</style>
+<script id="volt-liquid-glass-js">
+(function initVoltLiquidGlass() {
+  const KEY = 'volt_ui_style';
+  function getStyle() {
+    try {
+      const s = localStorage.getItem(KEY);
+      return (s === 'material' || s === 'glass') ? s : 'glass';
+    } catch (_) {
+      return 'glass';
+    }
+  }
+  function syncButtons(style) {
+    const bGlass = document.getElementById('btnUiGlass');
+    const bMat = document.getElementById('btnUiMat');
+    if (bGlass) bGlass.classList.toggle('lg-active', style === 'glass');
+    if (bMat) bMat.classList.toggle('lg-active', style === 'material');
+  }
+  function applyStyle(style, notify) {
+    const clean = (style === 'material') ? 'material' : 'glass';
+    if (document.body) {
+      if (clean === 'glass') document.body.setAttribute('data-ui', 'glass');
+      else document.body.removeAttribute('data-ui');
+    }
+    try { localStorage.setItem(KEY, clean); } catch (_) {}
+    syncButtons(clean);
+    if (notify && typeof showToast === 'function') {
+      showToast(clean === 'glass' ? 'Стиль: Liquid Glass' : 'Стиль: Material You');
+    }
+  }
+  window.setVoltUiStyle = function(style) { applyStyle(style, true); };
+  window.syncUiStyleButtons = function() { syncButtons(getStyle()); };
+
+  // Apply immediately (Liquid Glass is default; Material You stays untouched when chosen)
+  applyStyle(getStyle(), false);
+
+  // Re-sync switcher buttons whenever opening UI settings
+  if (typeof window.openSettingsSection === 'function' && !window.__VOLT_LG_HOOKED__) {
+    window.__VOLT_LG_HOOKED__ = true;
+    const _origOpenSet = window.openSettingsSection;
+    window.openSettingsSection = function(secId, title) {
+      const r = _origOpenSet.apply(this, arguments);
+      if (secId === 'ui') syncButtons(getStyle());
+      return r;
+    };
+  }
+})();
+</script>
+<!-- VOLT_LIQUID_GLASS_END -->
 </body>
 </html>

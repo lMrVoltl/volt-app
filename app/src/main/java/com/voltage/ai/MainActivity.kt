@@ -1853,7 +1853,114 @@ class MainActivity : AppCompatActivity() {
 
         private fun getFallbackCatalogJson(): String {
             return """{
-              "models": [{"id":"qwen3-1.7b-q4_0","name":"Qwen3 1.7B (Q4_0)","base_model":"Qwen3-1.7B","family":"Qwen3","params":"1.7B • Q4_0","size_mb":1260,"min_free_ram_mb":1800,"coder":true,"description":"Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf"},{"id":"qwen3-4b-q4_0","name":"Qwen3 4B (Q4_0)","base_model":"Qwen3-4B","family":"Qwen3","params":"4B • Q4_0","size_mb":2440,"min_free_ram_mb":3200,"coder":true,"description":"Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf"},
+              "models": [
+                {
+                  "id": "volt-quantum-3.5-core",
+                  "name": "Volt Quantum 3.5 Core",
+                  "family": "Volt Quantum",
+                  "version": "3.5 Core (4B)",
+                  "family_desc": "Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.",
+                  "params": "4B",
+                  "tier": "Core 4B",
+                  "base_model": "Qwen3.5-4B",
+                  "size_mb": 2450,
+                  "min_free_ram_mb": 3400,
+                  "vision": false,
+                  "thinking": true,
+                  "tags": ["code", "agent", "think", "volt"],
+                  "description": "Флагманская локальная модель VOLTAGE (Qwen 3.5 4B): автономный агент, сложный код и интерактивная графика volt-viz. Выбор квантизации: Q4_0 (быстрее) или Q4_K_M (точнее).",
+                  "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf",
+                  "mmproj_url": "",
+                  "quants": [
+                    {
+                      "id": "Q4_0",
+                      "label": "Q4_0",
+                      "badge": "Быстрая",
+                      "size_mb": 2450,
+                      "desc": "Максимальная скорость на ARM CPU (KleidiAI) и меньше расход RAM.",
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf"
+                    },
+                    {
+                      "id": "Q4_K_M",
+                      "label": "Q4_K_M",
+                      "badge": "Качество",
+                      "size_mb": 2740,
+                      "desc": "Выше точность кода, агентных шагов и векторной графики volt-viz.",
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf"
+                    }
+                  ]
+                },
+                {
+                  "id": "volt-quantum-3.5-flash",
+                  "name": "Volt Quantum 3.5 Flash",
+                  "family": "Volt Quantum",
+                  "version": "3.5 Flash (2B)",
+                  "family_desc": "Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.",
+                  "params": "2B",
+                  "tier": "Flash 2B",
+                  "base_model": "Qwen3.5-2B",
+                  "size_mb": 1179,
+                  "min_free_ram_mb": 1800,
+                  "vision": false,
+                  "thinking": true,
+                  "tags": ["fast", "code", "think", "volt"],
+                  "description": "Быстрая модель нового поколения от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): volt-viz, <search> и режим «Максимум». Выбор квантизации: Q4_0 или Q4_K_M.",
+                  "download_url": "https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf",
+                  "mmproj_url": "",
+                  "quants": [
+                    {
+                      "id": "Q4_0",
+                      "label": "Q4_0",
+                      "badge": "Быстрая",
+                      "size_mb": 1179,
+                      "desc": "Максимальная скорость генерации на ARM CPU (KleidiAI) и OpenCL.",
+                      "download_url": "https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf"
+                    },
+                    {
+                      "id": "Q4_K_M",
+                      "label": "Q4_K_M",
+                      "badge": "Качество",
+                      "size_mb": 1262,
+                      "desc": "Выше точность кода, логики и volt-viz (+83 МБ).",
+                      "download_url": "https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_K_M.gguf"
+                    }
+                  ]
+                },
+                {
+                  "id": "qwen35-0.8b-draft",
+                  "name": "Qwen3.5 0.8B (Draft)",
+                  "family": "Draft-модели (Ускорители)",
+                  "version": "Qwen3.5-0.8B (Q4_0)",
+                  "family_desc": "Компактные модели-черновики для связки спекулятивного декодирования (ускоряют генерацию без потери качества).",
+                  "params": "0.8B • Q4_0",
+                  "base_model": "Qwen3.5-0.8B",
+                  "size_mb": 484,
+                  "min_free_ram_mb": 900,
+                  "vision": false,
+                  "is_draft": true,
+                  "tags": ["fast", "draft"],
+                  "description": "Draft-ускоритель для Volt Quantum 3.5 Core / Flash (Q4_0, 484 МБ). После скачивания появляется в «Быстром выборе» и связке.",
+                  "download_url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf",
+                  "mmproj_url": ""
+                },
+                {
+                  "id": "qwen3-0.6b-draft",
+                  "name": "Qwen3 0.6B (Draft)",
+                  "family": "Draft-модели (Ускорители)",
+                  "version": "Qwen3-0.6B (Q4_0)",
+                  "family_desc": "Компактные модели-черновики для связки спекулятивного декодирования (ускоряют генерацию без потери качества).",
+                  "params": "0.6B • Q4_0",
+                  "base_model": "Qwen3-0.6B",
+                  "size_mb": 365,
+                  "min_free_ram_mb": 700,
+                  "vision": false,
+                  "is_draft": true,
+                  "tags": ["fast", "draft"],
+                  "description": "Draft-ускоритель для семейства Qwen 3 (Q4_0, 365 МБ). После скачивания появляется в «Быстром выборе» и связке.",
+                  "download_url": "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf",
+                  "mmproj_url": ""
+                },
+                {"id":"qwen3-1.7b-q4_0","name":"Qwen3 1.7B (Q4_0)","base_model":"Qwen3-1.7B","family":"Qwen3","params":"1.7B • Q4_0","size_mb":1260,"min_free_ram_mb":1800,"coder":true,"description":"Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf"},{"id":"qwen3-4b-q4_0","name":"Qwen3 4B (Q4_0)","base_model":"Qwen3-4B","family":"Qwen3","params":"4B • Q4_0","size_mb":2440,"min_free_ram_mb":3200,"coder":true,"description":"Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf"},
                 {
                   "id": "olmoe-1b-7b-instruct",
                   "family": "OLMoE 7B (MoE)",
@@ -2065,28 +2172,59 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        private fun canonicalDraftFileName(id: String): String? = when (id) {
+            "qwen35-0.8b-draft", "qwen35-0.8b" -> "Qwen3.5-0.8B-Q4_0.gguf"
+            "qwen3-0.6b-draft", "qwen3-0.6b" -> "Qwen3-0.6B-Q4_0.gguf"
+            else -> null
+        }
+
+        private fun collectModelFileNames(m: JSONObject): List<String> {
+            val names = LinkedHashSet<String>()
+            val dlUrl = m.optString("download_url", "")
+            val origFileName = dlUrl.substringAfterLast("/").substringBefore("?")
+            if (origFileName.endsWith(".gguf")) names.add(origFileName)
+            canonicalDraftFileName(m.optString("id", ""))?.let { names.add(it) }
+            val quants = m.optJSONArray("quants")
+            if (quants != null) {
+                for (qIdx in 0 until quants.length()) {
+                    val qo = quants.optJSONObject(qIdx) ?: continue
+                    val qfn = qo.optString("filename", "")
+                    if (qfn.endsWith(".gguf")) names.add(qfn)
+                    listOf("download_url", "url").forEach { key ->
+                        val qu = qo.optString(key, "").substringAfterLast("/").substringBefore("?")
+                        if (qu.endsWith(".gguf")) names.add(qu)
+                    }
+                }
+            }
+            return names.toList()
+        }
+
+        private fun findCatalogModelFile(m: JSONObject, scanDirs: List<File>): File {
+            val id = m.optString("id", "")
+            var file = resolveModelFile("$id.gguf")
+            if (file.exists() && file.length() > 50_000_000L) return file
+            for (name in collectModelFileNames(m)) {
+                for (d in scanDirs) {
+                    val cand = File(d, name)
+                    if (cand.exists() && cand.length() > 50_000_000L) {
+                        return cand
+                    }
+                }
+            }
+            return file
+        }
+
         private fun buildCatalogPayload(rawJsonStr: String, isOnline: Boolean): String {
             val json = JSONObject(rawJsonStr)
             json.put("online", isOnline)
             val models = json.getJSONArray("models")
             val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val scanDirs = listOfNotNull(modelsDir(), dlRoot)
+            val scanDirs = listOfNotNull(modelsDir(), File(dlRoot, "VoltModels"), dlRoot)
 
             for (i in 0 until models.length()) {
                 val m = models.getJSONObject(i)
                 val id = m.getString("id")
-                val dlUrl = m.optString("download_url", "")
-                val origFileName = dlUrl.substringAfterLast("/").substringBefore("?")
-                var file = resolveModelFile("$id.gguf")
-                if (!file.exists() && origFileName.endsWith(".gguf")) {
-                    for (d in scanDirs) {
-                        val cand = File(d, origFileName)
-                        if (cand.exists() && cand.length() > 50_000_000L) {
-                            file = cand
-                            break
-                        }
-                    }
-                }
+                val file = findCatalogModelFile(m, scanDirs)
                 val hasMmproj = m.optString("mmproj_url", "").isNotEmpty()
                 val origMmName = m.optString("mmproj_url", "").substringAfterLast("/").substringBefore("?")
                 var mmFile = resolveModelFile("$id-mmproj.gguf")
@@ -2179,6 +2317,28 @@ class MainActivity : AppCompatActivity() {
                 if (f2.exists()) f2.delete()
                 if (d1.exists()) d1.delete()
                 if (d2.exists()) d2.delete()
+                val p1 = File(modelsDir(), "$id.gguf.part")
+                if (p1.exists()) p1.delete()
+                canonicalDraftFileName(id)?.let { dfName ->
+                    val df = File(modelsDir(), dfName)
+                    val dp = File(modelsDir(), "$dfName.part")
+                    if (df.exists()) df.delete()
+                    if (dp.exists()) dp.delete()
+                }
+                try {
+                    val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
+                    for (i in 0 until fbArr.length()) {
+                        val item = fbArr.getJSONObject(i)
+                        if (item.getString("id") == id) {
+                            collectModelFileNames(item).forEach { nm ->
+                                val cf = File(modelsDir(), nm)
+                                val cp = File(modelsDir(), "$nm.part")
+                                if (cf.exists()) cf.delete()
+                                if (cp.exists()) cp.delete()
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
                 true
             } catch (_: Exception) {
                 false
@@ -2190,7 +2350,8 @@ class MainActivity : AppCompatActivity() {
             thread {
                 try {
                     val dir = modelsDir()
-                    val target = File(dir, "$id.gguf")
+                    val targetName = canonicalDraftFileName(id) ?: "$id.gguf"
+                    val target = File(dir, targetName)
                     if (mmprojUrl.isNotEmpty()) {
                         downloadSingleFile(urlStr, target, 0, 65, id)
                         val mmTarget = File(dir, "$id-mmproj.gguf")
@@ -2273,18 +2434,31 @@ class MainActivity : AppCompatActivity() {
 
         private fun findDraftFile(fileName: String): File {
             val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val primary = File(modelsDir(), fileName)
-            if (primary.exists() && primary.length() > 50_000_000L) return primary
-            val alt = File(dlRoot, fileName)
-            if (alt.exists() && alt.length() > 50_000_000L) return alt
-            return primary
+            val altNames = listOfNotNull(
+                fileName,
+                when (fileName) {
+                    "Qwen3.5-0.8B-Q4_0.gguf" -> "qwen35-0.8b-draft.gguf"
+                    "Qwen3-0.6B-Q4_0.gguf" -> "qwen3-0.6b-draft.gguf"
+                    else -> null
+                }
+            )
+            val dirs = listOfNotNull(modelsDir(), File(dlRoot, "VoltModels"), dlRoot)
+            for (nm in altNames) {
+                for (d in dirs) {
+                    val f = File(d, nm)
+                    if (f.exists() && f.length() > 50_000_000L) return f
+                }
+            }
+            return File(modelsDir(), fileName)
         }
 
         @JavascriptInterface
         fun setDraftModelMode(mode: String) {
-            val clean = mode.trim().lowercase()
-            draftModelMode = when (clean) {
-                "auto", "qwen35-0.8b", "qwen3-0.6b", "off" -> clean
+            val raw = mode.trim()
+            val clean = raw.lowercase()
+            draftModelMode = when {
+                clean == "auto" || clean == "qwen35-0.8b" || clean == "qwen3-0.6b" || clean == "off" -> clean
+                raw.startsWith("id:") && raw.length > 3 -> raw
                 else -> "off"
             }
         }
@@ -2643,7 +2817,7 @@ class MainActivity : AppCompatActivity() {
         fun loadModel(id: String, threads: Int, nCtx: Int) {
             thread {
                 val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                val scanDirs = listOfNotNull(modelsDir(), dlRoot)
+                val scanDirs = listOfNotNull(modelsDir(), File(dlRoot, "VoltModels"), dlRoot)
                 var file = resolveModelFile("$id.gguf")
                 var mmFile = resolveModelFile("$id-mmproj.gguf")
 
@@ -2652,11 +2826,10 @@ class MainActivity : AppCompatActivity() {
                     for (i in 0 until fbArr.length()) {
                         val item = fbArr.getJSONObject(i)
                         if (item.getString("id") == id) {
-                            val origName = item.optString("download_url", "").substringAfterLast("/").substringBefore("?")
-                            val origMm = item.optString("mmproj_url", "").substringAfterLast("/").substringBefore("?")
-                            if (!file.exists() && origName.endsWith(".gguf")) {
-                                scanDirs.firstOrNull { File(it, origName).exists() }?.let { file = File(it, origName) }
+                            if (!file.exists() || file.length() <= 50_000_000L) {
+                                file = findCatalogModelFile(item, scanDirs)
                             }
+                            val origMm = item.optString("mmproj_url", "").substringAfterLast("/").substringBefore("?")
                             if (!mmFile.exists() && origMm.endsWith(".gguf")) {
                                 scanDirs.firstOrNull { File(it, origMm).exists() }?.let { mmFile = File(it, origMm) }
                             }
@@ -2677,10 +2850,27 @@ class MainActivity : AppCompatActivity() {
                 if (offloadCode != 0) {
                     try { guardFile.writeText(computeBackendMode) } catch (_: Throwable) {}
                 }
-                val draftPath = when (draftModelMode) {
-                    "qwen35-0.8b" -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
-                    "qwen3-0.6b" -> findDraftFile("Qwen3-0.6B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
-                    "auto" -> {
+                val draftPath = when {
+                    draftModelMode == "qwen35-0.8b" -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
+                    draftModelMode == "qwen3-0.6b" -> findDraftFile("Qwen3-0.6B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
+                    draftModelMode.startsWith("id:") -> {
+                        val dId = draftModelMode.removePrefix("id:").trim()
+                        val canon = canonicalDraftFileName(dId)
+                        var dFile = if (canon != null) findDraftFile(canon) else resolveModelFile("$dId.gguf")
+                        if (!dFile.exists() || dFile.length() <= 50_000_000L) {
+                            try {
+                                val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
+                                for (i in 0 until fbArr.length()) {
+                                    val item = fbArr.getJSONObject(i)
+                                    if (item.getString("id") == dId) {
+                                        dFile = findCatalogModelFile(item, scanDirs)
+                                    }
+                                }
+                            } catch (_: Exception) {}
+                        }
+                        if (dFile.exists() && dFile.length() > 50_000_000L) dFile.absolutePath else ""
+                    }
+                    draftModelMode == "auto" -> {
                         val lowId = (id + " " + file.name).lowercase()
                         val cand = when {
                             lowId.contains("3.5") || lowId.contains("qwen35") || lowId.contains("qwen3.5") -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf")
