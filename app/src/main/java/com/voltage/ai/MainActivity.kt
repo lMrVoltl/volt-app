@@ -708,6 +708,38 @@ class MainActivity : AppCompatActivity() {
             .followSslRedirects(true)
             .build()
 
+        fun finalizePartFile(): Boolean {
+            if (!tmp.exists()) return false
+            if (target.exists() && !target.delete()) {
+                throw Exception("Не удалось перезаписать ${target.name}")
+            }
+            if (tmp.renameTo(target)) return true
+            val free = target.parentFile?.usableSpace ?: 0L
+            if (free > 0L && free < tmp.length() + 16L * 1024L * 1024L) {
+                throw Exception("Недостаточно места для сохранения ${target.name}")
+            }
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+            return true
+        }
+
+        fun fetchExpectedSize(): Long {
+            return try {
+                val headReq = Request.Builder()
+                    .url(urlStr)
+                    .head()
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) VoltAI/3.0")
+                    .build()
+                dlClient.newCall(headReq).execute().use { hResp ->
+                    if (hResp.isSuccessful) {
+                        hResp.header("Content-Length")?.trim()?.toLongOrNull() ?: -1L
+                    } else -1L
+                }
+            } catch (_: Exception) {
+                -1L
+            }
+        }
+
         while (attempt < maxAttempts) {
             attempt++
             try {
@@ -719,15 +751,20 @@ class MainActivity : AppCompatActivity() {
 
                 dlClient.newCall(reqBuilder.build()).execute().use { resp ->
                     if (resp.code == 416) {
-                        val rangeTotal = resp.header("Content-Range")
+                        var rangeTotal = resp.header("Content-Range")
                             ?.substringAfter("/", "")
                             ?.trim()
                             ?.toLongOrNull() ?: -1L
+                        // HuggingFace Xet/CDN returns HTTP 416 without Content-Range when file is already 100% downloaded.
+                        if (rangeTotal <= 0L) {
+                            rangeTotal = fetchExpectedSize()
+                        }
                         if (rangeTotal > 0L && downloaded == rangeTotal) {
-                            if (target.exists()) target.delete()
-                            if (!tmp.renameTo(target)) {
-                                tmp.copyTo(target, overwrite = true)
-                                tmp.delete()
+                            finalizePartFile()
+                            val qId = JSONObject.quote(id)
+                            val donePct = progressStart + progressSpan
+                            runOnUiThread {
+                                webView.evaluateJavascript("$jsProgressFn($qId, $donePct)", null)
                             }
                             return
                         }
@@ -737,8 +774,16 @@ class MainActivity : AppCompatActivity() {
                     }
                     if (!resp.isSuccessful && resp.code != 206) throw Exception("HTTP ${resp.code}")
 
-                    val appendMode = (resp.code == 206 && downloaded > 0L)
-                    if (!appendMode) downloaded = 0L
+                    var appendMode = (resp.code == 206 && downloaded > 0L)
+                    if (appendMode) {
+                        val cr = resp.header("Content-Range")?.trim()
+                        if (cr != null && !cr.startsWith("bytes $downloaded-")) {
+                            appendMode = false
+                            downloaded = 0L
+                        }
+                    } else {
+                        downloaded = 0L
+                    }
                     val contentLen = resp.body?.contentLength() ?: -1L
                     val total = if (contentLen > 0L) downloaded + contentLen else -1L
                     val input = resp.body?.byteStream() ?: throw Exception("Пустой поток")
@@ -751,7 +796,8 @@ class MainActivity : AppCompatActivity() {
                             output.write(buf, 0, r)
                             downloaded += r
                             if (total > 0L) {
-                                val pct = progressStart + ((downloaded * progressSpan) / total).toInt()
+                                val pct = (progressStart + ((downloaded * progressSpan) / total).toInt())
+                                    .coerceIn(progressStart, progressStart + progressSpan)
                                 if (pct != lastPct) {
                                     lastPct = pct
                                     val qId = JSONObject.quote(id)
@@ -764,16 +810,19 @@ class MainActivity : AppCompatActivity() {
                         output.flush()
                     }
                     if (total > 0L && downloaded < total) throw Exception("Неполная загрузка: $downloaded / $total")
+                    if (total > 0L && downloaded > total) {
+                        val badLen = downloaded
+                        if (tmp.exists()) tmp.delete()
+                        downloaded = 0L
+                        throw Exception("Размер файла превысил ожидаемый ($badLen > $total)")
+                    }
                 }
 
-                if (target.exists()) target.delete()
-                if (!tmp.renameTo(target)) {
-                    tmp.copyTo(target, overwrite = true)
-                    tmp.delete()
-                }
+                finalizePartFile()
                 return
             } catch (e: Exception) {
-                if (e.message?.contains("HTTP 404") == true || e.message?.contains("HTTP 403") == true) throw e
+                val msg = e.message ?: ""
+                if (msg.contains("HTTP 404") || msg.contains("HTTP 403") || msg.contains("Недостаточно места")) throw e
                 if (attempt >= maxAttempts) throw e
                 try { Thread.sleep(1500L) } catch (_: Exception) {}
             }

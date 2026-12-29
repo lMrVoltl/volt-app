@@ -499,14 +499,26 @@ def download_quant(model_name: str, quant: dict) -> Path:
 
         except urllib.error.HTTPError as e:
             if e.code == 416:
+                expected_total = -1
                 content_range = e.headers.get("Content-Range", "")
                 if "/" in content_range:
                     total_str = content_range.rsplit("/", 1)[-1].strip()
-                    if total_str.isdigit() and downloaded == int(total_str):
-                        tmp.rename(dst)
-                        console.print(f"[{C_OK}]✅ Скачано:[/] {dst}")
-                        time.sleep(0.8)
-                        return dst
+                    if total_str.isdigit():
+                        expected_total = int(total_str)
+                if expected_total <= 0:
+                    try:
+                        hreq = urllib.request.Request(quant["url"], method="HEAD", headers={"User-Agent": "VoltCLI/3.0"})
+                        with urllib.request.urlopen(hreq, timeout=20) as hresp:
+                            cl = hresp.headers.get("Content-Length", "").strip()
+                            if cl.isdigit():
+                                expected_total = int(cl)
+                    except Exception:
+                        pass
+                if expected_total > 0 and downloaded == expected_total:
+                    tmp.rename(dst)
+                    console.print(f"[{C_OK}]✅ Скачано:[/] {dst}")
+                    time.sleep(0.8)
+                    return dst
                 if tmp.exists():
                     tmp.unlink()
                 if attempt >= max_attempts:
