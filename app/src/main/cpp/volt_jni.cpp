@@ -49,6 +49,17 @@ static std::atomic<int> g_draft_state{0};       // 0=off, 1=active, 2=vocab_mism
 static std::atomic<int> g_draft_drafted{0};
 static std::atomic<int> g_draft_accepted{0};
 static std::atomic<int> g_last_draft_prefill_ms{0};
+static std::string g_last_load_error;
+
+static void volt_set_last_load_error(const std::string& msg) {
+    std::lock_guard<std::mutex> lk(g_backend_mtx);
+    g_last_load_error = msg;
+}
+
+static std::string volt_get_last_load_error() {
+    std::lock_guard<std::mutex> lk(g_backend_mtx);
+    return g_last_load_error;
+}
 
 template <typename T, typename = void>
 struct volt_has_n_rs_seq : std::false_type {};
@@ -680,6 +691,19 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
                         if (g_ctx) kvLabel = "F16";
                     }
                 }
+                if (!g_ctx && !draftReqPath.empty()) {
+                    // Fallback: retry with smaller n_rs_seq (8), then without snapshots (0) so main model still loads
+                    auto cp8 = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                    volt_try_enable_n_rs_seq(cp8, 8);
+                    g_ctx = llama_init_from_model(g_model, cp8);
+                    if (g_ctx) kvLabel = "Q8_0";
+                }
+                if (!g_ctx && !draftReqPath.empty()) {
+                    auto cp0 = makeCpuCtxParams(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+                    volt_try_enable_n_rs_seq(cp0, 0);
+                    g_ctx = llama_init_from_model(g_model, cp0);
+                    if (g_ctx) kvLabel = "Q8_0";
+                }
                 if (g_ctx) {
                     const std::string cpuTag = "CPU " + std::to_string(decodeThreads) + "/" + std::to_string(safeThreads) + "t [KV:" + kvLabel + "]";
                     volt_set_active_backend(wantGpu
@@ -688,6 +712,8 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
                 }
             }
             if (!g_ctx) {
+                if (!g_model) volt_set_last_load_error("файл модели не открылся (битый .gguf или мало RAM)");
+                else volt_set_last_load_error("не удалось создать контекст (уменьши окно контекста или выключи Draft)");
                 if (wantGpu) {
                     if (!failLog.empty()) volt_set_active_backend("CPU (fallback: " + failLog + ")");
                     else volt_set_active_backend("CPU (no GPU dev)");
@@ -701,6 +727,7 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
         if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
         if (g_model) { llama_model_free(g_model); g_model = nullptr; }
         volt_set_active_backend("CPU (exception)");
+        volt_set_last_load_error("внутренняя ошибка при загрузке модели");
     }
 
     g_logging_load.store(false, std::memory_order_relaxed);
@@ -708,8 +735,12 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
     if (!g_model || !g_ctx) {
         if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
         if (g_model) { llama_model_free(g_model); g_model = nullptr; }
+        if (volt_get_last_load_error().empty()) {
+            volt_set_last_load_error("модель не загрузилась в RAM");
+        }
         return JNI_FALSE;
     }
+    volt_set_last_load_error("");
 
     if (jmmproj != nullptr) {
         const char* mmpath = env->GetStringUTFChars(jmmproj, nullptr);
@@ -821,7 +852,26 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
 ) {
     g_stop = false;
     std::lock_guard<std::mutex> lock(g_llama_mtx);
-    if (!g_model || !g_ctx) return;
+    if (!g_model || !g_ctx) {
+        jclass eCls = env->GetObjectClass(thiz);
+        jmethodID eOnTok = env->GetMethodID(eCls, "onNativeToken", "(Ljava/lang/String;)V");
+        env->DeleteLocalRef(eCls);
+        if (!env->ExceptionCheck() && eOnTok) {
+            std::string why = volt_get_last_load_error();
+            std::string msg = why.empty()
+                ? "[Модель не загружена в RAM — выбери её сверху]"
+                : ("[Модель не загружена: " + why + "]");
+            jstring jm = env->NewStringUTF(msg.c_str());
+            if (jm) {
+                env->CallVoidMethod(thiz, eOnTok, jm);
+                env->DeleteLocalRef(jm);
+                if (env->ExceptionCheck()) env->ExceptionClear();
+            }
+        } else if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
+        return;
+    }
 
     jclass cls = env->GetObjectClass(thiz);
     jmethodID onToken = env->GetMethodID(cls, "onNativeToken", "(Ljava/lang/String;)V");
@@ -1505,4 +1555,10 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_voltage_ai_MainActivity_nativeGetBackendInfo(JNIEnv* env, jobject) {
     std::string backend = volt_get_active_backend();
     return env->NewStringUTF(backend.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_voltage_ai_MainActivity_nativeGetLastLoadError(JNIEnv* env, jobject) {
+    std::string err = volt_get_last_load_error();
+    return env->NewStringUTF(err.c_str());
 }

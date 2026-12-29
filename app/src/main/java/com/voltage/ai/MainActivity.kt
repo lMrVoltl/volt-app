@@ -261,12 +261,14 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var ngramEnabled: Boolean = true
     @Volatile private var kvCacheMode: String = "auto"
     @Volatile private var draftModelMode: String = "off"
+    @Volatile private var lastLoadErrorKt: String = ""
 
     external fun nativeLoadModel(path: String, mmprojPath: String, threads: Int, nCtx: Int, nGpuLayers: Int): Boolean
     external fun nativeGenerate(prompt: String, sysPrompt: String, rgbBytes: ByteArray?, imgW: Int, imgH: Int, temp: Float, topP: Float, maxTokens: Int)
     external fun nativeStop()
     external fun nativeUnloadModel()
     external fun nativeGetBackendInfo(): String
+    external fun nativeGetLastLoadError(): String
     external fun nativeSetNgramEnabled(enabled: Boolean)
     external fun nativeSetKvCacheMode(mode: Int)
     external fun nativeSetDraftModelPath(path: String)
@@ -2690,11 +2692,32 @@ class MainActivity : AppCompatActivity() {
                     else -> ""
                 }
                 try { nativeSetDraftModelPath(draftPath) } catch (_: Throwable) {}
-                val ok = file.exists() && nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
+                val ok = if (!file.exists()) {
+                    lastLoadErrorKt = "файл модели не найден (${file.name})"
+                    false
+                } else if (file.length() < 50_000_000L) {
+                    lastLoadErrorKt = "файл модели повреждён или недокачан (${file.name})"
+                    false
+                } else {
+                    lastLoadErrorKt = ""
+                    val loaded = nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
+                    if (!loaded) {
+                        lastLoadErrorKt = try { nativeGetLastLoadError() } catch (_: Throwable) { "" }
+                            .ifBlank { "не удалось загрузить модель в RAM" }
+                    }
+                    loaded
+                }
                 try { if (guardFile.exists()) guardFile.delete() } catch (_: Throwable) {}
                 isModelLoaded = ok
                 val qId = JSONObject.quote(id)
                 runOnUiThread { webView.evaluateJavascript("window.onModelLoaded($qId, $ok)", null) }
+            }
+        }
+
+        @JavascriptInterface
+        fun getLastLoadError(): String {
+            return lastLoadErrorKt.ifBlank {
+                try { nativeGetLastLoadError() } catch (_: Throwable) { "" }
             }
         }
 

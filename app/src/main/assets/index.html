@@ -1917,6 +1917,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <h3>Быстрый выбор</h3>
       <div class="qm-head-tools">
+        <button type="button" class="qm-nm-chip" id="quickDraftBtn" onclick="toggleQuickDraftMode()" title="Включить/выключить связку с Draft-моделью"><span>⚡</span> <span id="quickDraftLbl">Связка</span></button>
         <button type="button" class="qm-nm-chip" id="quickNmBtn" onclick="toggleModelNamingMode()" title="Переключить стиль названий"><svg class="v-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg> <span>Volt</span></button>
         <span id="ramChip" style="font-size:11.5px;color:var(--sub)"></span>
       </div>
@@ -2414,6 +2415,7 @@
           <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
             <button type="button" class="preset-chip" id="btnDraftQ35" onclick="onDraftChipClick('qwen35-0.8b')">Скачать Qwen3.5-0.8B</button>
             <button type="button" class="preset-chip" id="btnDraftQ3" onclick="onDraftChipClick('qwen3-0.6b')">Скачать Qwen3-0.6B</button>
+            <button type="button" class="preset-chip" id="btnDraftApplyBoth" onclick="applyAndLoadDraftPair()" style="border-color:var(--acc);color:var(--acc)">⚡ Загрузить связку</button>
           </div>
           <div id="draftDlWrap" style="display:none;margin-top:8px">
             <div style="height:5px;border-radius:999px;background:var(--surf2);overflow:hidden">
@@ -3635,7 +3637,10 @@ function activateModel(id) {
   const m = models.find(x => x.id === id);
   if (!m) return;
   pendingModelId = id;
-  document.getElementById('curModelName').innerText = 'Загрузка ' + m.name + '...';
+  let dm = 'off';
+  try { dm = localStorage.getItem('volt_draft_mode') || 'off'; } catch (_) {}
+  const pairHint = dm !== 'off' ? ' + Draft...' : '...';
+  document.getElementById('curModelName').innerText = 'Загрузка ' + m.name + pairHint;
   closeSheets();
   VoltAndroid.loadModel(id, cfg.threads, cfg.ctx);
 }
@@ -3648,8 +3653,19 @@ window.onModelLoaded = (id, ok) => {
     renderCurrentChat(false);
     renderModels();
     showToast(m.name + ' загружена');
-  } else if (!activeId) {
-    document.getElementById('curModelName').innerText = 'Ошибка загрузки в RAM';
+  } else {
+    activeId = null;
+    let errMsg = '';
+    try {
+      if (window.VoltAndroid && VoltAndroid.getLastLoadError) {
+        errMsg = VoltAndroid.getLastLoadError() || '';
+      }
+    } catch (_) {}
+    document.getElementById('curModelName').innerText = 'Ошибка загрузки';
+    renderModels();
+    if (typeof showToast === 'function') {
+      showToast('Не удалось загрузить ' + (m ? m.name : id) + (errMsg ? ': ' + errMsg : ''));
+    }
   }
 };
 
@@ -8985,6 +9001,15 @@ setTimeout(updateMcpBtnBadge, 350);
   }
 
   function refreshDraftUi(stOpt) {
+    const qBtn = document.getElementById('quickDraftBtn');
+    const qLbl = document.getElementById('quickDraftLbl');
+    if (qBtn) {
+      const on = draftMode !== 'off';
+      qBtn.style.borderColor = on ? 'var(--acc)' : '';
+      qBtn.style.color = on ? 'var(--acc)' : '';
+      qBtn.style.background = on ? 'rgba(var(--acc-rgb),.14)' : '';
+      if (qLbl) qLbl.innerText = on ? 'Связка Вкл' : 'Связка';
+    }
     const sel = document.getElementById('setDraftMode');
     if (sel) sel.value = draftMode;
     const b35 = document.getElementById('btnDraftQ35');
@@ -9039,9 +9064,36 @@ setTimeout(updateMcpBtnBadge, 350);
     } else if ((draftMode === 'qwen35-0.8b' && !has35) || (draftMode === 'qwen3-0.6b' && !has3) || (draftMode === 'auto' && !has35 && !has3)) {
       dEl.innerText = 'Скачай подходящую draft-модель выше и перезагрузи основную';
     } else {
-      dEl.innerText = 'Выбрано (' + draftMode + ') — перезагрузи модель для активации';
+      dEl.innerText = 'Выбрано (' + draftMode + ') — нажми «⚡ Загрузить связку»';
     }
   }
+
+  window.toggleQuickDraftMode = function() {
+    const next = (draftMode === 'off') ? 'auto' : 'off';
+    window.onDraftModeChange(next);
+    if (typeof activeId !== 'undefined' && activeId && !String(activeId).startsWith('cloud:')) {
+      if (typeof activateModel === 'function') activateModel(activeId);
+    } else if (next !== 'off' && typeof showToast === 'function') {
+      showToast('Связка Вкл — теперь выбери основную модель ниже');
+    }
+  };
+
+  window.applyAndLoadDraftPair = function() {
+    if (draftMode === 'off') {
+      window.onDraftModeChange('auto');
+    }
+    const targetId = (typeof activeId !== 'undefined' && activeId && !String(activeId).startsWith('cloud:'))
+      ? activeId
+      : (typeof pendingModelId !== 'undefined' && pendingModelId && !String(pendingModelId).startsWith('cloud:') ? pendingModelId : '');
+    if (targetId && typeof activateModel === 'function') {
+      if (typeof closeSheets === 'function') closeSheets();
+      activateModel(targetId);
+    } else {
+      if (typeof closeSheets === 'function') closeSheets();
+      if (typeof openSheet === 'function') openSheet('modelSheet');
+      if (typeof showToast === 'function') showToast('Выбери основную модель для загрузки связки');
+    }
+  };
 
   window.onDraftModeChange = function(val) {
     draftMode = (val === 'auto' || val === 'qwen35-0.8b' || val === 'qwen3-0.6b') ? val : 'off';
