@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -101,6 +102,31 @@ class MainActivity : AppCompatActivity() {
         if (err != null) android.util.Log.w("VoltAI/$tag", msg, err)
         else android.util.Log.w("VoltAI/$tag", msg)
     }
+    @Volatile private var isActivityVisible = true
+    @Volatile private var isActivityDestroyed = false
+    private val uiHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val uiTokenLock = Any()
+    private val uiTokenBuf = StringBuilder()
+    @Volatile private var uiFlushScheduled = false
+    private val uiFlushRunnable = Runnable { flushUiTokens() }
+    private fun evalJs(script: String) {
+        if (isActivityDestroyed || !::webView.isInitialized) return
+        runOnUiThread {
+            if (isActivityDestroyed || !::webView.isInitialized) return@runOnUiThread
+            try { webView.evaluateJavascript(script, null) } catch (_: Throwable) {}
+        }
+    }
+    private fun flushUiTokens() {
+        val chunk: String
+        synchronized(uiTokenLock) {
+            uiFlushScheduled = false
+            if (uiTokenBuf.isEmpty()) return
+            chunk = uiTokenBuf.toString()
+            uiTokenBuf.setLength(0)
+        }
+        val escaped = JSONObject.quote(chunk)
+        evalJs("window.onVoltToken($escaped)")
+    }
     @Volatile private var activeGenMode: String = "none"
     @Volatile private var apiStreamBuffer = StringBuilder()
     @Volatile private var activeSseOut: OutputStream? = null
@@ -169,7 +195,8 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val rawName = resolveDisplayNameFromUri(uri, "custom-model.gguf")
                     val cleanName = if (rawName.endsWith(".gguf", true)) rawName else "$rawName.gguf"
-                    val id = "custom-" + cleanName.removeSuffix(".gguf").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                    val baseName = cleanName.replace(Regex("\\.gguf$", RegexOption.IGNORE_CASE), "")
+                    val id = "custom-" + baseName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
                     val target = File(modelsDir(), "$id.gguf")
                     contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(target).use { output ->
@@ -179,7 +206,7 @@ class MainActivity : AppCompatActivity() {
                     val sizeMb = target.length() / (1024 * 1024)
                     val obj = JSONObject()
                         .put("id", id)
-                        .put("name", cleanName.removeSuffix(".gguf"))
+                        .put("name", baseName)
                         .put("tier", "Локальная модель (.gguf)")
                         .put("base_model", cleanName)
                         .put("params", "Custom GGUF")
@@ -298,7 +325,29 @@ class MainActivity : AppCompatActivity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                    voltLogW("WebView", "Renderer process gone (didCrash=${detail?.didCrash()})")
+                    if (view === webView && !isActivityDestroyed) {
+                        runOnUiThread {
+                            try {
+                                nativeStop()
+                                if (!isActivityDestroyed) {
+                                    android.widget.Toast.makeText(
+                                        this@MainActivity,
+                                        "WebView перезагружен после нехватки RAM",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                    recreate()
+                                }
+                            } catch (e: Throwable) {
+                                voltLogW("WebView", "Failed to recover renderer", e)
+                            }
+                        }
+                    }
+                    return true
+                }
+            }
             webChromeClient = object : WebChromeClient() {
                 override fun onShowFileChooser(
                     view: WebView?,
@@ -324,8 +373,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        isActivityVisible = false
+        uiHandler.removeCallbacks(uiFlushRunnable)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        isActivityVisible = true
+        flushUiTokens()
         val apk = pendingUpdateApk
         if (apk != null && apk.exists()) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
@@ -336,11 +393,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        isActivityDestroyed = true
+        isActivityVisible = false
+        uiHandler.removeCallbacks(uiFlushRunnable)
+        try { nativeStop() } catch (_: Throwable) {}
         voltVoice?.shutdown()
         isApiServerRunning = false
         try { localApiServer?.close() } catch (_: Exception) {}
         try { sdProcess?.destroyForcibly() } catch (_: Exception) {}
         ttsEngine?.shutdown()
+        try {
+            if (::webView.isInitialized) {
+                (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+                webView.destroy()
+            }
+        } catch (_: Throwable) {}
         super.onDestroy()
     }
 
@@ -864,18 +931,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             "ui" -> {
-                val escaped = JSONObject.quote(token)
-                runOnUiThread { webView.evaluateJavascript("window.onVoltToken($escaped)", null) }
+                synchronized(uiTokenLock) {
+                    uiTokenBuf.append(token)
+                    // When backgrounded, keep buffering so fast 0.8B models don't flood paused WebView IPC
+                    if (isActivityVisible && !uiFlushScheduled) {
+                        uiFlushScheduled = true
+                        uiHandler.postDelayed(uiFlushRunnable, 32L)
+                    } else if (!isActivityVisible && uiTokenBuf.length > 64_000 && !uiFlushScheduled) {
+                        // Safety cap if model produces massive output in background
+                        uiFlushScheduled = true
+                        uiHandler.post(uiFlushRunnable)
+                    }
+                }
             }
         }
     }
 
     fun onNativeStats(tokens: Int, tps: Double, totalSec: Double, visionState: Int, visionErr: String) {
         if (activeGenMode != "ui") return
-        runOnUiThread {
-            val qErr = JSONObject.quote(visionErr)
-            webView.evaluateJavascript("window.onVoltStats($tokens, $tps, $totalSec, $visionState, $qErr)", null)
-        }
+        uiHandler.removeCallbacks(uiFlushRunnable)
+        flushUiTokens()
+        val qErr = JSONObject.quote(visionErr)
+        evalJs("window.onVoltStats($tokens, $tps, $totalSec, $visionState, $qErr)")
     }
 
     private fun initVoltTts() {
@@ -2851,8 +2928,12 @@ class MainActivity : AppCompatActivity() {
                     }
                     draftModelMode == "auto" -> {
                         val lowId = (id + " " + file.name).lowercase()
+                        val isTinyTarget = lowId.contains("0.8b") || lowId.contains("0.6b") ||
+                            lowId.contains("neo") || lowId.contains("draft") ||
+                            (file.exists() && file.length() < 1_100_000_000L)
                         val cand = when {
-                            lowId.contains("3.5") || lowId.contains("qwen35") || lowId.contains("qwen3.5") -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf")
+                            isTinyTarget -> null
+                            lowId.contains("3.5") || lowId.contains("3.6") || lowId.contains("qwen35") || lowId.contains("qwen3.5") || lowId.contains("qwen3.6") -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf")
                             lowId.contains("qwen3") || lowId.contains("qwen-3") || lowId.contains("quantum-3") -> findDraftFile("Qwen3-0.6B-Q4_0.gguf")
                             else -> null
                         }
@@ -2860,7 +2941,12 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> ""
                 }
-                val isSelfDraft = id == "qwen35-0.8b-draft" || id == "qwen3-0.6b-draft" ||
+                val lowTarget = (id + " " + file.name).lowercase()
+                val isSmallOrDraftTarget = id == "qwen35-0.8b-draft" || id == "qwen3-0.6b-draft" ||
+                    lowTarget.contains("0.8b") || lowTarget.contains("0.6b") ||
+                    lowTarget.contains("neo") || lowTarget.contains("-draft") ||
+                    (file.exists() && file.length() < 1_100_000_000L)
+                val isSelfDraft = isSmallOrDraftTarget ||
                     (rawDraftPath.isNotEmpty() && runCatching {
                         File(rawDraftPath).canonicalPath == file.canonicalPath
                     }.getOrDefault(rawDraftPath == file.absolutePath))
@@ -2897,7 +2983,7 @@ class MainActivity : AppCompatActivity() {
                     loadedOk
                 }
                 val qId = JSONObject.quote(id)
-                runOnUiThread { webView.evaluateJavascript("window.onModelLoaded($qId, $ok)", null) }
+                evalJs("window.onModelLoaded($qId, $ok)")
             }
         }
 
@@ -2971,7 +3057,9 @@ class MainActivity : AppCompatActivity() {
                         activeGenMode = "none"
                     }
                 }
-                runOnUiThread { webView.evaluateJavascript("window.onVoltDone()", null) }
+                uiHandler.removeCallbacks(uiFlushRunnable)
+                flushUiTokens()
+                evalJs("window.onVoltDone()")
             }
         }
 

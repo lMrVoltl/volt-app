@@ -173,6 +173,89 @@ static bool volt_is_special_tag_token(const std::string& p) {
     return true;
 }
 
+// Returns the longest prefix length ending on a complete UTF-8 codepoint boundary.
+// Leaves incomplete trailing multi-byte sequences buffered until the next BPE token.
+static size_t volt_utf8_complete_len(const std::string& s) {
+    size_t n = s.size();
+    if (n == 0) return 0;
+    size_t i = n;
+    size_t back = 0;
+    while (i > 0 && back < 4 && (static_cast<unsigned char>(s[i - 1]) & 0xC0u) == 0x80u) {
+        --i;
+        ++back;
+    }
+    if (i == 0) return n; // stray continuation bytes only: let decoder replace them
+    unsigned char lead = static_cast<unsigned char>(s[i - 1]);
+    size_t need = 1;
+    if ((lead & 0x80u) == 0) need = 1;
+    else if ((lead & 0xE0u) == 0xC0u) need = 2;
+    else if ((lead & 0xF0u) == 0xE0u) need = 3;
+    else if ((lead & 0xF8u) == 0xF0u) need = 4;
+    else return n; // invalid lead byte: let decoder emit U+FFFD
+    size_t have = n - (i - 1);
+    return (have < need) ? (i - 1) : n;
+}
+
+// Converts arbitrary UTF-8 (including 4-byte emojis and invalid bytes) to Java UTF-16
+// via env->NewString, avoiding ART CheckJNI SIGABRT on invalid Modified UTF-8.
+static jstring volt_new_jstring_utf8(JNIEnv* env, const char* data, size_t len) {
+    std::vector<jchar> u16;
+    u16.reserve(len);
+    size_t i = 0;
+    while (i < len) {
+        unsigned char c = static_cast<unsigned char>(data[i]);
+        uint32_t cp = 0xFFFDu;
+        if (c < 0x80u) {
+            cp = c;
+            i += 1;
+        } else if ((c & 0xE0u) == 0xC0u && i + 1 < len) {
+            unsigned char c1 = static_cast<unsigned char>(data[i + 1]);
+            if ((c1 & 0xC0u) == 0x80u) {
+                cp = ((c & 0x1Fu) << 6) | (c1 & 0x3Fu);
+                if (cp < 0x80u) cp = 0xFFFDu;
+                i += 2;
+            } else {
+                i += 1;
+            }
+        } else if ((c & 0xF0u) == 0xE0u && i + 2 < len) {
+            unsigned char c1 = static_cast<unsigned char>(data[i + 1]);
+            unsigned char c2 = static_cast<unsigned char>(data[i + 2]);
+            if ((c1 & 0xC0u) == 0x80u && (c2 & 0xC0u) == 0x80u) {
+                cp = ((c & 0x0Fu) << 12) | ((c1 & 0x3Fu) << 6) | (c2 & 0x3Fu);
+                if (cp < 0x800u || (cp >= 0xD800u && cp <= 0xDFFFu)) cp = 0xFFFDu;
+                i += 3;
+            } else {
+                i += 1;
+            }
+        } else if ((c & 0xF8u) == 0xF0u && i + 3 < len) {
+            unsigned char c1 = static_cast<unsigned char>(data[i + 1]);
+            unsigned char c2 = static_cast<unsigned char>(data[i + 2]);
+            unsigned char c3 = static_cast<unsigned char>(data[i + 3]);
+            if ((c1 & 0xC0u) == 0x80u && (c2 & 0xC0u) == 0x80u && (c3 & 0xC0u) == 0x80u) {
+                cp = ((c & 0x07u) << 18) | ((c1 & 0x3Fu) << 12) | ((c2 & 0x3Fu) << 6) | (c3 & 0x3Fu);
+                if (cp < 0x10000u || cp > 0x10FFFFu) cp = 0xFFFDu;
+                i += 4;
+            } else {
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+        if (cp <= 0xFFFFu) {
+            u16.push_back(static_cast<jchar>(cp));
+        } else {
+            cp -= 0x10000u;
+            u16.push_back(static_cast<jchar>(0xD800u + (cp >> 10)));
+            u16.push_back(static_cast<jchar>(0xDC00u + (cp & 0x3FFu)));
+        }
+    }
+    return env->NewString(u16.data(), static_cast<jsize>(u16.size()));
+}
+
+static jstring volt_new_jstring_utf8(JNIEnv* env, const std::string& s) {
+    return volt_new_jstring_utf8(env, s.data(), s.size());
+}
+
 // Detects the number of big/prime cores (>= 85% of peak max freq) so token decode
 // avoids stalling on slow little cores (e.g., 2+6 SoCs use 2 decode threads instead of 4).
 static int volt_recommended_decode_threads(int safeThreads) {
@@ -798,6 +881,10 @@ Java_com_voltage_ai_MainActivity_nativeLoadModel(
                     volt_free_draft_locked();
                     g_draft_state.store(2, std::memory_order_relaxed);
                     volt_set_draft_diag("vocab_mismatch");
+                } else if (llama_model_n_params(g_draft_model) * 2 > llama_model_n_params(g_model)) {
+                    volt_free_draft_locked();
+                    g_draft_state.store(6, std::memory_order_relaxed);
+                    volt_set_draft_diag("dft_too_large");
                 } else {
                     const int dDecodeThreads = volt_recommended_decode_threads(safeThreads);
                     const int dCtxSize = std::min(safeCtx, 8192);
@@ -914,12 +1001,14 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         return;
     }
 
-    auto emitText = [&](const std::string& txt) -> bool {
+    std::string utf8Pending;
+    auto emitRawUtf8 = [&](const std::string& txt) -> bool {
+        if (txt.empty()) return true;
         if (env->ExceptionCheck()) {
             env->ExceptionClear();
             return false;
         }
-        jstring jp = env->NewStringUTF(txt.c_str());
+        jstring jp = volt_new_jstring_utf8(env, txt);
         if (!jp) {
             if (env->ExceptionCheck()) env->ExceptionClear();
             return false;
@@ -931,6 +1020,22 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             return false;
         }
         return true;
+    };
+    auto emitText = [&](const std::string& txt) -> bool {
+        if (txt.empty()) return true;
+        utf8Pending += txt;
+        const size_t ready = volt_utf8_complete_len(utf8Pending);
+        if (ready == 0) return true;
+        std::string chunk = utf8Pending.substr(0, ready);
+        utf8Pending.erase(0, ready);
+        return emitRawUtf8(chunk);
+    };
+    auto flushUtf8Pending = [&]() {
+        if (!utf8Pending.empty()) {
+            std::string tail = std::move(utf8Pending);
+            utf8Pending.clear();
+            emitRawUtf8(tail);
+        }
     };
 
     const char* raw = env->GetStringUTFChars(jprompt, nullptr);
@@ -1473,18 +1578,24 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             }
             if (dOk) {
                 if (isHybridDraft) {
-                    const size_t snapSz = llama_state_seq_get_size(g_draft_ctx, 0);
-                    if (snapSz > 0 && snapSz <= 64u * 1024u * 1024u) {
-                        draftSnapBuf.resize(snapSz);
-                        const size_t got = llama_state_seq_get_data(g_draft_ctx, draftSnapBuf.data(), snapSz, 0);
-                        if (got > 0) {
-                            draftSnapBuf.resize(got);
-                            draftSnapTokens = g_draft_cached_tokens;
-                            hasDraftSnap = true;
+                    try {
+                        const size_t snapSz = llama_state_seq_get_size(g_draft_ctx, 0);
+                        if (snapSz > 0 && snapSz <= 32u * 1024u * 1024u) {
+                            draftSnapBuf.resize(snapSz);
+                            const size_t got = llama_state_seq_get_data(g_draft_ctx, draftSnapBuf.data(), snapSz, 0);
+                            if (got > 0) {
+                                draftSnapBuf.resize(got);
+                                draftSnapTokens = g_draft_cached_tokens;
+                                hasDraftSnap = true;
+                            } else {
+                                hasDraftSnap = false;
+                            }
                         } else {
                             hasDraftSnap = false;
                         }
-                    } else {
+                    } catch (...) {
+                        draftSnapBuf.clear();
+                        draftSnapBuf.shrink_to_fit();
                         hasDraftSnap = false;
                     }
                 }
@@ -1609,7 +1720,8 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     double total_sec = std::chrono::duration<double>(t_end - t_start).count();
     double tps = gen_sec > 0.01 ? (generated / gen_sec) : 0.0;
 
-    jstring jerr = env->NewStringUTF(g_lastMtmdErr.c_str());
+    flushUtf8Pending();
+    jstring jerr = volt_new_jstring_utf8(env, g_lastMtmdErr);
     if (jerr) {
         env->CallVoidMethod(thiz, onStats, generated, tps, total_sec, visionState, jerr);
         env->DeleteLocalRef(jerr);

@@ -3777,7 +3777,9 @@ function activateModel(id) {
   pendingModelId = id;
   let dm = 'off';
   try { dm = localStorage.getItem('volt_draft_mode') || 'off'; } catch (_) {}
-  const isDraftSolo = m.is_draft || id === 'qwen35-0.8b-draft' || id === 'qwen3-0.6b-draft';
+  const lowKey = ((id || '') + ' ' + (m.name || '')).toLowerCase();
+  const isDraftSolo = m.is_draft || id === 'qwen35-0.8b-draft' || id === 'qwen3-0.6b-draft' ||
+    lowKey.includes('0.8b') || lowKey.includes('0.6b') || lowKey.includes('neo') || lowKey.includes('-draft');
   const pairHint = (!isDraftSolo && dm !== 'off') ? ' + Draft...' : '...';
   document.getElementById('curModelName').innerText = 'Загрузка ' + m.name + pairHint;
   closeSheets();
