@@ -96,6 +96,11 @@ class MainActivity : AppCompatActivity() {
     private var localApiServer: ServerSocket? = null
     @Volatile private var isApiServerRunning = false
     private val nativeGenLock = Any()
+    private val modelLifecycleLock = Any()
+    private fun voltLogW(tag: String, msg: String, err: Throwable? = null) {
+        if (err != null) android.util.Log.w("VoltAI/$tag", msg, err)
+        else android.util.Log.w("VoltAI/$tag", msg)
+    }
     @Volatile private var activeGenMode: String = "none"
     @Volatile private var apiStreamBuffer = StringBuilder()
     @Volatile private var activeSseOut: OutputStream? = null
@@ -2881,24 +2886,37 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> ""
                 }
-                try { nativeSetDraftModelPath(draftPath) } catch (_: Throwable) {}
-                val ok = if (!file.exists()) {
-                    lastLoadErrorKt = "файл модели не найден (${file.name})"
-                    false
-                } else if (file.length() < 50_000_000L) {
-                    lastLoadErrorKt = "файл модели повреждён или недокачан (${file.name})"
-                    false
-                } else {
-                    lastLoadErrorKt = ""
-                    val loaded = nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
-                    if (!loaded) {
-                        lastLoadErrorKt = try { nativeGetLastLoadError() } catch (_: Throwable) { "" }
-                            .ifBlank { "не удалось загрузить модель в RAM" }
+                nativeStop()
+                val ok = synchronized(modelLifecycleLock) {
+                    try {
+                        nativeSetDraftModelPath(draftPath)
+                    } catch (e: Throwable) {
+                        voltLogW("Draft", "nativeSetDraftModelPath failed", e)
                     }
-                    loaded
+                    val loadedOk = if (!file.exists()) {
+                        lastLoadErrorKt = "файл модели не найден (${file.name})"
+                        false
+                    } else if (file.length() < 50_000_000L) {
+                        lastLoadErrorKt = "файл модели повреждён или недокачан (${file.name})"
+                        false
+                    } else {
+                        lastLoadErrorKt = ""
+                        val loaded = nativeLoadModel(file.absolutePath, mmPath, threads, nCtx, offloadCode)
+                        if (!loaded) {
+                            lastLoadErrorKt = try { nativeGetLastLoadError() } catch (e: Throwable) {
+                                voltLogW("Load", "nativeGetLastLoadError failed", e)
+                                ""
+                            }.ifBlank { "не удалось загрузить модель в RAM" }
+                            voltLogW("Load", "Failed to load $id (draft=${draftPath.isNotEmpty()}): $lastLoadErrorKt")
+                        }
+                        loaded
+                    }
+                    try { if (guardFile.exists()) guardFile.delete() } catch (e: Throwable) {
+                        voltLogW("Load", "guardFile delete failed", e)
+                    }
+                    isModelLoaded = loadedOk
+                    loadedOk
                 }
-                try { if (guardFile.exists()) guardFile.delete() } catch (_: Throwable) {}
-                isModelLoaded = ok
                 val qId = JSONObject.quote(id)
                 runOnUiThread { webView.evaluateJavascript("window.onModelLoaded($qId, $ok)", null) }
             }
@@ -3367,13 +3385,17 @@ class MainActivity : AppCompatActivity() {
                 try {
                     cloudCall?.cancel()
                     nativeStop()
-                    nativeUnloadModel()
-                    isModelLoaded = false
+                    synchronized(modelLifecycleLock) {
+                        nativeUnloadModel()
+                        isModelLoaded = false
+                    }
                     System.gc()
                     runOnUiThread {
                         webView.evaluateJavascript("window.onModelUnloaded && window.onModelUnloaded()", null)
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    voltLogW("Unload", "unloadModel failed", e)
+                }
             }
         }
 
