@@ -1,0 +1,55 @@
+{
+  "models": [
+    {
+      "id": "volt-quantum-3.6-neo",
+      "name": "Volt Quantum 3.6 Neo (0.8B)",
+      "family": "Volt Quantum",
+      "version": "3.6 Neo (0.8B • замена Flash)",
+      "short": "Сверхбыстрая замена Flash (Qwen 3.5 0.8B abliterated): чат, перевод, факты и ролёвка без <think>.",
+      "details": "Лёгкая дообученная модель Volt Quantum 3.6 Neo (0.8B, без цензуры): мгновенные короткие ответы на русском без длинных блоков <think>. Может также выступать быстрой заменой Flash и draft-ускорителем для Core 4B.",
+      "params": "0.8B",
+      "ram_req": "от 1.1 ГБ",
+      "thinking": false,
+      "replaces": "volt-quantum-3.5-flash",
+      "quants": [
+        {
+          "label": "Q4_K_M (Компактная)",
+          "size_mb": 520,
+          "filename": "Volt-Quantum-3.6-Neo-0.8B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/<USER>/<REPO_NEO>/resolve/main/Volt-Quantum-3.6-Neo-0.8B-Q4_K_M.gguf"
+        },
+        {
+          "label": "Q8_0 (Макс. качество)",
+          "size_mb": 850,
+          "filename": "Volt-Quantum-3.6-Neo-0.8B-Q8_0.gguf",
+          "url": "https://huggingface.co/<USER>/<REPO_NEO>/resolve/main/Volt-Quantum-3.6-Neo-0.8B-Q8_0.gguf"
+        }
+      ]
+    },
+    {
+      "id": "volt-quantum-3.6-core",
+      "name": "Volt Quantum 3.6 Core (4B)",
+      "family": "Volt Quantum",
+      "version": "3.6 Core (4B)",
+      "short": "Основная модель VOLTAGE (Qwen 3.5 4B abliterated): русский чат, код, краткая логика и ролёвка.",
+      "details": "Сбалансированная основная модель Volt Quantum 3.6 Core (4B, без цензуры): уверенный русский язык, код (Python/JS/HTML/Kotlin), краткие рассуждения без воды и отсутствие шаблонных отказов.",
+      "params": "4B",
+      "ram_req": "от 3.3 ГБ",
+      "thinking": true,
+      "quants": [
+        {
+          "label": "Q4_0 (Быстрая)",
+          "size_mb": 2450,
+          "filename": "Volt-Quantum-3.6-Core-4B-Q4_0.gguf",
+          "url": "https://huggingface.co/<USER>/<REPO_CORE>/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_0.gguf"
+        },
+        {
+          "label": "Q4_K_M (Качество)",
+          "size_mb": 2740,
+          "filename": "Volt-Quantum-3.6-Core-4B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/<USER>/<REPO_CORE>/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_K_M.gguf"
+        }
+      ]
+    }
+  ]
+}

@@ -375,6 +375,7 @@ static std::string applyNativeChatTemplate(const llama_model* model, const std::
         if (t.role != "system") all.push_back(std::move(t));
     }
 
+    std::string outStr;
     if (!tmplStr.empty()) {
         std::vector<llama_chat_message> msgs;
         msgs.reserve(all.size());
@@ -387,11 +388,25 @@ static std::string applyNativeChatTemplate(const llama_model* model, const std::
             int32_t res = llama_chat_apply_template(tmpl, msgs.data(), msgs.size(), true, out.data(), out.size());
             if (res > 0) {
                 out.resize(res);
-                return out;
+                outStr = std::move(out);
             }
         }
     }
-    return formatFallbackByTemplate(tmplStr, all);
+    if (outStr.empty()) {
+        outStr = formatFallbackByTemplate(tmplStr, all);
+    }
+    if (sysStr.find("/no_think") != std::string::npos) {
+        // Hard-skip thinking on Qwen3 / Qwen3.5 (including 0.8B draft solo)
+        const bool isChatMl = outStr.find("<|im_start|>assistant\n") != std::string::npos;
+        const bool endsWithThink = outStr.size() >= 7 && outStr.compare(outStr.size() - 7, 7, "<think>") == 0;
+        const bool endsWithThinkNl = outStr.size() >= 8 && outStr.compare(outStr.size() - 8, 8, "<think>\n") == 0;
+        if (endsWithThink || endsWithThinkNl) {
+            outStr += "\n</think>\n\n";
+        } else if (isChatMl && outStr.size() >= 22 && outStr.compare(outStr.size() - 22, 22, "<|im_start|>assistant\n") == 0) {
+            outStr += "<think>\n\n</think>\n\n";
+        }
+    }
+    return outStr;
 }
 
 static bool tryInitOnGpuDevice(
@@ -1313,6 +1328,10 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     draft.reserve(MAX_DRAFT);
     std::vector<llama_token> syncBuf;
     syncBuf.reserve(32);
+    const bool isHybridDraft = g_draft_model && (llama_model_is_recurrent(g_draft_model) || llama_model_is_hybrid(g_draft_model));
+    std::vector<uint8_t> draftSnapBuf;
+    std::vector<llama_token> draftSnapTokens;
+    bool hasDraftSnap = false;
     llama_pos n_past = (llama_pos)g_cached_tokens.size();
     int uncommitted_drafts = 0;
     int draftSource = 0; // 0=none, 1=ngram, 2=draft_model
@@ -1411,8 +1430,20 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             std::string dFailWhy;
             if (dCommon < g_draft_cached_tokens.size()) {
                 if (!llama_memory_seq_rm(dftMem, 0, (llama_pos)dCommon, -1)) {
-                    dOk = false;
-                    dFailWhy = "dft_seqrm@" + std::to_string((int)dCommon) + "/" + std::to_string((int)g_draft_cached_tokens.size());
+                    // Hybrid SSM/DeltaNet fallback: restore exact committed snapshot saved before draft steps
+                    bool prefixOk = hasDraftSnap && !draftSnapBuf.empty() && draftSnapTokens.size() <= g_cached_tokens.size();
+                    if (prefixOk) {
+                        for (size_t pi = 0; pi < draftSnapTokens.size(); ++pi) {
+                            if (draftSnapTokens[pi] != g_cached_tokens[pi]) { prefixOk = false; break; }
+                        }
+                    }
+                    if (prefixOk && llama_state_seq_set_data(g_draft_ctx, draftSnapBuf.data(), draftSnapBuf.size(), 0) > 0) {
+                        g_draft_cached_tokens = draftSnapTokens;
+                        dCommon = draftSnapTokens.size();
+                    } else {
+                        dOk = false;
+                        dFailWhy = "dft_seqrm@" + std::to_string((int)dCommon) + "/" + std::to_string((int)g_draft_cached_tokens.size());
+                    }
                 } else {
                     g_draft_cached_tokens.resize(dCommon);
                 }
@@ -1441,6 +1472,22 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                 }
             }
             if (dOk) {
+                if (isHybridDraft) {
+                    const size_t snapSz = llama_state_seq_get_size(g_draft_ctx, 0);
+                    if (snapSz > 0 && snapSz <= 64u * 1024u * 1024u) {
+                        draftSnapBuf.resize(snapSz);
+                        const size_t got = llama_state_seq_get_data(g_draft_ctx, draftSnapBuf.data(), snapSz, 0);
+                        if (got > 0) {
+                            draftSnapBuf.resize(got);
+                            draftSnapTokens = g_draft_cached_tokens;
+                            hasDraftSnap = true;
+                        } else {
+                            hasDraftSnap = false;
+                        }
+                    } else {
+                        hasDraftSnap = false;
+                    }
+                }
                 int maxDraft = std::min(curDraftMax, std::min(
                     std::max(0, g_active_ctx - (int)n_past - 4),
                     std::max(0, dCtxLimit - (int)g_draft_cached_tokens.size() - 4)));

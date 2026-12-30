@@ -1967,21 +1967,6 @@ class MainActivity : AppCompatActivity() {
                 },
                 {"id":"qwen3-1.7b-q4_0","name":"Qwen3 1.7B (Q4_0)","base_model":"Qwen3-1.7B","family":"Qwen3","params":"1.7B • Q4_0","size_mb":1260,"min_free_ram_mb":1800,"coder":true,"description":"Квантизация Q4_0: быстрый ARM-репак, стабильная работа на Vulkan GPU и совместимость с Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_0.gguf"},{"id":"qwen3-4b-q4_0","name":"Qwen3 4B (Q4_0)","base_model":"Qwen3-4B","family":"Qwen3","params":"4B • Q4_0","size_mb":2440,"min_free_ram_mb":3200,"coder":true,"description":"Умная модель в формате Q4_0 для чата и Volt Agent: совместима с ARM-репаком, GPU и Hexagon NPU.","download_url":"https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_0.gguf"},
                 {
-                  "id": "olmoe-1b-7b-instruct",
-                  "family": "OLMoE 7B (MoE)",
-                  "version": "1B-7B Instruct (Q4_K_M)",
-                  "family_desc": "Смесь экспертов (MoE): 7B общих знаний при скорости 1.3B активных параметров",
-                  "name": "OLMoE 1B-7B (MoE)",
-                  "base_model": "OLMoE-1B-7B-0924-Instruct (Q4_K_M)",
-                  "params": "7B / 1.3B active",
-                  "size_mb": 4310,
-                  "min_free_ram_mb": 5200,
-                  "vision": false,
-                  "description": "Быстрая MoE-модель от AllenAI: генерирует со скоростью 1B, используя знания 7B параметров",
-                  "download_url": "https://huggingface.co/allenai/OLMoE-1B-7B-0924-Instruct-GGUF/resolve/main/olmoe-1b-7b-0924-instruct-q4_k_m.gguf",
-                  "mmproj_url": ""
-                },
-                {
                   "id": "gemma-4-e2b-uncensored",
                   "family": "Gemma 4",
                   "version": "E2B Uncensored Aggressive",
@@ -2136,25 +2121,20 @@ class MainActivity : AppCompatActivity() {
                   "description": "Повышенная точность Q5_K_M (5.85 ГБ): меньше галлюцинаций, стабильнее сложная логика и код",
                   "download_url": "https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q5_K_M.gguf",
                   "mmproj_url": ""
-                },
-                {
-                  "id": "volt-nova-3.0",
-                  "family": "Volt Nova",
-                  "version": "v3.0 Ultra (Qwen 3 • 14B)",
-                  "family_desc": "Сверхтяжёлый флагманский класс 14B для устройств с 12 ГБ+ RAM",
-                  "name": "Volt Nova v3.0 Ultra",
-                  "base_model": "Qwen3-14B (Q3_K_M)",
-                  "params": "14B (Qwen 3)",
-                  "size_mb": 7320,
-                  "min_free_ram_mb": 6600,
-                  "vision": false,
-                  "thinking": true,
-                  "description": "Максимальный локальный интеллект 14B в компактной квантовке Q3_K_M (7.3 ГБ) для тяжёлых задач",
-                  "download_url": "https://huggingface.co/unsloth/Qwen3-14B-GGUF/resolve/main/Qwen3-14B-Q3_K_M.gguf",
-                  "mmproj_url": ""
                 }
               ]
             }"""
+        }
+
+        private fun isHiddenCatalogModel(m: JSONObject): Boolean {
+            val id = m.optString("id", "").lowercase()
+            if (id.startsWith("custom-")) return false
+            val fam = m.optString("family", "").lowercase()
+            val name = m.optString("name", "").lowercase()
+            val key = "$id $fam $name"
+            return id.contains("olmoe") || id.contains("volt-nova") || id.contains("volt-ion") ||
+                fam.contains("olmoe") || fam.contains("volt nova") || fam.contains("volt ion") ||
+                key.contains("ollama")
         }
 
         private fun mergeWithFallbackCatalog(rawStr: String): String {
@@ -2163,13 +2143,19 @@ class MainActivity : AppCompatActivity() {
                 val arr = baseObj.getJSONArray("models")
                 val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
                 val existingIds = HashSet<String>()
-                for (i in 0 until arr.length()) existingIds.add(arr.getJSONObject(i).getString("id"))
+                val filteredArr = org.json.JSONArray()
+                for (i in 0 until arr.length()) {
+                    val item = arr.getJSONObject(i)
+                    if (isHiddenCatalogModel(item)) continue
+                    existingIds.add(item.getString("id"))
+                    filteredArr.put(item)
+                }
                 val mergedArr = org.json.JSONArray()
                 for (i in 0 until fbArr.length()) {
                     val fbItem = fbArr.getJSONObject(i)
                     if (!existingIds.contains(fbItem.getString("id"))) mergedArr.put(fbItem)
                 }
-                for (i in 0 until arr.length()) mergedArr.put(arr.getJSONObject(i))
+                for (i in 0 until filteredArr.length()) mergedArr.put(filteredArr.getJSONObject(i))
                 baseObj.put("models", mergedArr)
                 baseObj.toString()
             } catch (_: Exception) {
@@ -2290,19 +2276,7 @@ class MainActivity : AppCompatActivity() {
                         if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
                         resp.body?.string() ?: throw Exception("Empty")
                     }
-                    val netObj = JSONObject(netRaw)
-                    val netArr = netObj.getJSONArray("models")
-                    val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
-                    val existingIds = HashSet<String>()
-                    for (i in 0 until netArr.length()) existingIds.add(netArr.getJSONObject(i).getString("id"))
-                    val mergedArr = org.json.JSONArray()
-                    for (i in 0 until fbArr.length()) {
-                        val fbItem = fbArr.getJSONObject(i)
-                        if (!existingIds.contains(fbItem.getString("id"))) mergedArr.put(fbItem)
-                    }
-                    for (i in 0 until netArr.length()) mergedArr.put(netArr.getJSONObject(i))
-                    netObj.put("models", mergedArr)
-                    val mergedStr = netObj.toString()
+                    val mergedStr = mergeWithFallbackCatalog(netRaw)
                     cacheFile.writeText(mergedStr)
                     val onlinePayload = buildCatalogPayload(mergedStr, true)
                     val qOnline = JSONObject.quote(onlinePayload)
@@ -2855,7 +2829,7 @@ class MainActivity : AppCompatActivity() {
                 if (offloadCode != 0) {
                     try { guardFile.writeText(computeBackendMode) } catch (_: Throwable) {}
                 }
-                val draftPath = when {
+                val rawDraftPath = when {
                     draftModelMode == "qwen35-0.8b" -> findDraftFile("Qwen3.5-0.8B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
                     draftModelMode == "qwen3-0.6b" -> findDraftFile("Qwen3-0.6B-Q4_0.gguf").let { if (it.exists() && it.length() > 50_000_000L) it.absolutePath else "" }
                     draftModelMode.startsWith("id:") -> {
@@ -2886,6 +2860,11 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> ""
                 }
+                val isSelfDraft = id == "qwen35-0.8b-draft" || id == "qwen3-0.6b-draft" ||
+                    (rawDraftPath.isNotEmpty() && runCatching {
+                        File(rawDraftPath).canonicalPath == file.canonicalPath
+                    }.getOrDefault(rawDraftPath == file.absolutePath))
+                val draftPath = if (isSelfDraft) "" else rawDraftPath
                 nativeStop()
                 val ok = synchronized(modelLifecycleLock) {
                     try {
