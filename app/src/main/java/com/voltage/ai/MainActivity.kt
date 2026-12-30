@@ -941,6 +941,8 @@ class MainActivity : AppCompatActivity() {
                         // Safety cap if model produces massive output in background
                         uiFlushScheduled = true
                         uiHandler.post(uiFlushRunnable)
+                    } else {
+                        Unit
                     }
                 }
             }

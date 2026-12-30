@@ -1424,7 +1424,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
             hidden_tok_count++;
         }
 
-        if (hidden_tok_count >= 12 && (generated > 0 || stepIdx >= 12)) return 1;
+        if (hidden_tok_count >= 24 && (generated > 0 || stepIdx >= 24)) return 1;
         return stopAfterDecode ? 2 : 0;
     };
 
@@ -1518,6 +1518,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                 llama_memory_clear(mem, true);
                 g_cached_tokens.clear();
                 uncommitted_drafts = 0;
+                emitText("\n\n*(⏹ Остановка: ошибка отката кэша — n_past=" + std::to_string((int)n_past) + ")*");
                 break;
             }
             uncommitted_drafts = 0;
@@ -1683,11 +1684,18 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
         }
 
         if (decRes != 0) {
+            const bool wasStopped = g_stop.load(std::memory_order_relaxed);
             if (!isVisionTurn && n_draft > 0) {
                 if (!llama_memory_seq_rm(mem, 0, n_past, -1)) {
                     llama_memory_clear(mem, true);
                     g_cached_tokens.clear();
                 }
+            }
+            if (!wasStopped) {
+                const bool ctxFull = ((int)n_past + 16 >= g_active_ctx);
+                emitText("\n\n*(⏹ Остановка: " +
+                    std::string(ctxFull ? "контекст заполнен" : "decode rc=" + std::to_string(decRes)) +
+                    " [" + std::to_string((int)n_past) + "/" + std::to_string(g_active_ctx) + "])*");
             }
             draft.clear();
             uncommitted_drafts = 0;
