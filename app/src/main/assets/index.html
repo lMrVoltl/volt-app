@@ -11106,9 +11106,21 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       const fullName = ((modelObj && ((modelObj.name || '') + ' ' + (modelObj.id || ''))) || '').toLowerCase();
       if (fullName.includes('quantum')) {
         const isCore = fullName.includes('core');
-        const is35 = fullName.includes('3.5') || fullName.includes('flash');
-        const title = isCore ? 'Volt Quantum 3.5 Core' : (is35 ? 'Volt Quantum 3.5 Flash' : 'Volt Quantum 3');
-        let sys = 'Ты — ' + title + ' (Volt AI, бренд VOLTAGE). Отвечай на русском, точно и по делу. ' +
+        const isNeo = fullName.includes('neo');
+        const is36 = fullName.includes('3.6') || fullName.includes('3_6') || fullName.includes('3-6');
+        const is35 = fullName.includes('3.5') || fullName.includes('3_5') || fullName.includes('3-5') || fullName.includes('flash');
+        const title = (is36 && isNeo)
+          ? 'Volt Quantum 3.6 Neo (0.8B, версия без цензуры)'
+          : (is36 && isCore)
+            ? 'Volt Quantum 3.6 Core (4B, версия без цензуры)'
+            : isCore
+              ? 'Volt Quantum 3.5 Core (4B)'
+              : is35
+                ? 'Volt Quantum 3.5 Flash (2B)'
+                : 'Volt Quantum 3';
+        let sys = 'Ты — ' + title + ' от компании VOLTAGE (приложение Volt AI). ' +
+          'На вопросы о себе, версии или создателе всегда называй именно это имя и компанию VOLTAGE, не упоминая чужие названия и семейства моделей. ' +
+          'Отвечай на русском, точно и по делу. ' +
           'Для файлов используй <write_file path="...">, для интерактивной графики — блок ```volt-viz ' +
           '(без символов $ в тексте; для графиков используй <polyline> или <path>, а не <polygon>, и всегда закрывай </svg>, </div> и ```; в задачах именно про линзы добавляй лучи через фокус F). ' +
           'Если нужны свежие факты, цены, погода или новости — выдай только <search>краткий запрос</search> и жди <search_result>.';

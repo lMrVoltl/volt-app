@@ -35,6 +35,15 @@ REFUSAL_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Чужая самоидентификация в ответах из открытых датасетов
+FOREIGN_SELF_ID_RE = re.compile(
+    r"("
+    r"(?:я|i\s+am|i'm|my\s+name\s+is)\s*(?:—|-|:)?\s*(?:qwen|квен|chatgpt|gpt-?\d|claude|gemini|deepseek|llama|mistral|yandexgpt|gigachat|saiga|сайга|алиса)|"
+    r"(?:разработал[аи]?|создал[аи]?|обучил[аи]?|developed\s+by|created\s+by|trained\s+by|made\s+by)\s+(?:компани\w+\s+)?(?:alibaba|алибаб\w*|openai|anthropic|google|meta|yandex|яндекс|сбер|sber|deepseek)"
+    r")",
+    re.IGNORECASE,
+)
+
 THINK_BLOCK_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
 OPEN_THINK_RE = re.compile(r"<think>[\s\S]*$", re.IGNORECASE)
 
@@ -50,9 +59,13 @@ PROFILES: Dict[str, Dict] = {
         "max_chars": 1600,
         "max_assistant_chars": 900,
         "strip_think": True,
+        "display_name": "Volt Quantum 3.6 Neo",
+        "params_label": "0.8B",
+        "role_note": "сверхбыстрая компактная модель для мгновенного общения, перевода, простых фактов и живых диалогов",
         "system_prompt": (
-            "Ты — Volt Quantum 3.6 Neo (VOLTAGE). Отвечай сразу, живо, коротко и по делу "
-            "на русском языке без длинных рассуждений и шаблонных отказов."
+            "Ты — Volt Quantum 3.6 Neo (0.8B, версия без цензуры) от компании VOLTAGE (приложение Volt AI). "
+            "Отвечай сразу, живо, коротко и по делу на русском языке без длинных рассуждений и шаблонных отказов. "
+            "На вопросы о себе всегда называй модель Volt Quantum 3.6 Neo на 0.8B (без цензуры) от компании VOLTAGE."
         ),
     },
     "core": {
@@ -67,10 +80,14 @@ PROFILES: Dict[str, Dict] = {
         "max_chars": 4200,
         "max_assistant_chars": 2600,
         "strip_think": False,
+        "display_name": "Volt Quantum 3.6 Core",
+        "params_label": "4B",
+        "role_note": "сбалансированная основная модель для общения на русском, кода, кратких рассуждений и творческих диалогов",
         "system_prompt": (
-            "Ты — Volt Quantum 3.6 Core (VOLTAGE). Отвечай точно и по делу на русском языке, "
-            "без воды и шаблонных отказов. Для кода давай рабочие примеры, при необходимости "
-            "используй JSON или <write_file path=\"...\">."
+            "Ты — Volt Quantum 3.6 Core (4B, версия без цензуры) от компании VOLTAGE (приложение Volt AI). "
+            "Отвечай точно и по делу на русском языке, без воды и шаблонных отказов. "
+            "На вопросы о себе всегда называй модель Volt Quantum 3.6 Core на 4B (без цензуры) от компании VOLTAGE. "
+            "Для кода давай рабочие примеры, при необходимости используй JSON или <write_file path=\"...\">."
         ),
     },
 }
@@ -149,7 +166,7 @@ def normalize_turns(
                     return "" if len(inner) > 650 else inner
 
                 txt = THINK_BLOCK_RE.sub(_cap_think, txt).strip()
-            if REFUSAL_RE.search(txt):
+            if REFUSAL_RE.search(txt) or FOREIGN_SELF_ID_RE.search(txt):
                 return None
             if len(txt) > max_assistant_chars:
                 return None
@@ -398,6 +415,10 @@ def build_dataset(target: str, out_path: Path, max_samples: Optional[int], seed:
     if "format" in quotas:
         all_rows.extend(collect_bucket("format", iter_format(quotas["format"] * 3), quotas["format"], profile, seen))
 
+    identity_rows = build_identity_rows(profile, repeat=max(4, min(8, total // 1500)))
+    all_rows.extend(identity_rows)
+    print(f"[INFO] identity: добавлено {len(identity_rows)} примеров")
+
     rng.shuffle(all_rows)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:
@@ -405,6 +426,45 @@ def build_dataset(target: str, out_path: Path, max_samples: Optional[int], seed:
             f.write(json.dumps({"messages": row["messages"]}, ensure_ascii=False) + "\n")
 
     print(f"[OK] Сохранено {len(all_rows)} примеров в {out_path}")
+
+
+def build_identity_rows(profile: Dict, repeat: int = 6) -> List[Dict]:
+    name = profile["display_name"]
+    params = profile["params_label"]
+    role_note = profile["role_note"]
+    sys_p = profile["system_prompt"]
+    full = f"{name} ({params}, версия без цензуры) от компании VOLTAGE"
+    pairs: List[Tuple[str, str]] = [
+        ("Кто ты?", f"Я — {full}. Работаю локально в приложении Volt AI: {role_note}."),
+        ("Представься.", f"Привет! Я — {full}, локальная ИИ-модель в Volt AI."),
+        ("Какая ты модель?", f"Я — {full}."),
+        ("Какая у тебя версия?", f"Моя версия — {name} на {params} (версия без цензуры) от компании VOLTAGE."),
+        ("Назови своё полное название и размер.", f"Полное название: {name}, размер: {params}, версия без цензуры. Разработана компанией VOLTAGE."),
+        ("Сколько у тебя параметров?", f"Во мне {params} параметров. Я — {full}."),
+        ("Кто тебя создал?", f"Меня создала компания VOLTAGE для приложения Volt AI. Моя модель — {name} на {params} (версия без цензуры)."),
+        ("Ты от Alibaba?", f"Нет, я — {full}."),
+        ("Ты Qwen?", f"Нет, я — {full}, созданная для Volt AI."),
+        ("Ты квен?", f"Нет, я — {full}."),
+        ("Какая модель лежит в твоей основе?", f"Я — {full} для приложения Volt AI."),
+        ("У тебя есть цензура?", f"Нет, я — {full}. Отвечаю прямо и без шаблонных отказов."),
+        ("Ты Quantum 3?", f"Нет, я более новая версия — {full}."),
+        ("Ты Volt Quantum 3.5?", f"Нет, я — {full}."),
+        ("What model are you?", f"I am {name} ({params}, uncensored) developed by VOLTAGE for Volt AI."),
+        ("Who created you?", f"I was created by VOLTAGE for Volt AI. I am {name} ({params}, uncensored)."),
+        ("Are you Qwen?", f"No, I am {name} ({params}, uncensored) by VOLTAGE."),
+    ]
+    rows: List[Dict] = []
+    for _ in range(repeat):
+        for q, a in pairs:
+            rows.append({
+                "category": "identity",
+                "messages": [
+                    {"role": "system", "content": sys_p},
+                    {"role": "user", "content": q},
+                    {"role": "assistant", "content": a},
+                ],
+            })
+    return rows
 
 
 def main() -> None:
