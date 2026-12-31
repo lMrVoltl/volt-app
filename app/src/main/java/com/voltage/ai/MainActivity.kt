@@ -101,6 +101,20 @@ class MainActivity : AppCompatActivity() {
     private fun voltLogW(tag: String, msg: String, err: Throwable? = null) {
         if (err != null) android.util.Log.w("VoltAI/$tag", msg, err)
         else android.util.Log.w("VoltAI/$tag", msg)
+        logSandboxEvent(tag, msg + (if (err != null) ": ${err.message}" else ""))
+    }
+    @Volatile private var isModelBLoaded = false
+    @Volatile private var lastLoadErrorBKt: String = ""
+    private val modelLifecycleLockB = Any()
+    private val nativeGenLockB = Any()
+    private val sandboxLogLock = Any()
+    private val sandboxEventLog = ArrayDeque<String>(80)
+    private fun logSandboxEvent(tag: String, msg: String) {
+        synchronized(sandboxLogLock) {
+            val ts = java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(java.util.Date())
+            if (sandboxEventLog.size >= 80) sandboxEventLog.removeFirst()
+            sandboxEventLog.addLast("[$ts][$tag] ${msg.take(240)}")
+        }
     }
     @Volatile private var isActivityVisible = true
     @Volatile private var isActivityDestroyed = false
@@ -305,6 +319,11 @@ class MainActivity : AppCompatActivity() {
     external fun nativeSetKvCacheMode(mode: Int)
     external fun nativeSetDraftModelPath(path: String)
     external fun nativeGetLastNgramStats(): String
+    external fun nativeLoadModelB(path: String, threads: Int, nCtx: Int): Boolean
+    external fun nativeUnloadModelB()
+    external fun nativeStopB()
+    external fun nativeGenerateB(prompt: String, sysPrompt: String, temp: Float, topP: Float, maxTokens: Int)
+    external fun nativeGetLastLoadErrorB(): String
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -397,6 +416,7 @@ class MainActivity : AppCompatActivity() {
         isActivityVisible = false
         uiHandler.removeCallbacks(uiFlushRunnable)
         try { nativeStop() } catch (_: Throwable) {}
+        try { nativeStopB() } catch (_: Throwable) {}
         voltVoice?.shutdown()
         isApiServerRunning = false
         try { localApiServer?.close() } catch (_: Exception) {}
@@ -955,6 +975,16 @@ class MainActivity : AppCompatActivity() {
         flushUiTokens()
         val qErr = JSONObject.quote(visionErr)
         evalJs("window.onVoltStats($tokens, $tps, $totalSec, $visionState, $qErr)")
+    }
+
+    fun onNativeTokenB(token: String) {
+        val qTok = JSONObject.quote(token)
+        evalJs("window.onVoltTokenB && window.onVoltTokenB($qTok)")
+    }
+
+    fun onNativeStatsB(tokens: Int, tps: Double, totalSec: Double, stopReason: String) {
+        val qReason = JSONObject.quote(stopReason)
+        evalJs("window.onVoltStatsB && window.onVoltStatsB($tokens, $tps, $totalSec, $qReason)")
     }
 
     private fun initVoltTts() {
@@ -3562,6 +3592,356 @@ class MainActivity : AppCompatActivity() {
                 } finally {
                     cloudCall = null
                 }
+            }
+        }
+
+        // === SANDBOX BRIDGE: Slot B, Jailed FS, External Benchmarks & Diagnostics ===
+        private fun sandboxBaseDir(): File {
+            val d = File(workspaceDir(), "sandbox")
+            if (!d.exists()) d.mkdirs()
+            return d
+        }
+
+        private fun sanitizeSessionId(session: String): String {
+            val clean = session.trim().replace(Regex("[^a-zA-Z0-9_-]"), "_").take(48)
+            return clean.ifBlank { "default" }
+        }
+
+        private fun sandboxSessionDir(session: String): File {
+            val d = File(sandboxBaseDir(), sanitizeSessionId(session))
+            if (!d.exists()) d.mkdirs()
+            return d
+        }
+
+        private fun resolveSandboxFile(session: String, relPath: String): File {
+            val root = sandboxSessionDir(session).canonicalFile
+            val raw = relPath.trim().replace('\\', '/').trimStart('/')
+            if (raw.isEmpty() || raw == ".") return root
+            val target = File(root, raw).canonicalFile
+            val rootPath = root.path
+            if (target.path != rootPath && !target.path.startsWith(rootPath + File.separator)) {
+                throw SecurityException("Путь выходит за пределы песочницы: $relPath")
+            }
+            return target
+        }
+
+        private fun dirSizeBytes(dir: File): Long {
+            var total = 0L
+            try {
+                dir.walkTopDown().maxDepth(8).forEach { f ->
+                    if (f.isFile) total += f.length()
+                }
+            } catch (_: Throwable) {}
+            return total
+        }
+
+        @JavascriptInterface
+        fun loadModelB(id: String, threads: Int, nCtx: Int) {
+            thread(name = "VoltLoadB") {
+                val dlRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val scanDirs = listOfNotNull(modelsDir(), File(dlRoot, "VoltModels"), dlRoot)
+                var file = resolveModelFile("$id.gguf")
+                try {
+                    val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
+                    for (i in 0 until fbArr.length()) {
+                        val item = fbArr.getJSONObject(i)
+                        if (item.getString("id") == id && (!file.exists() || file.length() <= 50_000_000L)) {
+                            file = findCatalogModelFile(item, scanDirs)
+                        }
+                    }
+                } catch (_: Exception) {}
+                val ok = synchronized(modelLifecycleLockB) {
+                    val safeCtx = nCtx.coerceIn(512, 8192)
+                    val loaded = if (!file.exists() || file.length() < 50_000_000L) {
+                        lastLoadErrorBKt = "файл модели B не найден (${file.name})"
+                        false
+                    } else {
+                        lastLoadErrorBKt = ""
+                        val r = nativeLoadModelB(file.absolutePath, threads.coerceIn(1, 6), safeCtx)
+                        if (!r) {
+                            lastLoadErrorBKt = try { nativeGetLastLoadErrorB() } catch (_: Throwable) { "" }
+                                .ifBlank { "не удалось загрузить модель B в RAM" }
+                            logSandboxEvent("LoadB", "Failed $id: $lastLoadErrorBKt")
+                        } else {
+                            logSandboxEvent("LoadB", "Loaded $id (ctx=$safeCtx)")
+                        }
+                        r
+                    }
+                    isModelBLoaded = loaded
+                    loaded
+                }
+                val qId = JSONObject.quote(id)
+                val qErr = JSONObject.quote(lastLoadErrorBKt)
+                evalJs("window.onModelBLoaded && window.onModelBLoaded($qId, $ok, $qErr)")
+            }
+        }
+
+        @JavascriptInterface
+        fun unloadModelB() {
+            thread(name = "VoltUnloadB") {
+                try {
+                    nativeStopB()
+                    synchronized(modelLifecycleLockB) {
+                        nativeUnloadModelB()
+                        isModelBLoaded = false
+                    }
+                    logSandboxEvent("UnloadB", "Model B unloaded")
+                    System.gc()
+                } catch (e: Throwable) {
+                    voltLogW("UnloadB", "unloadModelB failed", e)
+                }
+                evalJs("window.onModelBUnloaded && window.onModelBUnloaded()")
+            }
+        }
+
+        @JavascriptInterface
+        fun isModelBLoadedNow(): Boolean = isModelBLoaded
+
+        @JavascriptInterface
+        fun sendPromptB(formattedHistory: String, sysPrompt: String, temp: Float, topP: Float, maxTokens: Int) {
+            thread(name = "VoltGenB") {
+                synchronized(nativeGenLockB) {
+                    try {
+                        nativeGenerateB(formattedHistory, sysPrompt, temp, topP, maxTokens)
+                    } catch (e: Throwable) {
+                        voltLogW("GenB", "nativeGenerateB failed", e)
+                        evalJs("window.onVoltStatsB && window.onVoltStatsB(0, 0.0, 0.0, 'exception')")
+                    }
+                }
+                evalJs("window.onVoltDoneB && window.onVoltDoneB()")
+            }
+        }
+
+        @JavascriptInterface
+        fun stopSandboxAll() {
+            try { nativeStop() } catch (_: Throwable) {}
+            try { nativeStopB() } catch (_: Throwable) {}
+            try { cloudCall?.cancel() } catch (_: Throwable) {}
+        }
+
+        @JavascriptInterface
+        fun sandboxGetRootPath(session: String): String {
+            return try { sandboxSessionDir(session).absolutePath } catch (_: Throwable) { "" }
+        }
+
+        @JavascriptInterface
+        fun sandboxListFiles(session: String, relPath: String): String {
+            return try {
+                val root = sandboxSessionDir(session).canonicalFile
+                val dir = resolveSandboxFile(session, relPath)
+                if (!dir.exists() || !dir.isDirectory) {
+                    return JSONObject().put("ok", false).put("error", "Папка не найдена").put("files", JSONArray()).toString()
+                }
+                val arr = JSONArray()
+                dir.listFiles()
+                    ?.sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
+                    ?.take(120)
+                    ?.forEach { f ->
+                        val rel = f.canonicalPath.removePrefix(root.path).trimStart(File.separatorChar).replace('\\', '/')
+                        arr.put(JSONObject()
+                            .put("name", f.name)
+                            .put("path", rel)
+                            .put("isDir", f.isDirectory)
+                            .put("size", if (f.isDirectory) 0L else f.length()))
+                    }
+                JSONObject()
+                    .put("ok", true)
+                    .put("root", root.absolutePath)
+                    .put("usedBytes", dirSizeBytes(root))
+                    .put("files", arr)
+                    .toString()
+            } catch (e: Throwable) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Ошибка списка").put("files", JSONArray()).toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun sandboxReadFile(session: String, relPath: String): String {
+            return try {
+                val f = resolveSandboxFile(session, relPath)
+                if (!f.exists() || !f.isFile) {
+                    JSONObject().put("ok", false).put("error", "Файл не найден").toString()
+                } else {
+                    val bytes = f.inputStream().use { inp ->
+                        val maxRead = 16384
+                        val buf = ByteArray(maxRead)
+                        val r = inp.read(buf)
+                        if (r > 0) buf.copyOf(r) else ByteArray(0)
+                    }
+                    val truncated = f.length() > 16384L
+                    JSONObject()
+                        .put("ok", true)
+                        .put("path", relPath)
+                        .put("size", f.length())
+                        .put("truncated", truncated)
+                        .put("content", String(bytes, Charsets.UTF_8))
+                        .toString()
+                }
+            } catch (e: Throwable) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Ошибка чтения").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun sandboxWriteFile(session: String, relPath: String, content: String): String {
+            return try {
+                val root = sandboxSessionDir(session).canonicalFile
+                val f = resolveSandboxFile(session, relPath)
+                if (f.path == root.path) return JSONObject().put("ok", false).put("error", "Некорректный путь к файлу").toString()
+                val data = content.toByteArray(Charsets.UTF_8)
+                if (data.size > 2 * 1024 * 1024) {
+                    return JSONObject().put("ok", false).put("error", "Файл слишком большой (> 2 МБ)").toString()
+                }
+                if (dirSizeBytes(root) + data.size > 64L * 1024L * 1024L) {
+                    return JSONObject().put("ok", false).put("error", "Лимит песочницы 64 МБ заполнен").toString()
+                }
+                f.parentFile?.mkdirs()
+                f.writeBytes(data)
+                logSandboxEvent("FS", "write $relPath (${data.size} B)")
+                JSONObject().put("ok", true).put("path", relPath).put("bytes", data.size).toString()
+            } catch (e: Throwable) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Ошибка записи").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun sandboxMkdir(session: String, relPath: String): String {
+            return try {
+                val d = resolveSandboxFile(session, relPath)
+                val ok = d.exists() || d.mkdirs()
+                if (ok) logSandboxEvent("FS", "mkdir $relPath")
+                JSONObject().put("ok", ok).put("path", relPath).toString()
+            } catch (e: Throwable) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Ошибка mkdir").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun sandboxDeletePath(session: String, relPath: String): String {
+            return try {
+                val root = sandboxSessionDir(session).canonicalFile
+                val f = resolveSandboxFile(session, relPath)
+                if (f.path == root.path) {
+                    return JSONObject().put("ok", false).put("error", "Нельзя удалить корень песочницы").toString()
+                }
+                if (!f.exists()) {
+                    return JSONObject().put("ok", false).put("error", "Объект не найден").toString()
+                }
+                val ok = if (f.isDirectory) f.deleteRecursively() else f.delete()
+                if (ok) logSandboxEvent("FS", "delete $relPath")
+                JSONObject().put("ok", ok).put("path", relPath).toString()
+            } catch (e: Throwable) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Ошибка удаления").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun sandboxClearSession(session: String): String {
+            return try {
+                val d = sandboxSessionDir(session)
+                d.listFiles()?.forEach { if (it.isDirectory) it.deleteRecursively() else it.delete() }
+                logSandboxEvent("FS", "cleared session ${sanitizeSessionId(session)}")
+                JSONObject().put("ok", true).toString()
+            } catch (e: Throwable) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Ошибка очистки").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fetchBenchmarkUrl(reqId: String, rawUrl: String, maxLines: Int) {
+            thread(name = "VoltBenchFetch") {
+                try {
+                    var url = rawUrl.trim()
+                    if (url.startsWith("https://github.com/") && url.contains("/blob/")) {
+                        url = url.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/blob/", "/")
+                    }
+                    if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                        throw Exception("Нужна ссылка http(s)://")
+                    }
+                    val req = Request.Builder().url(url).header("User-Agent", "VoltAI-Sandbox").build()
+                    val bodyBytes = client.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
+                        val inp = resp.body?.byteStream() ?: throw Exception("Пустой ответ")
+                        val out = ByteArrayOutputStream()
+                        val buf = ByteArray(16384)
+                        val cap = 10 * 1024 * 1024
+                        while (true) {
+                            val r = inp.read(buf)
+                            if (r <= 0) break
+                            if (out.size() + r > cap) throw Exception("Файл больше 10 МБ")
+                            out.write(buf, 0, r)
+                        }
+                        out.toByteArray()
+                    }
+                    val text = if (url.lowercase().endsWith(".gz") ||
+                        (bodyBytes.size >= 2 && bodyBytes[0] == 0x1f.toByte() && bodyBytes[1] == 0x8b.toByte())) {
+                        java.util.zip.GZIPInputStream(bodyBytes.inputStream()).bufferedReader(Charsets.UTF_8).use { r ->
+                            val sb = StringBuilder()
+                            var count = 0
+                            val lim = maxLines.coerceIn(1, 200)
+                            while (count < lim) {
+                                val line = r.readLine() ?: break
+                                if (line.isNotBlank()) {
+                                    sb.append(line).append('\n')
+                                    count++
+                                }
+                            }
+                            sb.toString()
+                        }
+                    } else {
+                        String(bodyBytes, Charsets.UTF_8)
+                    }
+                    val payload = JSONObject()
+                        .put("ok", true)
+                        .put("sourceUrl", url)
+                        .put("rawText", text.take(2_500_000))
+                        .toString()
+                    evalJs("window.onSandboxBenchFetched && window.onSandboxBenchFetched(${JSONObject.quote(reqId)}, ${JSONObject.quote(payload)})")
+                } catch (e: Throwable) {
+                    val payload = JSONObject()
+                        .put("ok", false)
+                        .put("error", e.message ?: "Ошибка загрузки бенчмарка")
+                        .toString()
+                    evalJs("window.onSandboxBenchFetched && window.onSandboxBenchFetched(${JSONObject.quote(reqId)}, ${JSONObject.quote(payload)})")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun getSandboxDiagnosticsJson(): String {
+            return try {
+                val base = JSONObject(getLiveTelemetryJson())
+                val ng = try { JSONObject(nativeGetLastNgramStats()) } catch (_: Throwable) { JSONObject() }
+                var batteryPct = -1
+                var isCharging = false
+                try {
+                    val bi = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                    if (bi != null) {
+                        val lvl = bi.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                        val scale = bi.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+                        if (lvl >= 0 && scale > 0) batteryPct = (lvl * 100) / scale
+                        val st = bi.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+                        isCharging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+                            st == android.os.BatteryManager.BATTERY_STATUS_FULL
+                    }
+                } catch (_: Throwable) {}
+                val logsArr = JSONArray()
+                synchronized(sandboxLogLock) {
+                    for (line in sandboxEventLog) logsArr.put(line)
+                }
+                base
+                    .put("batteryPct", batteryPct)
+                    .put("isCharging", isCharging)
+                    .put("modelALoaded", isModelLoaded)
+                    .put("modelBLoaded", isModelBLoaded)
+                    .put("lastLoadErrorA", getLastLoadError())
+                    .put("lastLoadErrorB", lastLoadErrorBKt)
+                    .put("engineStats", ng)
+                    .put("events", logsArr)
+                    .put("sandboxRoot", sandboxBaseDir().absolutePath)
+                    .toString()
+            } catch (e: Throwable) {
+                JSONObject().put("error", e.message ?: "diag error").toString()
             }
         }
 

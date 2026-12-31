@@ -1551,6 +1551,7 @@
     <button class="btn" style="margin-top:0" onclick="createNewChat();closeDrawer()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> <span>Новый чат</span></button>
     <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.2-.9 2.2-2 0-.6-.2-1.1-.5-1.5-.3-.4-.4-.8-.4-1.3 0-1.1.9-2 2-2h2.3A4.4 4.4 0 0 0 22 10.8C22 5.9 17.5 2 12 2Z"/></svg> <span>Студия изображений</span></button>
     <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openAgentStudio()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16h5"/></svg> <span>Volt Agent</span></button>
+    <button class="btn sec" style="margin-top:0" onclick="closeDrawer();openVoltSandbox()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg> <span>Песочница</span></button>
     <div style="font-size:12px;color:var(--sub);margin-top:8px">Недавние чаты</div>
     <div id="chatList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
     <button class="btn sec pc-hide-in-side" onclick="closeDrawer();openSettings()"><svg class="v-ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span>Настройки</span></button>
@@ -13507,6 +13508,977 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 </script>
 <!-- VOLT_LIQUID_GLASS_END -->
 
+
+<!-- VOLT_SANDBOX_START -->
+<style id="volt-sandbox-css">
+  .sb-ov{position:fixed;inset:0;z-index:1200;display:none;flex-direction:column;background:var(--bg);color:var(--txt);overflow:hidden}
+  .sb-ov.open{display:flex}
+  .sb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--bdr);background:var(--card)}
+  body[data-ui="glass"] .sb-top{background:var(--lg-pill);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border-bottom:1px solid var(--lg-line)}
+  .sb-title{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+  .sb-badge{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,.18);color:#f59e0b;border:1px solid rgba(245,158,11,.35);font-weight:700}
+  .sb-warn-bar{padding:7px 12px;font-size:11.5px;line-height:1.35;background:rgba(245,158,11,.12);color:#fbbf24;border-bottom:1px solid rgba(245,158,11,.26);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sb-tabs{display:flex;gap:4px;padding:8px 10px 6px;border-bottom:1px solid var(--bdr)}
+  .sb-tab{flex:1;padding:7px 6px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--sub);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .sb-tab.active{background:rgba(var(--acc-rgb),.18);color:var(--acc);border-color:rgba(var(--acc-rgb),.32)}
+  .sb-body{flex:1;overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:10px}
+  .sb-pane{display:none;flex-direction:column;gap:10px;flex:1;min-height:0}
+  .sb-pane.active{display:flex}
+  .sb-card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  body[data-ui="glass"] .sb-card{background:var(--lg-well);border:1px solid var(--lg-line)}
+  .sb-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .sb-row > label{font-size:11.5px;color:var(--sub)}
+  .sb-inp,.sb-sel,.sb-ta{width:100%;padding:8px 10px;border-radius:11px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:12.5px;font-family:inherit;box-sizing:border-box}
+  .sb-ta{resize:vertical;min-height:54px}
+  .sb-btn{padding:8px 12px;border-radius:999px;border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer}
+  .sb-btn.pri{background:var(--acc);color:var(--accTxt);border-color:transparent}
+  .sb-btn.dan{background:rgba(239,68,68,.16);color:#f87171;border-color:rgba(239,68,68,.36)}
+  .sb-btn:disabled{opacity:.48}
+  .sb-mode-seg{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:999px;border:1px solid var(--bdr)}
+  .sb-mode-seg button{flex:1;padding:6px 4px;border:none;border-radius:999px;background:transparent;color:var(--sub);font-size:11.5px;font-weight:600;cursor:pointer}
+  .sb-mode-seg button.active{background:var(--acc);color:var(--accTxt)}
+  .sb-feed{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:46vh;overflow-y:auto;padding:8px;border-radius:14px;background:var(--bg);border:1px solid var(--bdr)}
+  .sb-msg{padding:8px 10px;border-radius:13px;font-size:12.5px;line-height:1.42;max-width:90%;word-break:break-word;white-space:pre-wrap}
+  .sb-msg.a{align-self:flex-start;background:rgba(var(--acc-rgb),.14);border:1px solid rgba(var(--acc-rgb),.28)}
+  .sb-msg.b{align-self:flex-end;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.3)}
+  .sb-msg.sys{align-self:center;max-width:98%;font-size:11px;color:var(--sub);background:rgba(148,163,184,.12);border:1px dashed var(--bdr);padding:5px 9px}
+  .sb-msg.u{align-self:center;max-width:96%;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.3);font-size:12px}
+  .sb-mh{font-size:10.5px;font-weight:700;opacity:.78;margin-bottom:3px}
+  .sb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .sb-stat{padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--bdr)}
+  .sb-stat .k{font-size:10.5px;color:var(--sub)}
+  .sb-stat .v{font-size:13.5px;font-weight:700;margin-top:2px}
+  .sb-table{width:100%;border-collapse:collapse;font-size:11px}
+  .sb-table th,.sb-table td{padding:5px 4px;border-bottom:1px solid var(--bdr);text-align:left;vertical-align:top}
+  .sb-pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:var(--bg);border:1px solid var(--bdr);border-radius:10px;padding:8px;overflow:auto;max-height:220px;white-space:pre-wrap;word-break:break-word}
+  .sb-file{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--bdr);font-size:12px}
+  .sb-modal-bg{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(8px)}
+  .sb-modal-bg.open{display:flex}
+  .sb-modal{width:100%;max-width:420px;background:var(--card);border:1px solid rgba(245,158,11,.45);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+</style>
+
+<div class="sb-ov" id="voltSandboxOverlay">
+  <div class="sb-top">
+    <div class="sb-title">🧪 Песочница <span class="sb-badge">ОПАСНЫЙ РЕЖИМ</span></div>
+    <div class="sb-row">
+      <span id="sbStatusTxt" style="font-size:11px;color:var(--sub)">Готово</span>
+      <button type="button" class="sb-btn" onclick="closeVoltSandbox()">Закрыть</button>
+    </div>
+  </div>
+  <div class="sb-warn-bar">
+    <span>⚠ Экспериментальный режим: автономный цикл, запись/удаление файлов в изолированной папке sandbox, нагрев и расход батареи.</span>
+  </div>
+  <div class="sb-tabs">
+    <button type="button" class="sb-tab active" data-sbt="run" onclick="sbSwitchTab('run')">Автоном</button>
+    <button type="button" class="sb-tab" data-sbt="files" onclick="sbSwitchTab('files')">Файлы</button>
+    <button type="button" class="sb-tab" data-sbt="bench" onclick="sbSwitchTab('bench')">Бенчмарки</button>
+    <button type="button" class="sb-tab" data-sbt="diag" onclick="sbSwitchTab('diag')">Диагностика</button>
+  </div>
+  <div class="sb-body">
+    <div class="sb-pane active" id="sbPane-run">
+      <div class="sb-card">
+        <div class="sb-mode-seg">
+          <button type="button" class="active" data-sbm="solo" onclick="sbSetMode('solo')">1 ИИ (Соло)</button>
+          <button type="button" data-sbm="dual_role" onclick="sbSetMode('dual_role')">2 роли (1 ИИ)</button>
+          <button type="button" data-sbm="dual_model" onclick="sbSetMode('dual_model')">2 ИИ (2 модели)</button>
+        </div>
+        <div id="sbModelBBox" style="display:none;border-top:1px solid var(--bdr);padding-top:8px">
+          <div class="sb-row">
+            <select id="sbModelBSel" class="sb-sel" style="flex:1"></select>
+            <button type="button" class="sb-btn pri" id="sbLoadBBtn" onclick="sbLoadModelB()">Загрузить B</button>
+            <button type="button" class="sb-btn" onclick="sbUnloadModelB()">Выгр.</button>
+          </div>
+          <div id="sbModelBInfo" style="font-size:11px;color:var(--sub);margin-top:4px">Модель B не загружена (работает на CPU параллельно с A).</div>
+        </div>
+        <div class="sb-row">
+          <select id="sbPresetSel" class="sb-sel" style="flex:1" onchange="sbApplyPreset()">
+            <option value="dev_qa">Пресет: Разработчик + Тестировщик</option>
+            <option value="debate">Пресет: Дебаты (Скептик + Оптимист)</option>
+            <option value="research">Пресет: Автономный исследователь (файлы + сон)</option>
+            <option value="roleplay">Пресет: Свободная ролёвка</option>
+            <option value="custom">Свои роли</option>
+          </select>
+        </div>
+        <textarea id="sbTaskInp" class="sb-ta" placeholder="Задача или тема (например: спроектируй мини-игру, создай файлы в sandbox, проверь себя и поспи 15с перед следующим этапом)...">Продумай небольшой проект (например, трекер задач на HTML/JS), создай структуру папок и файлов в песочнице, проверь их, а между этапами используй &lt;sleep seconds="12"/&gt;.</textarea>
+        <div id="sbRolesEdit" style="display:none;gap:6px;flex-direction:column">
+          <input id="sbRoleA" class="sb-inp" placeholder="Роль A (системная инструкция)">
+          <input id="sbRoleB" class="sb-inp" placeholder="Роль B (системная инструкция)">
+        </div>
+        <div class="sb-row">
+          <label>Раундов: <input id="sbMaxRounds" type="number" min="2" max="100" value="10" style="width:52px" class="sb-inp"></label>
+          <label>Сон (с): <input id="sbSleepSec" type="number" min="3" max="300" value="12" style="width:52px" class="sb-inp"></label>
+          <label>Temp: <input id="sbTemp" type="number" step="0.05" min="0.1" max="1.3" value="0.75" style="width:58px" class="sb-inp"></label>
+          <label>Max tok: <input id="sbMaxTok" type="number" min="128" max="2048" value="640" style="width:62px" class="sb-inp"></label>
+        </div>
+        <div class="sb-row">
+          <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="sbAutoSleep" checked> Авто-сон/пробуждение</label>
+          <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="sbAllowFs" checked> Инструменты файлов</label>
+          <label>Сессия: <input id="sbSessionInp" class="sb-inp" value="lab1" style="width:76px;padding:4px 7px"></label>
+        </div>
+        <div class="sb-row">
+          <button type="button" class="sb-btn pri" id="sbStartBtn" onclick="sbStart()">▶ Старт</button>
+          <button type="button" class="sb-btn" id="sbPauseBtn" onclick="sbTogglePause()" disabled>⏸ Пауза</button>
+          <button type="button" class="sb-btn dan" id="sbStopBtn" onclick="sbStop()" disabled>⏹ Стоп</button>
+          <button type="button" class="sb-btn" onclick="sbClearFeed()">Очистить</button>
+        </div>
+      </div>
+      <div class="sb-feed" id="sbFeed"></div>
+      <div class="sb-row">
+        <input id="sbNudgeInp" class="sb-inp" style="flex:1" placeholder="Вмешаться в диалог/работу ИИ...">
+        <button type="button" class="sb-btn pri" onclick="sbSendNudge()">Вмешаться</button>
+      </div>
+    </div>
+
+    <div class="sb-pane" id="sbPane-files">
+      <div class="sb-card">
+        <div class="sb-row" style="justify-content:space-between">
+          <div style="font-size:11.5px;color:var(--sub)" id="sbFsPath">sandbox/lab1</div>
+          <div class="sb-row">
+            <button type="button" class="sb-btn" onclick="sbRefreshFiles()">↻</button>
+            <button type="button" class="sb-btn" onclick="sbNewTestFile()">+ Файл</button>
+            <button type="button" class="sb-btn dan" onclick="sbClearSession()">Очистить папку</button>
+          </div>
+        </div>
+        <div id="sbFsList" style="display:flex;flex-direction:column;gap:5px"></div>
+        <div id="sbFsPreview" class="sb-pre" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="sb-pane" id="sbPane-bench">
+      <div class="sb-card">
+        <div style="font-size:12px;font-weight:700">Готовые бенчмарки сообщества (GitHub / Open-Source)</div>
+        <div class="sb-row">
+          <button type="button" class="sb-btn" onclick="sbSelectPresetBench('gsm8k_offline')">GSM8K (3 офлайн)</button>
+          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('gsm8k')">GSM8K (GitHub)</button>
+          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('mt_bench')">MT-Bench (LMSYS)</button>
+          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('ifeval')">IFEval (Google)</button>
+          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('humaneval')">HumanEval (OpenAI)</button>
+        </div>
+        <div class="sb-row">
+          <input id="sbBenchUrl" class="sb-inp" style="flex:1" placeholder="Или вставь ссылку GitHub (raw / blob JSON или JSONL / .gz)">
+          <button type="button" class="sb-btn" onclick="sbFetchCustomBench()">Загрузить</button>
+        </div>
+        <textarea id="sbBenchPaste" class="sb-ta" placeholder="Или вставь JSON / JSONL бенчмарка вручную..."></textarea>
+        <div class="sb-row">
+          <button type="button" class="sb-btn" onclick="sbParsePastedBench()">Импорт текста</button>
+          <label>Лимит задач: <input id="sbBenchLimit" type="number" min="1" max="50" value="5" style="width:52px" class="sb-inp"></label>
+          <button type="button" class="sb-btn pri" id="sbBenchRunBtn" onclick="sbRunBench()">▶ Запустить</button>
+          <button type="button" class="sb-btn dan" id="sbBenchStopBtn" onclick="sbStopBench()" disabled>⏹</button>
+        </div>
+        <div id="sbBenchInfo" style="font-size:11.5px;color:var(--sub)">Загружен: GSM8K (офлайн-выборка, 3 задачи, источник: openai/grade-school-math).</div>
+      </div>
+      <div class="sb-card" id="sbBenchResCard">
+        <div style="font-size:12px;font-weight:700">Результаты</div>
+        <div id="sbBenchSummary" style="font-size:12px;color:var(--sub)">Пока не запускалось.</div>
+        <div style="overflow-x:auto"><table class="sb-table" id="sbBenchTable"><thead><tr><th>#</th><th>Статус</th><th>tok/s</th><th>TTFT</th><th>Инфо</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="sb-pane" id="sbPane-diag">
+      <div class="sb-card">
+        <div class="sb-row" style="justify-content:space-between">
+          <div style="font-size:12px;font-weight:700">Телеметрия и диагностика</div>
+          <div class="sb-row">
+            <button type="button" class="sb-btn" onclick="sbRefreshDiag()">↻</button>
+            <button type="button" class="sb-btn" onclick="sbCopyDiag()">Копировать JSON</button>
+            <button type="button" class="sb-btn pri" onclick="sbSaveDiag()">В sandbox</button>
+          </div>
+        </div>
+        <div class="sb-grid" id="sbDiagGrid"></div>
+      </div>
+      <div class="sb-card">
+        <div style="font-size:12px;font-weight:700">История ходов (выявление обрывов/тормозов)</div>
+        <div style="overflow-x:auto"><table class="sb-table" id="sbTurnTable"><thead><tr><th>#</th><th>ИИ</th><th>tok</th><th>tok/s</th><th>TTFT</th><th>stop</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="sb-card">
+        <div style="font-size:12px;font-weight:700">Журнал предупреждений и событий</div>
+        <div class="sb-pre" id="sbDiagLog">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sb-modal-bg" id="sbWarnModal">
+  <div class="sb-modal">
+    <div style="font-size:16px;font-weight:800;color:#fbbf24">⚠ Внимание: опасный режим песочницы</div>
+    <div style="font-size:12.5px;line-height:1.45;color:var(--txt)">
+      Песочница позволяет моделям работать <b>автономно</b> (включая цикл «сон → пробуждение»), <b>создавать, изменять и удалять файлы/папки</b> внутри <code>VoltWorkspace/sandbox/</code>, а также запускать внешние бенчмарки с GitHub.
+      <br><br>
+      • Работайте аккуратно и проверяйте чужие ссылки перед запуском.<br>
+      • Автономный режим и 2 модели сильно нагружают <b>RAM, CPU и батарею</b> (действуют авто-пауза при перегреве, &lt;15% заряда и низкой RAM).<br>
+      • Выход за пределы папки песочницы заблокирован, но содержимое самой сессии модель может перезаписать или удалить.
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer">
+      <input type="checkbox" id="sbWarnAck"> Я понимаю риски и хочу открыть песочницу
+    </label>
+    <div class="sb-row" style="justify-content:flex-end">
+      <button type="button" class="sb-btn" onclick="document.getElementById('sbWarnModal').classList.remove('open')">Отмена</button>
+      <button type="button" class="sb-btn pri" onclick="sbConfirmWarning()">Открыть</button>
+    </div>
+  </div>
+</div>
+<script id="volt-sandbox-js">
+(function initVoltSandbox() {
+  const SB_ACK_KEY = 'volt_sb_warn_ack_v1';
+  const PRESETS = {
+    dev_qa: {
+      a: 'Ты — Разработчик (ИИ-A) в изолированной песочнице Volt AI. Проектируй и создавай файлы/папки через <mkdir path="..."/>, <write_file path="...">...</write_file>, проверяй через <list_files path="."/> и <read_file path="..."/>. Если хочешь передохнуть и продолжить позже без человека, используй <sleep seconds="12"/>.',
+      b: 'Ты — Тестировщик и ревьюер (ИИ-B). Читай файлы в песочнице через <list_files path="."/> и <read_file path="..."/>, ищи реальные баги, дыры и улучшения, предлагай конкретные правки или сам создавай отчёт через <write_file path="review.md">...</write_file>. Не соглашайся вслепую.'
+    },
+    debate: {
+      a: 'Ты — Скептик (ИИ-A). Критикуй слабые места, ищи логические ошибки и риски. Не соглашайся без весомого аргумента. Отвечай коротко и остро по делу.',
+      b: 'Ты — Оптимист и стратег (ИИ-B). Защищай идеи фактами, предлагай практичные решения и компромиссы. Отвечай коротко и конструктивно.'
+    },
+    research: {
+      a: 'Ты — Автономный исследователь в песочнице. Веди заметки в notes.md, создавай подпапки и планы, проверяй сделанное через <list_files path="."/> и <read_file path="..."/>. Между этапами вызывай <sleep seconds="15"/>, чтобы «проснуться» и продолжить работу без человека. Когда задача полностью завершена — выведи <done/>.',
+      b: 'Ты — Архивариус-ассистент. Систематизируй заметки, проверяй структуру файлов и добавляй следующий шаг плана.'
+    },
+    roleplay: {
+      a: 'Ты — персонаж А (смелый исследователь станции). Говори живо, развивай сюжет, не повторяйся.',
+      b: 'Ты — персонаж Б (бортовой ИИ станции с сухим юмором). Реагируй на слова А и вводи неожиданные события.'
+    }
+  };
+  const OFFICIAL_BENCH = {
+    gsm8k: { name: 'GSM8K (OpenAI)', kind: 'gsm8k', url: 'https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/test.jsonl' },
+    mt_bench: { name: 'MT-Bench (LMSYS)', kind: 'open', url: 'https://raw.githubusercontent.com/lm-sys/FastChat/main/fastchat/llm_judge/data/mt_bench/question.jsonl' },
+    ifeval: { name: 'IFEval (Google Research)', kind: 'ifeval', url: 'https://raw.githubusercontent.com/google-research/google-research/master/instruction_following_eval/data/input_data.jsonl' },
+    humaneval: { name: 'HumanEval (OpenAI)', kind: 'code', url: 'https://raw.githubusercontent.com/openai/human-eval/master/data/HumanEval.jsonl.gz' }
+  };
+  const GSM8K_OFFLINE = [
+    { id: 'gsm8k_0', kind: 'gsm8k', prompt: "Janet’s ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins for her friends every day with four. She sells the remainder at the farmers’ market daily for $2 per fresh duck egg. How much in dollars does she make every day at the farmers’ market?", expected: '18' },
+    { id: 'gsm8k_1', kind: 'gsm8k', prompt: "A robe takes 2 bolts of blue fiber and half that much white fiber. How many bolts in total are required to make a robe?", expected: '3' },
+    { id: 'gsm8k_2', kind: 'gsm8k', prompt: "Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?", expected: '72' }
+  ];
+
+  const S = {
+    mode: 'solo',
+    running: false,
+    paused: false,
+    stopReq: false,
+    round: 0,
+    maxRounds: 10,
+    sleepTimer: 0,
+    sleepLeft: 0,
+    history: [],
+    turnLogs: [],
+    jsErrors: [],
+    modelBLoaded: false,
+    modelBId: '',
+    curStreamEl: null,
+    curBuf: '',
+    curSlot: 'A',
+    curStartMs: 0,
+    curFirstTokMs: 0,
+    curResolve: null,
+    curStats: null,
+    benchItems: GSM8K_OFFLINE.slice(),
+    benchMeta: { name: 'GSM8K (офлайн, 3 задачи)', source: 'openai/grade-school-math', kind: 'gsm8k' },
+    benchRunning: false,
+    benchStop: false,
+    benchReqMap: {}
+  };
+
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function sess() { return (el('sbSessionInp') && el('sbSessionInp').value.trim()) || 'lab1'; }
+  function setStatus(txt) { const n = el('sbStatusTxt'); if (n) n.textContent = txt; }
+  function logErr(tag, msg) {
+    const t = new Date().toTimeString().slice(0, 8);
+    S.jsErrors.push('[' + t + '][' + tag + '] ' + String(msg).slice(0, 240));
+    if (S.jsErrors.length > 60) S.jsErrors.shift();
+  }
+  window.addEventListener('error', (e) => logErr('JS', e.message || 'error'));
+  window.addEventListener('unhandledrejection', (e) => logErr('Promise', (e.reason && e.reason.message) || String(e.reason)));
+
+  function addMsg(cls, head, text) {
+    const feed = el('sbFeed');
+    if (!feed) return null;
+    const d = document.createElement('div');
+    d.className = 'sb-msg ' + cls;
+    d.innerHTML = (head ? '<div class="sb-mh">' + esc(head) + '</div>' : '') + '<span class="sb-mb"></span>';
+    d.querySelector('.sb-mb').textContent = text || '';
+    feed.appendChild(d);
+    feed.scrollTop = feed.scrollHeight;
+    return d;
+  }
+  function updateMsgText(node, text) {
+    if (!node) return;
+    const b = node.querySelector('.sb-mb');
+    if (b) b.textContent = text;
+    const feed = el('sbFeed');
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  }
+  function syncRunButtons() {
+    if (el('sbStartBtn')) el('sbStartBtn').disabled = S.running || S.benchRunning;
+    if (el('sbPauseBtn')) {
+      el('sbPauseBtn').disabled = !S.running;
+      el('sbPauseBtn').textContent = S.paused ? '▶ Продолжить' : '⏸ Пауза';
+    }
+    if (el('sbStopBtn')) el('sbStopBtn').disabled = !S.running;
+  }
+  function populateModelB() {
+    const sel = el('sbModelBSel');
+    if (!sel || typeof models === 'undefined') return;
+    const dl = (models || []).filter(m => m && m.downloaded && !String(m.id).startsWith('cloud:'));
+    sel.innerHTML = dl.length
+      ? dl.map(m => '<option value="' + esc(m.id) + '">' + esc(m.name) + ' (' + esc(m.size_mb || '?') + ' МБ)</option>').join('')
+      : '<option value="">Нет скачанных моделей</option>';
+    if (S.modelBId) sel.value = S.modelBId;
+  }
+
+  window.openVoltSandbox = function() {
+    if (localStorage.getItem(SB_ACK_KEY) === '1') {
+      el('voltSandboxOverlay').classList.add('open');
+      populateModelB();
+      sbApplyPreset(true);
+      sbRefreshDiag();
+      sbRefreshFiles();
+    } else {
+      el('sbWarnAck').checked = false;
+      el('sbWarnModal').classList.add('open');
+    }
+  };
+  window.sbConfirmWarning = function() {
+    if (!el('sbWarnAck').checked) {
+      if (typeof showToast === 'function') showToast('Отметь галочку, что понимаешь риски');
+      return;
+    }
+    try { localStorage.setItem(SB_ACK_KEY, '1'); } catch (_) {}
+    el('sbWarnModal').classList.remove('open');
+    el('voltSandboxOverlay').classList.add('open');
+    populateModelB();
+    sbApplyPreset(true);
+    sbRefreshDiag();
+    sbRefreshFiles();
+  };
+  window.closeVoltSandbox = function() {
+    el('voltSandboxOverlay').classList.remove('open');
+  };
+  window.sbSwitchTab = function(tab) {
+    document.querySelectorAll('.sb-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-sbt') === tab));
+    document.querySelectorAll('.sb-pane').forEach(p => p.classList.toggle('active', p.id === 'sbPane-' + tab));
+    if (tab === 'files') sbRefreshFiles();
+    if (tab === 'diag') sbRefreshDiag();
+  };
+  window.sbSetMode = function(mode) {
+    S.mode = mode;
+    document.querySelectorAll('.sb-mode-seg button').forEach(b => b.classList.toggle('active', b.getAttribute('data-sbm') === mode));
+    el('sbModelBBox').style.display = (mode === 'dual_model') ? 'block' : 'none';
+    if (mode === 'dual_model') populateModelB();
+  };
+  window.sbApplyPreset = function(keepIfFilled) {
+    const key = (el('sbPresetSel') && el('sbPresetSel').value) || 'dev_qa';
+    el('sbRolesEdit').style.display = (key === 'custom') ? 'flex' : 'flex';
+    const p = PRESETS[key];
+    if (p && (!keepIfFilled || !el('sbRoleA').value.trim())) {
+      el('sbRoleA').value = p.a;
+      el('sbRoleB').value = p.b;
+    }
+  };
+  window.sbClearFeed = function() {
+    el('sbFeed').innerHTML = '';
+    S.history = [];
+    setStatus('Очищено');
+  };
+  window.sbLoadModelB = function() {
+    const id = el('sbModelBSel').value;
+    if (!id || !window.VoltAndroid || !VoltAndroid.loadModelB) return;
+    el('sbLoadBBtn').disabled = true;
+    el('sbModelBInfo').textContent = 'Загрузка ' + id + ' в слот B (CPU)...';
+    VoltAndroid.loadModelB(id, Math.max(2, (cfg && cfg.threads) ? Math.min(4, cfg.threads) : 3), 2048);
+  };
+  window.sbUnloadModelB = function() {
+    if (window.VoltAndroid && VoltAndroid.unloadModelB) VoltAndroid.unloadModelB();
+  };
+  window.onModelBLoaded = function(id, ok, err) {
+    el('sbLoadBBtn').disabled = false;
+    S.modelBLoaded = !!ok;
+    S.modelBId = ok ? id : '';
+    el('sbModelBInfo').textContent = ok
+      ? ('✓ Модель B загружена: ' + id)
+      : ('✗ Ошибка загрузки B: ' + (err || 'неизвестно'));
+    if (!ok) logErr('ModelB', err || 'load failed');
+    sbRefreshDiag();
+  };
+  window.onModelBUnloaded = function() {
+    S.modelBLoaded = false;
+    S.modelBId = '';
+    el('sbModelBInfo').textContent = 'Модель B выгружена.';
+    sbRefreshDiag();
+  };
+
+  function checkSafety() {
+    if (!window.VoltAndroid || !VoltAndroid.getSandboxDiagnosticsJson) return { ok: true };
+    try {
+      const d = JSON.parse(VoltAndroid.getSandboxDiagnosticsJson());
+      if (d.freeRamMb > 0 && d.freeRamMb < 420) return { ok: false, why: 'Мало свободной RAM (' + d.freeRamMb + ' МБ)' };
+      if (d.batteryPct > 0 && d.batteryPct < 15 && !d.isCharging) return { ok: false, why: 'Низкий заряд батареи (' + d.batteryPct + '%)' };
+      if (d.thermalStatus === 'Критично') return { ok: false, why: 'Критический нагрев устройства' };
+      return { ok: true, diag: d };
+    } catch (_) { return { ok: true }; }
+  }
+
+  function runSandboxTools(rawText) {
+    const out = [];
+    let sleepSec = 0;
+    let isDone = false;
+    if (el('sbAllowFs').checked && window.VoltAndroid) {
+      const s = sess();
+      const mkdirRe = /<mkdir\s+path="([^"]+)"\s*(?:\/>|>\s*<\/mkdir>)/gi;
+      let m;
+      while ((m = mkdirRe.exec(rawText)) !== null) {
+        try {
+          const r = JSON.parse(VoltAndroid.sandboxMkdir(s, m[1]));
+          out.push(r.ok ? ('📁 mkdir ' + m[1]) : ('✗ mkdir ' + m[1] + ': ' + (r.error || 'err')));
+        } catch (e) { out.push('✗ mkdir: ' + e.message); }
+      }
+      const wfRe = /<write_file\s+path="([^"]+)">([\s\S]*?)<\/write_file>/gi;
+      while ((m = wfRe.exec(rawText)) !== null) {
+        try {
+          const body = m[2].replace(/^\n/, '').replace(/\n$/, '');
+          const r = JSON.parse(VoltAndroid.sandboxWriteFile(s, m[1], body));
+          out.push(r.ok ? ('📝 write_file ' + m[1] + ' (' + r.bytes + ' Б)') : ('✗ write_file ' + m[1] + ': ' + (r.error || 'err')));
+        } catch (e) { out.push('✗ write_file: ' + e.message); }
+      }
+      const rfRe = /<read_file\s+path="([^"]+)"\s*(?:\/>|>\s*<\/read_file>)/gi;
+      while ((m = rfRe.exec(rawText)) !== null) {
+        try {
+          const r = JSON.parse(VoltAndroid.sandboxReadFile(s, m[1]));
+          out.push(r.ok ? ('📖 read_file ' + m[1] + ':\n' + String(r.content || '').slice(0, 1400)) : ('✗ read_file ' + m[1] + ': ' + (r.error || 'err')));
+        } catch (e) { out.push('✗ read_file: ' + e.message); }
+      }
+      const lsRe = /<list_files(?:\s+path="([^"]*)")?\s*(?:\/>|>\s*<\/list_files>)/gi;
+      while ((m = lsRe.exec(rawText)) !== null) {
+        try {
+          const r = JSON.parse(VoltAndroid.sandboxListFiles(s, m[1] || '.'));
+          const names = (r.files || []).map(f => (f.isDir ? '[dir] ' : '') + f.name).join(', ') || '(пусто)';
+          out.push(r.ok ? ('📂 list ' + (m[1] || '.') + ': ' + names) : ('✗ list: ' + (r.error || 'err')));
+        } catch (e) { out.push('✗ list: ' + e.message); }
+      }
+      const rmRe = /<delete_path\s+path="([^"]+)"\s*(?:\/>|>\s*<\/delete_path>)/gi;
+      while ((m = rmRe.exec(rawText)) !== null) {
+        try {
+          const r = JSON.parse(VoltAndroid.sandboxDeletePath(s, m[1]));
+          out.push(r.ok ? ('🗑 delete ' + m[1]) : ('✗ delete ' + m[1] + ': ' + (r.error || 'err')));
+        } catch (e) { out.push('✗ delete: ' + e.message); }
+      }
+    }
+    const slRe = /<sleep\s+(?:seconds|sec)="?(\d+)"?\s*(?:\/>|>\s*<\/sleep>)/i;
+    const sm = slRe.exec(rawText);
+    if (sm) sleepSec = Math.max(3, Math.min(300, parseInt(sm[1], 10) || 10));
+    if (/<done\s*(?:\/>|>\s*<\/done>)/i.test(rawText)) isDone = true;
+    return { logs: out, sleepSec, isDone };
+  }
+
+  function finishCurGen(fallbackReason) {
+    if (!S.curResolve) return;
+    const res = S.curResolve;
+    S.curResolve = null;
+    const st = S.curStats || { tokens: 0, tps: 0, totalSec: (performance.now() - S.curStartMs) / 1000, stopReason: fallbackReason || 'done' };
+    if (!st.stopReason) st.stopReason = fallbackReason || 'done';
+    const ttft = S.curFirstTokMs > 0 ? Math.round(S.curFirstTokMs) : 0;
+    const text = S.curBuf;
+    S.turnLogs.unshift({
+      n: S.turnLogs.length + 1,
+      who: S.curSlot,
+      tok: st.tokens || 0,
+      tps: Number(st.tps || 0),
+      ttft,
+      totalSec: Number(st.totalSec || 0),
+      stop: st.stopReason
+    });
+    if (S.turnLogs.length > 60) S.turnLogs.pop();
+    activeGenTarget = 'chat';
+    res({ text, stats: st, ttft });
+  }
+
+  const _origSbTok = window.onVoltToken;
+  window.onVoltToken = function(tok) {
+    if (activeGenTarget === 'sandbox' && S.curSlot === 'A') {
+      if (!S.curFirstTokMs) S.curFirstTokMs = performance.now() - S.curStartMs;
+      S.curBuf += tok;
+      updateMsgText(S.curStreamEl, S.curBuf);
+      return;
+    }
+    if (typeof _origSbTok === 'function') return _origSbTok.apply(this, arguments);
+  };
+  const _origSbStats = window.onVoltStats;
+  window.onVoltStats = function(tokens, tps, totalSec, visionState, visionErr) {
+    if (activeGenTarget === 'sandbox' && S.curSlot === 'A') {
+      let reason = 'eos';
+      if (S.curBuf.includes('*(⏹ Остановка:')) reason = 'decode_err';
+      S.curStats = { tokens, tps, totalSec, stopReason: reason };
+      return;
+    }
+    if (typeof _origSbStats === 'function') return _origSbStats.apply(this, arguments);
+  };
+  const _origSbDone = window.onVoltDone;
+  window.onVoltDone = function() {
+    if (activeGenTarget === 'sandbox' && S.curSlot === 'A') {
+      finishCurGen(S.stopReq ? 'stopped' : 'eos');
+      return;
+    }
+    if (typeof _origSbDone === 'function') return _origSbDone.apply(this, arguments);
+  };
+
+  window.onVoltTokenB = function(tok) {
+    if (activeGenTarget === 'sandbox' && S.curSlot === 'B') {
+      if (!S.curFirstTokMs) S.curFirstTokMs = performance.now() - S.curStartMs;
+      S.curBuf += tok;
+      updateMsgText(S.curStreamEl, S.curBuf);
+    }
+  };
+  window.onVoltStatsB = function(tokens, tps, totalSec, stopReason) {
+    if (activeGenTarget === 'sandbox' && S.curSlot === 'B') {
+      S.curStats = { tokens, tps, totalSec, stopReason: stopReason || 'eos' };
+    }
+  };
+  window.onVoltDoneB = function() {
+    if (activeGenTarget === 'sandbox' && S.curSlot === 'B') {
+      finishCurGen('done_b');
+    }
+  };
+
+  function generateTurn(slot, sysPrompt, promptText, temp, maxTok, node) {
+    return new Promise((resolve) => {
+      S.curSlot = slot;
+      S.curStreamEl = node;
+      S.curBuf = '';
+      S.curStats = null;
+      S.curStartMs = performance.now();
+      S.curFirstTokMs = 0;
+      S.curResolve = resolve;
+      activeGenTarget = 'sandbox';
+      const hist = '<|im_start|>user\n' + promptText + '<|im_end|>';
+      if (slot === 'B' && S.mode === 'dual_model' && window.VoltAndroid && VoltAndroid.sendPromptB) {
+        VoltAndroid.sendPromptB(hist, sysPrompt, temp, 0.9, maxTok);
+      } else if (window.VoltAndroid && VoltAndroid.sendPrompt) {
+        VoltAndroid.sendPrompt(hist, sysPrompt, '', temp, 0.9, maxTok);
+      } else {
+        finishCurGen('no_bridge');
+      }
+    });
+  }
+
+  function waitSleep(sec) {
+    return new Promise((resolve) => {
+      S.sleepLeft = sec;
+      const tick = () => {
+        if (S.stopReq || !S.running) { clearTimeout(S.sleepTimer); resolve(); return; }
+        if (S.paused) { setStatus('Пауза (сон ' + S.sleepLeft + 'с)'); S.sleepTimer = setTimeout(tick, 500); return; }
+        if (S.sleepLeft <= 0) { resolve(); return; }
+        setStatus('😴 Сон: пробуждение через ' + S.sleepLeft + 'с');
+        S.sleepLeft--;
+        S.sleepTimer = setTimeout(tick, 1000);
+      };
+      tick();
+    });
+  }
+
+  window.sbSendNudge = function() {
+    const inp = el('sbNudgeInp');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = '';
+    S.history.push({ who: 'Человек', text: txt });
+    addMsg('u', 'Вы (вмешательство)', txt);
+  };
+  window.sbTogglePause = function() {
+    S.paused = !S.paused;
+    syncRunButtons();
+    setStatus(S.paused ? 'На паузе' : 'Работает...');
+  };
+  window.sbStop = function() {
+    S.stopReq = true;
+    S.paused = false;
+    clearTimeout(S.sleepTimer);
+    if (window.VoltAndroid && VoltAndroid.stopSandboxAll) VoltAndroid.stopSandboxAll();
+    else if (window.VoltAndroid && VoltAndroid.stopGeneration) VoltAndroid.stopGeneration();
+    setStatus('Остановка...');
+  };
+
+  window.sbStart = async function() {
+    if (S.running || S.benchRunning) return;
+    if (!activeId) { if (typeof showToast === 'function') showToast('Сначала загрузи модель A'); return; }
+    if (S.mode === 'dual_model' && !S.modelBLoaded) {
+      if (typeof showToast === 'function') showToast('Загрузи модель B или переключись на «2 роли (1 ИИ)»');
+      return;
+    }
+    const task = el('sbTaskInp').value.trim();
+    if (!task) return;
+    S.running = true; S.paused = false; S.stopReq = false;
+    S.maxRounds = Math.max(2, Math.min(100, parseInt(el('sbMaxRounds').value, 10) || 10));
+    const defaultSleep = Math.max(3, Math.min(300, parseInt(el('sbSleepSec').value, 10) || 12));
+    const temp = Math.max(0.1, Math.min(1.3, parseFloat(el('sbTemp').value) || 0.75));
+    const maxTok = Math.max(128, Math.min(2048, parseInt(el('sbMaxTok').value, 10) || 640));
+    const autoSleep = el('sbAutoSleep').checked;
+    const roleA = (el('sbRoleA').value.trim() || PRESETS.dev_qa.a) + '\n/no_think';
+    const roleB = (el('sbRoleB').value.trim() || PRESETS.dev_qa.b) + '\n/no_think';
+    syncRunButtons();
+    addMsg('sys', 'Песочница', 'Старт: ' + S.mode + ' | сессия ' + sess() + ' | макс. раундов: ' + S.maxRounds);
+
+    for (let r = 1; r <= S.maxRounds && !S.stopReq; r++) {
+      while (S.paused && !S.stopReq) await waitSleep(1);
+      if (S.stopReq) break;
+      const safe = checkSafety();
+      if (!safe.ok) {
+        S.paused = true;
+        syncRunButtons();
+        addMsg('sys', '🛡 Защита', safe.why + ' — авто-пауза');
+        while (S.paused && !S.stopReq) await waitSleep(1);
+        if (S.stopReq) break;
+      }
+      const isB = (S.mode !== 'solo') && (r % 2 === 0);
+      const slot = (isB && S.mode === 'dual_model') ? 'B' : 'A';
+      const whoLabel = isB ? (S.mode === 'dual_model' ? 'ИИ-B (' + (S.modelBId || 'B') + ')' : 'Роль B') : (S.mode === 'solo' ? 'ИИ (Соло)' : 'Роль A');
+      const sysP = isB ? roleB : roleA;
+      const recent = S.history.slice(-6).map(h => h.who + ': ' + h.text.slice(0, 900)).join('\n\n');
+      const prompt = 'ЗАДАЧА:\n' + task + (recent ? '\n\nПОСЛЕДНИЕ ШАГИ:\n' + recent : '') + '\n\nСделай следующий содержательный шаг (раунд ' + r + '/' + S.maxRounds + ').';
+      setStatus('Раунд ' + r + '/' + S.maxRounds + ' • ' + whoLabel);
+      const node = addMsg(isB ? 'b' : 'a', whoLabel + ' • #' + r, '...');
+      const res = await generateTurn(slot, sysP, prompt, temp, maxTok, node);
+      if (S.stopReq) break;
+      S.history.push({ who: whoLabel, text: res.text });
+      const tool = runSandboxTools(res.text);
+      if (tool.logs.length) {
+        const joined = tool.logs.join('\n');
+        addMsg('sys', 'Инструменты sandbox', joined);
+        S.history.push({ who: 'Система (sandbox)', text: joined.slice(0, 1200) });
+      }
+      if (tool.isDone) { addMsg('sys', 'Готово', 'Модель завершила задачу (<done/>).'); break; }
+      const sl = tool.sleepSec || (autoSleep && r < S.maxRounds ? defaultSleep : 0);
+      if (sl > 0 && r < S.maxRounds && !S.stopReq) {
+        addMsg('sys', 'Сон / Пробуждение', 'Пауза ' + sl + 'с — модель проснётся сама.');
+        await waitSleep(sl);
+        if (!S.stopReq) addMsg('sys', 'Пробуждение', 'Модель проснулась и продолжает работу.');
+      }
+    }
+    S.running = false; S.paused = false; S.stopReq = false;
+    activeGenTarget = 'chat';
+    syncRunButtons();
+    setStatus('Готово');
+    sbRefreshDiag();
+  };
+
+  window.__VOLT_SB__ = { S, el, esc, sess, setStatus, logErr, addMsg, generateTurn, OFFICIAL_BENCH, GSM8K_OFFLINE, syncRunButtons };
+})();
+</script>
+<script id="volt-sandbox-extra-js">
+(function initVoltSandboxExtras() {
+  const ctx = window.__VOLT_SB__;
+  if (!ctx) return;
+  const { S, el, esc, sess, setStatus, logErr, generateTurn, OFFICIAL_BENCH, GSM8K_OFFLINE, syncRunButtons } = ctx;
+
+  // === FILES TAB ===
+  window.sbRefreshFiles = function() {
+    const listEl = el('sbFsList');
+    const prevEl = el('sbFsPreview');
+    if (!listEl || !window.VoltAndroid || !VoltAndroid.sandboxListFiles) return;
+    const s = sess();
+    try {
+      const r = JSON.parse(VoltAndroid.sandboxListFiles(s, '.'));
+      el('sbFsPath').textContent = (r.root || ('sandbox/' + s)) + ' • ' + ((Number(r.usedBytes || 0) / 1024).toFixed(1)) + ' КБ';
+      if (!r.ok || !(r.files || []).length) {
+        listEl.innerHTML = '<div style="font-size:12px;color:var(--sub)">Папка пуста.</div>';
+        if (prevEl) prevEl.style.display = 'none';
+        return;
+      }
+      listEl.innerHTML = r.files.map(f => {
+        const icon = f.isDir ? '📁' : '📄';
+        const meta = f.isDir ? 'папка' : (f.size + ' Б');
+        const safeP = esc(f.path);
+        const btnView = f.isDir ? '' : '<button type="button" class="sb-btn" data-p="' + safeP + '" onclick="sbPreviewFile(this.dataset.p)">Читать</button>';
+        return '<div class="sb-file"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis">' + icon + ' <b>' + esc(f.name) + '</b> <span style="color:var(--sub);font-size:11px">(' + meta + ')</span></div><div class="sb-row">' + btnView + '<button type="button" class="sb-btn dan" data-p="' + safeP + '" onclick="sbDelFile(this.dataset.p)">✕</button></div></div>';
+      }).join('');
+    } catch (e) {
+      listEl.innerHTML = '<div style="font-size:12px;color:#f87171">' + esc(e.message) + '</div>';
+    }
+  };
+  window.sbPreviewFile = function(relPath) {
+    if (!window.VoltAndroid || !VoltAndroid.sandboxReadFile) return;
+    const prevEl = el('sbFsPreview');
+    try {
+      const r = JSON.parse(VoltAndroid.sandboxReadFile(sess(), relPath));
+      prevEl.style.display = 'block';
+      prevEl.textContent = r.ok ? ('=== ' + relPath + ' ===\n' + r.content + (r.truncated ? '\n...[обрезано]' : '')) : ('Ошибка: ' + (r.error || ''));
+    } catch (e) {
+      prevEl.style.display = 'block';
+      prevEl.textContent = e.message;
+    }
+  };
+  window.sbDelFile = function(relPath) {
+    if (!window.VoltAndroid || !VoltAndroid.sandboxDeletePath) return;
+    VoltAndroid.sandboxDeletePath(sess(), relPath);
+    sbRefreshFiles();
+  };
+  window.sbNewTestFile = function() {
+    if (!window.VoltAndroid || !VoltAndroid.sandboxWriteFile) return;
+    VoltAndroid.sandboxWriteFile(sess(), 'hello_sandbox.txt', 'Создано в Volt AI Sandbox (' + new Date().toISOString() + ')\n');
+    sbRefreshFiles();
+  };
+  window.sbClearSession = function() {
+    if (!window.VoltAndroid || !VoltAndroid.sandboxClearSession) return;
+    if (!confirm('Удалить все файлы внутри sandbox/' + sess() + '?')) return;
+    VoltAndroid.sandboxClearSession(sess());
+    sbRefreshFiles();
+  };
+
+  // === BENCHMARKS TAB (Official Community Benchmarks + Importer) ===
+  function parseBenchText(rawText, defaultKind) {
+    const t = String(rawText || '').trim();
+    if (!t) return [];
+    let objs = [];
+    if (t.startsWith('[')) {
+      objs = JSON.parse(t);
+    } else if (t.startsWith('{') && t.indexOf('\n{') === -1) {
+      const one = JSON.parse(t);
+      objs = Array.isArray(one.items) ? one.items : (Array.isArray(one.questions) ? one.questions : [one]);
+    } else {
+      objs = t.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => JSON.parse(l));
+    }
+    return objs.map((o, idx) => {
+      const prompt = o.question || o.prompt || o.instruction || (Array.isArray(o.turns) ? o.turns[0] : '') || '';
+      let expected = '';
+      let kind = defaultKind || 'open';
+      if (typeof o.answer === 'string' && o.answer.includes('####')) {
+        expected = o.answer.split('####').pop().trim().replace(/,/g, '');
+        kind = 'gsm8k';
+      } else if (o.expected !== undefined) {
+        expected = String(o.expected).trim();
+      } else if (o.answer !== undefined) {
+        expected = String(o.answer).trim();
+      }
+      if (Array.isArray(o.instruction_id_list)) kind = 'ifeval';
+      if (typeof o.canonical_solution === 'string' || typeof o.test === 'string') kind = 'code';
+      return {
+        id: String(o.task_id || o.question_id || o.key || o.id || ('item_' + idx)),
+        prompt: String(prompt).trim(),
+        expected,
+        kind,
+        instruction_id_list: o.instruction_id_list || null,
+        kwargs: o.kwargs || null,
+        entry_point: o.entry_point || ''
+      };
+    }).filter(x => x.prompt.length > 0);
+  }
+
+  function scoreBenchItem(item, outText) {
+    const out = String(outText || '').trim();
+    if (!out) return { pass: false, info: 'пустой ответ' };
+    if (item.kind === 'gsm8k' && item.expected) {
+      const mHash = out.match(/####\s*([-+]?\d[\d,]*\.?\d*)/);
+      const nums = out.match(/[-+]?\d[\d,]*\.?\d*/g);
+      const got = (mHash ? mHash[1] : (nums ? nums[nums.length - 1] : '')).replace(/,/g, '');
+      const ok = Number(got) === Number(item.expected) || got === item.expected;
+      return { pass: ok, info: (ok ? 'OK ' : 'got ') + (got || '?') + ' / exp ' + item.expected };
+    }
+    if (item.kind === 'ifeval' && Array.isArray(item.instruction_id_list)) {
+      let okCnt = 0; let chkCnt = 0;
+      const kwArr = item.kwargs || [];
+      item.instruction_id_list.forEach((cid, i) => {
+        const kw = kwArr[i] || {};
+        chkCnt++;
+        if (cid === 'punctuation:no_comma') { if (!out.includes(',')) okCnt++; }
+        else if (cid === 'detectable_format:json_format') {
+          try { JSON.parse(out.replace(/^```json\s*|\s*```$/gi, '').trim()); okCnt++; } catch (_) {}
+        } else if (cid === 'keywords:forbidden_words') {
+          const fw = kw.forbidden_words || [];
+          if (fw.every(w => !out.toLowerCase().includes(String(w).toLowerCase()))) okCnt++;
+        } else if (cid === 'keywords:existence') {
+          const ex = kw.keywords || [];
+          if (ex.every(w => out.toLowerCase().includes(String(w).toLowerCase()))) okCnt++;
+        } else if (cid === 'length_constraints:number_words') {
+          const wc = out.split(/\s+/).filter(Boolean).length;
+          const n = Number(kw.num_words || 0);
+          const rel = kw.relation || 'at least';
+          if (rel === 'less than' ? wc < n : wc >= n) okCnt++;
+        } else if (cid === 'startend:quotation') {
+          if (out.startsWith('"') && out.endsWith('"')) okCnt++;
+        } else if (cid === 'startend:end_checker') {
+          const ep = String(kw.end_phrase || '');
+          if (ep && out.toLowerCase().endsWith(ep.toLowerCase())) okCnt++;
+        } else if (cid === 'change_case:english_lowercase') {
+          if (out === out.toLowerCase()) okCnt++;
+        } else if (cid === 'change_case:english_capital') {
+          if (out === out.toUpperCase()) okCnt++;
+        } else {
+          chkCnt--;
+        }
+      });
+      if (chkCnt === 0) return { pass: null, info: 'ручная проверка (' + item.instruction_id_list.length + ' правил)' };
+      return { pass: okCnt === chkCnt, info: okCnt + '/' + chkCnt + ' правил' };
+    }
+    if (item.kind === 'code') {
+      const hasDef = /def\s+\w+\s*\(/.test(out) || /return\s+/.test(out);
+      return { pass: hasDef ? null : false, info: hasDef ? 'код сгенерирован (без eval)' : 'нет def/return' };
+    }
+    if (item.expected) {
+      const ok = out.toLowerCase().includes(item.expected.toLowerCase());
+      return { pass: ok, info: ok ? 'совпало' : ('ожид. ' + item.expected.slice(0, 24)) };
+    }
+    return { pass: null, info: out.length + ' симв.' };
+  }
+
+  window.sbSelectPresetBench = function(key) {
+    if (key === 'gsm8k_offline') {
+      S.benchItems = GSM8K_OFFLINE.slice();
+      S.benchMeta = { name: 'GSM8K (офлайн, 3 задачи)', source: 'openai/grade-school-math', kind: 'gsm8k' };
+      el('sbBenchInfo').textContent = 'Загружен: GSM8K (офлайн, 3 задачи, источник: openai/grade-school-math).';
+    }
+  };
+  function requestBenchFetch(url, name, kind) {
+    if (!window.VoltAndroid || !VoltAndroid.fetchBenchmarkUrl) {
+      el('sbBenchInfo').textContent = 'Загрузка URL недоступна вне Android.';
+      return;
+    }
+    const reqId = 'b_' + Date.now();
+    S.benchReqMap[reqId] = { name, kind, url };
+    el('sbBenchInfo').textContent = 'Загрузка ' + name + ' с GitHub...';
+    VoltAndroid.fetchBenchmarkUrl(reqId, url, 80);
+  }
+  window.sbFetchOfficialBench = function(key) {
+    const spec = OFFICIAL_BENCH[key];
+    if (!spec) return;
+    requestBenchFetch(spec.url, spec.name, spec.kind);
+  };
+  window.sbFetchCustomBench = function() {
+    const u = el('sbBenchUrl').value.trim();
+    if (!u) return;
+    requestBenchFetch(u, 'Пользовательский бенчмарк', 'open');
+  };
+  window.onSandboxBenchFetched = function(reqId, rawPayload) {
+    const meta = S.benchReqMap[reqId] || { name: 'Бенчмарк', kind: 'open', url: '' };
+    delete S.benchReqMap[reqId];
+    try {
+      const p = JSON.parse(rawPayload);
+      if (!p.ok) { el('sbBenchInfo').textContent = '✗ Ошибка загрузки: ' + (p.error || ''); logErr('Bench', p.error || 'fetch failed'); return; }
+      const items = parseBenchText(p.rawText, meta.kind);
+      if (!items.length) { el('sbBenchInfo').textContent = '✗ Не удалось распознать задачи в файле.'; return; }
+      S.benchItems = items;
+      S.benchMeta = { name: meta.name, source: p.sourceUrl || meta.url, kind: meta.kind };
+      el('sbBenchInfo').textContent = '✓ ' + meta.name + ': загружено ' + items.length + ' задач (' + (p.sourceUrl || '') + ')';
+    } catch (e) {
+      el('sbBenchInfo').textContent = '✗ Ошибка парсинга: ' + e.message;
+    }
+  };
+  window.sbParsePastedBench = function() {
+    try {
+      const items = parseBenchText(el('sbBenchPaste').value, 'open');
+      if (!items.length) { el('sbBenchInfo').textContent = '✗ Нет задач во вставленном тексте.'; return; }
+      S.benchItems = items;
+      S.benchMeta = { name: 'Импортированный текст', source: 'paste', kind: items[0].kind || 'open' };
+      el('sbBenchInfo').textContent = '✓ Импортировано ' + items.length + ' задач.';
+    } catch (e) {
+      el('sbBenchInfo').textContent = '✗ JSON/JSONL ошибка: ' + e.message;
+    }
+  };
+  window.sbStopBench = function() {
+    S.benchStop = true;
+    if (window.VoltAndroid && VoltAndroid.stopSandboxAll) VoltAndroid.stopSandboxAll();
+  };
+  window.sbRunBench = async function() {
+    if (S.running || S.benchRunning) return;
+    if (!activeId) { if (typeof showToast === 'function') showToast('Сначала загрузи модель'); return; }
+    const lim = Math.max(1, Math.min(50, parseInt(el('sbBenchLimit').value, 10) || 5));
+    const slice = S.benchItems.slice(0, lim);
+    if (!slice.length) return;
+    S.benchRunning = true; S.benchStop = false;
+    el('sbBenchRunBtn').disabled = true;
+    el('sbBenchStopBtn').disabled = false;
+    syncRunButtons();
+    const tb = el('sbBenchTable').querySelector('tbody');
+    tb.innerHTML = '';
+    let pass = 0, graded = 0, sumTps = 0, sumTtft = 0, peakRam = 0, maxTemp = -1;
+    const rows = [];
+    for (let i = 0; i < slice.length && !S.benchStop; i++) {
+      const it = slice[i];
+      el('sbBenchSummary').textContent = 'Выполняется ' + (i + 1) + '/' + slice.length + ' (' + it.id + ')...';
+      const sys = (it.kind === 'gsm8k' ? 'Solve carefully and put the final numeric answer on the last line after ####.' : 'Follow all instructions accurately.') + '\n/no_think';
+      const res = await generateTurn('A', sys, it.prompt, 0.2, 512, null);
+      if (S.benchStop) break;
+      const sc = scoreBenchItem(it, res.text);
+      if (sc.pass !== null) { graded++; if (sc.pass) pass++; }
+      const tps = Number(res.stats.tps || 0);
+      sumTps += tps; sumTtft += res.ttft;
+      try {
+        const d = JSON.parse(VoltAndroid.getSandboxDiagnosticsJson());
+        if (d.appRamMb > peakRam) peakRam = d.appRamMb;
+        if (d.tempC > maxTemp) maxTemp = d.tempC;
+      } catch (_) {}
+      const badge = sc.pass === true ? '✓ PASS' : (sc.pass === false ? '✗ FAIL' : '• RUN');
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + (i + 1) + '</td><td>' + badge + '</td><td>' + tps.toFixed(1) + '</td><td>' + res.ttft + 'мс</td><td>' + esc(sc.info + ' [' + res.stats.stopReason + ']') + '</td>';
+      tb.appendChild(tr);
+      rows.push({ id: it.id, pass: sc.pass, info: sc.info, tps, ttftMs: res.ttft, tokens: res.stats.tokens, stop: res.stats.stopReason });
+    }
+    const done = rows.length || 1;
+    const sum = {
+      benchmark: S.benchMeta.name, source: S.benchMeta.source, model: activeId,
+      ran: rows.length, graded, passed: pass,
+      passRatePct: graded ? Math.round((pass * 100) / graded) : null,
+      avgTps: Number((sumTps / done).toFixed(2)),
+      avgTtftMs: Math.round(sumTtft / done),
+      peakAppRamMb: peakRam, maxTempC: maxTemp, items: rows
+    };
+    el('sbBenchSummary').textContent = (graded ? ('Pass: ' + pass + '/' + graded + ' (' + sum.passRatePct + '%) • ') : '') +
+      'Ср. ' + sum.avgTps + ' ток/с • TTFT ' + sum.avgTtftMs + ' мс • Пик RAM ' + peakRam + ' МБ' + (maxTemp > 0 ? (' • Макс ' + maxTemp + '°C') : '');
+    if (window.VoltAndroid && VoltAndroid.sandboxWriteFile) {
+      VoltAndroid.sandboxWriteFile(sess(), 'bench_' + Date.now() + '.json', JSON.stringify(sum, null, 2));
+    }
+    S.benchRunning = false; S.benchStop = false;
+    el('sbBenchRunBtn').disabled = false;
+    el('sbBenchStopBtn').disabled = true;
+    syncRunButtons();
+    sbRefreshDiag();
+  };
+
+  // === DIAGNOSTICS TAB ===
+  function buildDiagObject() {
+    let d = {};
+    try {
+      if (window.VoltAndroid && VoltAndroid.getSandboxDiagnosticsJson) d = JSON.parse(VoltAndroid.getSandboxDiagnosticsJson());
+    } catch (e) { d = { error: e.message }; }
+    d.activeModelId = typeof activeId !== 'undefined' ? activeId : null;
+    d.sandboxMode = S.mode;
+    d.recentTurns = S.turnLogs.slice(0, 25);
+    d.jsErrors = S.jsErrors.slice(-30);
+    return d;
+  }
+  window.sbRefreshDiag = function() {
+    const d = buildDiagObject();
+    const ng = d.engineStats || {};
+    const cards = [
+      ['RAM приложения', (d.appRamMb || 0) + ' МБ'],
+      ['Своб. / Всего RAM', (d.freeRamMb || 0) + ' / ' + (d.totalRamMb || 0) + ' МБ'],
+      ['Нагрев / Темп.', (d.tempC > 0 ? d.tempC + '°C' : '—') + (d.thermalStatus ? (' (' + d.thermalStatus + ')') : '')],
+      ['Батарея', (d.batteryPct >= 0 ? d.batteryPct + '%' : '—') + (d.isCharging ? ' ⚡' : '')],
+      ['Backend / KV', d.backend || 'CPU'],
+      ['Слоты A / B', (d.modelALoaded ? 'A:OK' : 'A:—') + ' | ' + (d.modelBLoaded ? 'B:OK' : 'B:—')],
+      ['Draft / N-gram', (ng.draftReason || 'off') + (ng.draftDiag ? (' [' + ng.draftDiag + ']') : '') + ' | ng:' + (ng.reason || 'off')],
+      ['Prefill / Кэш', (ng.cachedToks || 0) + '/' + (ng.promptToks || 0) + ' tok • ' + (ng.prefillMs || 0) + ' мс']
+    ];
+    el('sbDiagGrid').innerHTML = cards.map(c => '<div class="sb-stat"><div class="k">' + esc(c[0]) + '</div><div class="v">' + esc(c[1]) + '</div></div>').join('');
+    const tb = el('sbTurnTable').querySelector('tbody');
+    tb.innerHTML = S.turnLogs.slice(0, 25).map(t => '<tr><td>' + t.n + '</td><td>' + esc(t.who) + '</td><td>' + t.tok + '</td><td>' + t.tps.toFixed(1) + '</td><td>' + t.ttft + 'мс</td><td>' + esc(t.stop) + '</td></tr>').join('') || '<tr><td colspan="6" style="color:var(--sub)">Пока нет ходов.</td></tr>';
+    const ev = [].concat(d.events || [], S.jsErrors || []);
+    el('sbDiagLog').textContent = ev.length ? ev.slice(-50).join('\n') : 'Событий и ошибок пока нет.';
+  };
+  window.sbCopyDiag = function() {
+    const txt = JSON.stringify(buildDiagObject(), null, 2);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => { if (typeof showToast === 'function') showToast('Отчёт скопирован'); }).catch(() => {});
+    }
+  };
+  window.sbSaveDiag = function() {
+    if (!window.VoltAndroid || !VoltAndroid.sandboxWriteFile) return;
+    const fname = 'diag_' + Date.now() + '.json';
+    VoltAndroid.sandboxWriteFile(sess(), fname, JSON.stringify(buildDiagObject(), null, 2));
+    if (typeof showToast === 'function') showToast('Сохранено: sandbox/' + sess() + '/' + fname);
+    sbRefreshFiles();
+  };
+})();
+</script>
+<!-- VOLT_SANDBOX_END -->
 
 </body>
 </html>

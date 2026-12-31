@@ -1818,3 +1818,335 @@ Java_com_voltage_ai_MainActivity_nativeGetLastLoadError(JNIEnv* env, jobject) {
     std::string err = volt_get_last_load_error();
     return env->NewStringUTF(err.c_str());
 }
+
+// === SANDBOX SLOT B (Secondary CPU model for true 2-AI conversations) ===
+static llama_model* g_model_b = nullptr;
+static llama_context* g_ctx_b = nullptr;
+static std::vector<llama_token> g_cached_tokens_b;
+static std::atomic<bool> g_stop_b{false};
+static std::mutex g_llama_mtx_b;
+static std::mutex g_err_mtx_b;
+static std::string g_last_load_error_b;
+static int g_active_ctx_b = 2048;
+
+static bool volt_abort_cb_b(void*) { return g_stop_b.load(std::memory_order_relaxed); }
+
+static void volt_set_last_load_error_b(const std::string& msg) {
+    std::lock_guard<std::mutex> lk(g_err_mtx_b);
+    g_last_load_error_b = msg;
+}
+
+static std::string volt_get_last_load_error_b() {
+    std::lock_guard<std::mutex> lk(g_err_mtx_b);
+    return g_last_load_error_b;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_voltage_ai_MainActivity_nativeLoadModelB(
+    JNIEnv* env, jobject, jstring jpath, jint threads, jint nCtx
+) {
+    g_stop_b = true;
+    std::lock_guard<std::mutex> lock(g_llama_mtx_b);
+
+    if (g_ctx_b) {
+        g_cached_tokens_b.clear();
+        llama_free(g_ctx_b);
+        g_ctx_b = nullptr;
+    }
+    if (g_model_b) {
+        llama_model_free(g_model_b);
+        g_model_b = nullptr;
+    }
+    if (!jpath) {
+        volt_set_last_load_error_b("пустой путь к модели B");
+        return JNI_FALSE;
+    }
+    const char* path = env->GetStringUTFChars(jpath, nullptr);
+    if (!path) {
+        volt_set_last_load_error_b("ошибка чтения пути к модели B");
+        return JNI_FALSE;
+    }
+
+    int safeCtx = (nCtx >= 512 && nCtx <= 8192) ? (int)nCtx : 2048;
+    int safeThreads = std::max(1, std::min((int)threads, 6));
+    g_active_ctx_b = safeCtx;
+
+    try {
+        if (!g_backend_inited) {
+            llama_backend_init();
+            g_backend_inited = true;
+        }
+        ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
+        auto mp = llama_model_default_params();
+        mp.n_gpu_layers = 0;
+        ggml_backend_dev_t cpu_only[2] = { cpu_dev, nullptr };
+        if (cpu_dev) mp.devices = cpu_only;
+        g_model_b = llama_model_load_from_file(path, mp);
+        if (g_model_b) {
+            const bool isHybrid = llama_model_is_recurrent(g_model_b) || llama_model_is_hybrid(g_model_b);
+            const int decodeThreads = volt_recommended_decode_threads(safeThreads);
+            auto makeCp = [&](ggml_type tk, ggml_type tv, enum llama_flash_attn_type fa) {
+                auto cp = llama_context_default_params();
+                cp.n_ctx = safeCtx;
+                cp.n_batch = isHybrid ? 256 : 512;
+                cp.n_ubatch = isHybrid ? 128 : 256;
+                cp.n_threads = decodeThreads;
+                cp.n_threads_batch = safeThreads;
+                cp.type_k = tk;
+                cp.type_v = tv;
+                cp.offload_kqv = false;
+                cp.flash_attn_type = fa;
+                cp.no_perf = true;
+                cp.abort_callback = volt_abort_cb_b;
+                cp.abort_callback_data = nullptr;
+                return cp;
+            };
+            auto cpQ = makeCp(GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, LLAMA_FLASH_ATTN_TYPE_AUTO);
+            g_ctx_b = llama_init_from_model(g_model_b, cpQ);
+            if (!g_ctx_b) {
+                auto cpF = makeCp(GGML_TYPE_F16, GGML_TYPE_F16, LLAMA_FLASH_ATTN_TYPE_DISABLED);
+                g_ctx_b = llama_init_from_model(g_model_b, cpF);
+            }
+        }
+    } catch (...) {
+        if (g_ctx_b) { llama_free(g_ctx_b); g_ctx_b = nullptr; }
+        if (g_model_b) { llama_model_free(g_model_b); g_model_b = nullptr; }
+        volt_set_last_load_error_b("C++ исключение при загрузке модели B");
+    }
+
+    env->ReleaseStringUTFChars(jpath, path);
+    if (!g_model_b || !g_ctx_b) {
+        if (g_ctx_b) { llama_free(g_ctx_b); g_ctx_b = nullptr; }
+        if (g_model_b) { llama_model_free(g_model_b); g_model_b = nullptr; }
+        if (volt_get_last_load_error_b().empty()) {
+            volt_set_last_load_error_b("не удалось загрузить модель B (мало RAM или битый файл)");
+        }
+        return JNI_FALSE;
+    }
+    volt_set_last_load_error_b("");
+    return JNI_TRUE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_voltage_ai_MainActivity_nativeUnloadModelB(JNIEnv*, jobject) {
+    g_stop_b = true;
+    std::lock_guard<std::mutex> lock(g_llama_mtx_b);
+    if (g_ctx_b) {
+        g_cached_tokens_b.clear();
+        llama_free(g_ctx_b);
+        g_ctx_b = nullptr;
+    }
+    if (g_model_b) {
+        llama_model_free(g_model_b);
+        g_model_b = nullptr;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_voltage_ai_MainActivity_nativeStopB(JNIEnv*, jobject) {
+    g_stop_b = true;
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_voltage_ai_MainActivity_nativeGetLastLoadErrorB(JNIEnv* env, jobject) {
+    std::string err = volt_get_last_load_error_b();
+    return volt_new_jstring_utf8(env, err);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_voltage_ai_MainActivity_nativeGenerateB(
+    JNIEnv* env, jobject thiz, jstring jprompt, jstring jsysPrompt,
+    jfloat temp, jfloat topP, jint maxTokens
+) {
+    g_stop_b = false;
+    std::lock_guard<std::mutex> lock(g_llama_mtx_b);
+
+    jclass cls = env->GetObjectClass(thiz);
+    jmethodID onTokenB = env->GetMethodID(cls, "onNativeTokenB", "(Ljava/lang/String;)V");
+    jmethodID onStatsB = env->GetMethodID(cls, "onNativeStatsB", "(IDDLjava/lang/String;)V");
+    env->DeleteLocalRef(cls);
+    if (env->ExceptionCheck() || !onTokenB || !onStatsB) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return;
+    }
+
+    auto emitStatsB = [&](int toks, double tps, double totalSec, const std::string& reason) {
+        jstring jr = volt_new_jstring_utf8(env, reason);
+        if (jr) {
+            env->CallVoidMethod(thiz, onStatsB, toks, tps, totalSec, jr);
+            env->DeleteLocalRef(jr);
+            if (env->ExceptionCheck()) env->ExceptionClear();
+        }
+    };
+
+    if (!g_model_b || !g_ctx_b) {
+        emitStatsB(0, 0.0, 0.0, "no_model_b");
+        return;
+    }
+
+    std::string utf8Pending;
+    auto emitRaw = [&](const std::string& txt) -> bool {
+        if (txt.empty()) return true;
+        if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+        jstring jp = volt_new_jstring_utf8(env, txt);
+        if (!jp) { if (env->ExceptionCheck()) env->ExceptionClear(); return false; }
+        env->CallVoidMethod(thiz, onTokenB, jp);
+        env->DeleteLocalRef(jp);
+        if (env->ExceptionCheck()) { env->ExceptionClear(); return false; }
+        return true;
+    };
+    auto emitText = [&](const std::string& txt) -> bool {
+        if (txt.empty()) return true;
+        utf8Pending += txt;
+        size_t ready = volt_utf8_complete_len(utf8Pending);
+        if (ready == 0) return true;
+        std::string chunk = utf8Pending.substr(0, ready);
+        utf8Pending.erase(0, ready);
+        return emitRaw(chunk);
+    };
+
+    const char* raw = jprompt ? env->GetStringUTFChars(jprompt, nullptr) : nullptr;
+    const char* sysRaw = jsysPrompt ? env->GetStringUTFChars(jsysPrompt, nullptr) : nullptr;
+    std::string sysStr = (sysRaw && sysRaw[0] != '\0') ? std::string(sysRaw) : "Ты ассистент Volt AI (Модель B).";
+    std::string userHistory(raw ? raw : "");
+    if (raw) env->ReleaseStringUTFChars(jprompt, raw);
+    if (sysRaw) env->ReleaseStringUTFChars(jsysPrompt, sysRaw);
+
+    const auto t_start = std::chrono::steady_clock::now();
+    const llama_vocab* vocab = llama_model_get_vocab(g_model_b);
+    std::string fullPrompt = applyNativeChatTemplate(g_model_b, sysStr, userHistory);
+    std::vector<llama_token> tokens(fullPrompt.size() + 64);
+    int n_tok = llama_tokenize(vocab, fullPrompt.c_str(), fullPrompt.size(), tokens.data(), tokens.size(), true, true);
+    if (n_tok <= 0) {
+        emitStatsB(0, 0.0, 0.0, "tokenize_fail");
+        return;
+    }
+    tokens.resize(n_tok);
+
+    int maxPromptTokens = std::max(128, g_active_ctx_b - 128);
+    if ((int)tokens.size() > maxPromptTokens) {
+        tokens.erase(tokens.begin(), tokens.end() - maxPromptTokens);
+    }
+
+    size_t common = 0;
+    while (common < g_cached_tokens_b.size() && common < tokens.size() && g_cached_tokens_b[common] == tokens[common]) {
+        common++;
+    }
+    if (common == tokens.size() && common > 0) common--;
+
+    auto* mem = llama_get_memory(g_ctx_b);
+    if (common == 0) {
+        llama_memory_clear(mem, true);
+        g_cached_tokens_b.clear();
+    } else if (common < g_cached_tokens_b.size()) {
+        if (!llama_memory_seq_rm(mem, 0, (llama_pos)common, -1)) {
+            llama_memory_clear(mem, true);
+            g_cached_tokens_b.clear();
+            common = 0;
+        } else {
+            g_cached_tokens_b.resize(common);
+        }
+    }
+
+    const bool isHybrid = llama_model_is_recurrent(g_model_b) || llama_model_is_hybrid(g_model_b);
+    const int chunkSize = isHybrid ? 256 : 512;
+    for (int off = (int)common; off < (int)tokens.size(); off += chunkSize) {
+        if (g_stop_b) {
+            llama_memory_seq_rm(mem, 0, (llama_pos)g_cached_tokens_b.size(), -1);
+            emitStatsB(0, 0.0, 0.0, "stopped");
+            return;
+        }
+        int cur = std::min(chunkSize, (int)tokens.size() - off);
+        int rc = llama_decode(g_ctx_b, llama_batch_get_one(tokens.data() + off, cur));
+        if (rc != 0) {
+            llama_memory_clear(mem, true);
+            g_cached_tokens_b.clear();
+            emitStatsB(0, 0.0, 0.0, "prefill_rc=" + std::to_string(rc));
+            return;
+        }
+        g_cached_tokens_b.insert(g_cached_tokens_b.end(), tokens.begin() + off, tokens.begin() + off + cur);
+    }
+
+    auto t_gen_start = std::chrono::steady_clock::now();
+    auto sparams = llama_sampler_chain_default_params();
+    llama_sampler* smpl = llama_sampler_chain_init(sparams);
+    llama_sampler_chain_add(smpl, llama_sampler_init_top_k(64));
+    llama_sampler_chain_add(smpl, llama_sampler_init_min_p(0.05f, 1));
+    llama_sampler_chain_add(smpl, llama_sampler_init_top_p(topP, 1));
+    llama_sampler_chain_add(smpl, llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 64, 1.10f, 0.05f, 0.35f));
+    llama_sampler_chain_add(smpl, llama_sampler_init_temp(temp));
+    llama_sampler_chain_add(smpl, llama_sampler_init_dist(volt_next_seed()));
+
+    int generated = 0;
+    int limit = maxTokens > 0 ? (int)maxTokens : 1024;
+    llama_token prev_id = -1;
+    int same_tok_count = 0;
+    int hidden_tok_count = 0;
+    std::string stopReason = "max_tok";
+
+    for (int step = 0; step < limit; ++step) {
+        if (g_stop_b) { stopReason = "stopped"; break; }
+        llama_token id = llama_sampler_sample(smpl, g_ctx_b, -1);
+        if (llama_vocab_is_eog(vocab, id)) { stopReason = "eos"; break; }
+        if (id == prev_id) {
+            same_tok_count++;
+            if (same_tok_count >= 16) { stopReason = "same_tok"; break; }
+        } else {
+            same_tok_count = 0;
+            prev_id = id;
+        }
+        char buf[256];
+        std::string piece;
+        int n = llama_token_to_piece(vocab, id, buf, sizeof(buf), 0, true);
+        if (n < 0) {
+            std::vector<char> big(-n);
+            n = llama_token_to_piece(vocab, id, big.data(), (int)big.size(), 0, true);
+            if (n > 0) piece.assign(big.data(), n);
+        } else if (n > 0) {
+            piece.assign(buf, n);
+        }
+        if (n > 0) {
+            const bool hasLt = (piece.find('<') != std::string::npos);
+            if (hasLt && (
+                piece.find("<|im_") != std::string::npos ||
+                piece.find("<|endoftext|>") != std::string::npos ||
+                piece.find("<end_of_turn>") != std::string::npos ||
+                piece.find("<turn|>") != std::string::npos ||
+                piece.find("<|eot_id|>") != std::string::npos ||
+                piece.find("<|end|>") != std::string::npos ||
+                piece.find("</s>") != std::string::npos)) {
+                if (generated > 0 || step >= 4) { stopReason = "special_tag"; break; }
+                hidden_tok_count++;
+            } else if (hasLt && volt_is_special_tag_token(piece)) {
+                hidden_tok_count++;
+            } else {
+                hidden_tok_count = 0;
+                generated++;
+                if (!emitText(piece)) { stopReason = "emit_err"; break; }
+            }
+        } else {
+            hidden_tok_count++;
+        }
+        if (hidden_tok_count >= 24 && (generated > 0 || step >= 24)) { stopReason = "hidden_tok"; break; }
+
+        int drc = llama_decode(g_ctx_b, llama_batch_get_one(&id, 1));
+        if (drc != 0) {
+            stopReason = ((int)g_cached_tokens_b.size() + 8 >= g_active_ctx_b) ? "ctx_full" : ("decode_rc=" + std::to_string(drc));
+            break;
+        }
+        g_cached_tokens_b.push_back(id);
+    }
+
+    if (!utf8Pending.empty()) {
+        std::string tail = std::move(utf8Pending);
+        utf8Pending.clear();
+        emitRaw(tail);
+    }
+    auto t_end = std::chrono::steady_clock::now();
+    double gen_sec = std::chrono::duration<double>(t_end - t_gen_start).count();
+    double total_sec = std::chrono::duration<double>(t_end - t_start).count();
+    double tps = gen_sec > 0.01 ? (generated / gen_sec) : 0.0;
+    llama_sampler_free(smpl);
+    emitStatsB(generated, tps, total_sec, stopReason);
+}
+
