@@ -39,15 +39,15 @@
       "quants": [
         {
           "label": "Q4_0 (Быстрая)",
-          "size_mb": 2450,
+          "size_mb": 2426,
           "filename": "Volt-Quantum-3.6-Core-4B-Q4_0.gguf",
-          "url": "https://huggingface.co/<USER>/<REPO_CORE>/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_0.gguf"
+          "url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Core-4B-GGUF/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_0.gguf"
         },
         {
           "label": "Q4_K_M (Качество)",
-          "size_mb": 2740,
+          "size_mb": 2614,
           "filename": "Volt-Quantum-3.6-Core-4B-Q4_K_M.gguf",
-          "url": "https://huggingface.co/<USER>/<REPO_CORE>/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_K_M.gguf"
+          "url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Core-4B-GGUF/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_K_M.gguf"
         }
       ]
     }

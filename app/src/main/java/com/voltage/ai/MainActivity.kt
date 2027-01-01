@@ -1973,7 +1973,7 @@ class MainActivity : AppCompatActivity() {
                   "name": "Volt Quantum 3.6 Core",
                   "family": "Volt Quantum",
                   "version": "3.6 Core (4B • без цензуры)",
-                  "family_desc": "Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.",
+                  "family_desc": "Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).",
                   "params": "4B",
                   "tier": "Core 4B",
                   "base_model": "Volt Quantum 3.6 Core (4B)",
@@ -2010,7 +2010,7 @@ class MainActivity : AppCompatActivity() {
                   "name": "Volt Quantum 3.5 Core",
                   "family": "Volt Quantum",
                   "version": "3.5 Core (4B)",
-                  "family_desc": "Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.",
+                  "family_desc": "Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).",
                   "params": "4B",
                   "tier": "Core 4B",
                   "base_model": "Qwen3.5-4B",
@@ -2046,7 +2046,7 @@ class MainActivity : AppCompatActivity() {
                   "name": "Volt Quantum 3.5 Flash",
                   "family": "Volt Quantum",
                   "version": "3.5 Flash (2B)",
-                  "family_desc": "Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.",
+                  "family_desc": "Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).",
                   "params": "2B",
                   "tier": "Flash 2B",
                   "base_model": "Qwen3.5-2B",
@@ -2128,88 +2128,88 @@ class MainActivity : AppCompatActivity() {
                   "mmproj_url": ""
                 },
                 {
-                  "id": "volt-ion-2.0",
+                  "id": "volt-ion-3.5",
                   "family": "Volt Ion",
-                  "version": "2.0 (Быстрая • 1.5B)",
-                  "family_desc": "Легковесная и быстрая линейка для мгновенных ответов с минимальным расходом RAM и батареи.",
-                  "name": "Volt Ion 2.0",
-                  "base_model": "Qwen2.5-1.5B-Instruct (Q4_K_M)",
-                  "params": "1.5B",
-                  "size_mb": 1120,
-                  "min_free_ram_mb": 1800,
+                  "version": "3.5 (Быстрая • 0.8B)",
+                  "family_desc": "Легковесная и быстрая линейка (Qwen 3.5): мгновенные ответы с минимальным расходом RAM и батареи.",
+                  "name": "Volt Ion 3.5",
+                  "base_model": "Qwen3.5-0.8B (Q4_K_M)",
+                  "params": "0.8B",
+                  "size_mb": 508,
+                  "min_free_ram_mb": 1100,
                   "vision": false,
                   "tags": ["fast", "volt"],
-                  "description": "Сверхлёгкая и шустрая модель для повседневных ответов в оффлайне с минимальным расходом памяти и батареи.",
-                  "download_url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+                  "description": "Сверхлёгкая и быстрая модель нового поколения (Qwen 3.5 0.8B): мгновенный чат и минимальный расход памяти и батареи.",
+                  "download_url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",
                   "mmproj_url": ""
                 },
                 {
-                  "id": "volt-neutron-lite",
+                  "id": "volt-neutron-2b",
                   "family": "Volt Neutron",
-                  "version": "Lite (Без цензуры • 4B)",
-                  "family_desc": "Линейка без цензуры и отказов: две версии — компактная (4B) и старшая мощная (8B).",
-                  "name": "Volt Neutron Lite",
-                  "base_model": "Qwen3-4B-abliterated (Q4_K_M)",
+                  "version": "2B (Без цензуры • Qwen 3.5)",
+                  "family_desc": "Линейка без цензуры и отказов (Qwen 3.5): две версии — компактная 2B и мощная 4B.",
+                  "name": "Volt Neutron 2B",
+                  "base_model": "Qwen3.5-2B-abliterated (Q4_K_M)",
+                  "params": "2B • Без цензуры",
+                  "size_mb": 1212,
+                  "min_free_ram_mb": 1900,
+                  "vision": false,
+                  "uncensored": true,
+                  "thinking": true,
+                  "tags": ["uncensored", "think", "volt"],
+                  "description": "Компактная версия без цензуры и отказов (Qwen 3.5 2B): заметно умнее Ion, лёгкая и шустрая на смартфоне.",
+                  "download_url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF/resolve/main/Huihui-Qwen3.5-2B-abliterated.Q4_K_M.gguf",
+                  "mmproj_url": ""
+                },
+                {
+                  "id": "volt-neutron-4b",
+                  "family": "Volt Neutron",
+                  "version": "4B (Без цензуры • Qwen 3.5)",
+                  "family_desc": "Линейка без цензуры и отказов (Qwen 3.5): две версии — компактная 2B и мощная 4B.",
+                  "name": "Volt Neutron 4B",
+                  "base_model": "Qwen3.5-4B-abliterated (Q4_K_M)",
                   "params": "4B • Без цензуры",
-                  "size_mb": 2500,
-                  "min_free_ram_mb": 3000,
+                  "size_mb": 2582,
+                  "min_free_ram_mb": 3400,
                   "vision": false,
                   "uncensored": true,
                   "thinking": true,
                   "tags": ["uncensored", "think", "volt"],
-                  "description": "Младшая модель линейки Neutron без цензуры и отказов: заметно умнее Ion, хорошо держит диалог и работает быстро на смартфоне.",
-                  "download_url": "https://huggingface.co/bartowski/mlabonne_Qwen3-4B-abliterated-GGUF/resolve/main/mlabonne_Qwen3-4B-abliterated-Q4_K_M.gguf",
+                  "description": "Старшая модель Neutron без цензуры и отказов (Qwen 3.5 4B): намного мощнее Ion и 2B в логике, творчестве и ролевых диалогах.",
+                  "download_url": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf",
                   "mmproj_url": ""
                 },
                 {
-                  "id": "volt-neutron-max",
-                  "family": "Volt Neutron",
-                  "version": "Max (Без цензуры • 8B)",
-                  "family_desc": "Линейка без цензуры и отказов: две версии — компактная (4B) и старшая мощная (8B).",
-                  "name": "Volt Neutron Max",
-                  "base_model": "Qwen3-8B-abliterated (Q4_K_M)",
-                  "params": "8B • Без цензуры",
-                  "size_mb": 4795,
-                  "min_free_ram_mb": 5200,
-                  "vision": false,
-                  "uncensored": true,
-                  "thinking": true,
-                  "tags": ["uncensored", "think", "volt"],
-                  "description": "Старшая тяжёлая модель Neutron без цензуры (8B): намного мощнее Ion и Lite в сложной логике, творчестве и ролевых сценариях.",
-                  "download_url": "https://huggingface.co/bartowski/mlabonne_Qwen3-8B-abliterated-GGUF/resolve/main/mlabonne_Qwen3-8B-abliterated-Q4_K_M.gguf",
-                  "mmproj_url": ""
-                },
-                {
-                  "id": "volt-photon-3b-vl",
+                  "id": "volt-photon-4b-vl",
                   "family": "Volt Photon",
-                  "version": "3B VL (Vision • Флагман)",
-                  "family_desc": "Флагманская VL-линейка от 3B: точный анализ фотографий, схем, документов и текста.",
-                  "name": "Volt Photon 3B (VL)",
-                  "base_model": "Qwen2.5-VL-3B-Instruct (Q4_K_M)",
-                  "params": "3B + Vision",
-                  "size_mb": 2580,
-                  "min_free_ram_mb": 3000,
+                  "version": "4B VL (Vision • Qwen3-VL)",
+                  "family_desc": "Флагманская VL-линейка от Qwen (от 3B): фото, схемы, скриншоты и документы.",
+                  "name": "Volt Photon 4B (VL)",
+                  "base_model": "Qwen3-VL-4B-Instruct (Q4_K_M)",
+                  "params": "4B + Vision",
+                  "size_mb": 2815,
+                  "min_free_ram_mb": 3600,
                   "vision": true,
                   "tags": ["vision", "vl", "volt"],
-                  "description": "Флагманская мультимодальная (VL) модель от 3B: отлично разбирает фото, конспекты, скриншоты и ведёт связный диалог.",
-                  "download_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
-                  "mmproj_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf"
+                  "description": "Официальная мультимодальная модель Qwen3-VL (4B + Q8_0 mmproj): точный анализ фото, схем, документов и текста.",
+                  "download_url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+                  "mmproj_url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
                 },
                 {
-                  "id": "volt-plasma-7b-vl",
+                  "id": "volt-plasma-8b-vl",
                   "family": "Volt Plasma",
-                  "version": "7B VL (Vision • Флагман)",
-                  "family_desc": "Старшая флагманская VL-линейка: глубокий разбор изображений, документов и сложных задач.",
-                  "name": "Volt Plasma 7B (VL)",
-                  "base_model": "Qwen2.5-VL-7B-Instruct (Q4_K_M)",
-                  "params": "7B + Vision",
-                  "size_mb": 5450,
-                  "min_free_ram_mb": 4800,
+                  "version": "8B VL (Vision • Qwen3-VL)",
+                  "family_desc": "Старшая флагманская VL-линейка от Qwen (8B): максимум качества для фото, документов и сложной логики.",
+                  "name": "Volt Plasma 8B (VL)",
+                  "base_model": "Qwen3-VL-8B-Instruct (Q4_K_M)",
+                  "params": "8B + Vision",
+                  "size_mb": 5512,
+                  "min_free_ram_mb": 6000,
                   "vision": true,
                   "tags": ["vision", "vl", "volt"],
-                  "description": "Старший флагман VL-класса (7B): максимальное качество анализа фотографий, таблиц, документов и сложных вопросов.",
-                  "download_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF/resolve/main/Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf",
-                  "mmproj_url": "https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF/resolve/main/mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf"
+                  "description": "Старшая официальная модель Qwen3-VL (8B + Q8_0 mmproj): максимальное качество разбора фото, таблиц, документов и сложных задач.",
+                  "download_url": "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/main/Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+                  "mmproj_url": "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf"
                 }
               ]
             }"""
@@ -2222,9 +2222,11 @@ class MainActivity : AppCompatActivity() {
             val name = m.optString("name", "").lowercase()
             val key = "$id $fam $name"
             val retired = setOf(
-                "volt-photon-2.0", "volt-neutron-2.5", "volt-neutron-2.6", "volt-neutron-3.0",
-                "volt-neutron-uncensored", "volt-plasma-2.5", "volt-plasma-coder",
-                "volt-plasma-3.0", "volt-plasma-3.1-pro"
+                "volt-ion-2.0", "volt-ion-2.5", "volt-photon-2.0", "volt-photon-3b-vl",
+                "volt-neutron-2.5", "volt-neutron-2.6", "volt-neutron-3.0",
+                "volt-neutron-uncensored", "volt-neutron-lite", "volt-neutron-max",
+                "volt-plasma-2.5", "volt-plasma-coder", "volt-plasma-3.0",
+                "volt-plasma-3.1-pro", "volt-plasma-7b-vl"
             )
             return id in retired || id.contains("olmoe") || id.contains("volt-nova") ||
                 id.contains("coder") || name.contains("coder") ||
@@ -2236,20 +2238,19 @@ class MainActivity : AppCompatActivity() {
                 val baseObj = JSONObject(rawStr)
                 val arr = baseObj.getJSONArray("models")
                 val fbArr = JSONObject(getFallbackCatalogJson()).getJSONArray("models")
-                val existingIds = HashSet<String>()
-                val filteredArr = org.json.JSONArray()
-                for (i in 0 until arr.length()) {
-                    val item = arr.getJSONObject(i)
-                    if (isHiddenCatalogModel(item)) continue
-                    existingIds.add(item.getString("id"))
-                    filteredArr.put(item)
-                }
+                val fbIds = HashSet<String>()
                 val mergedArr = org.json.JSONArray()
                 for (i in 0 until fbArr.length()) {
                     val fbItem = fbArr.getJSONObject(i)
-                    if (!existingIds.contains(fbItem.getString("id"))) mergedArr.put(fbItem)
+                    fbIds.add(fbItem.getString("id"))
+                    mergedArr.put(fbItem)
                 }
-                for (i in 0 until filteredArr.length()) mergedArr.put(filteredArr.getJSONObject(i))
+                for (i in 0 until arr.length()) {
+                    val item = arr.getJSONObject(i)
+                    if (isHiddenCatalogModel(item)) continue
+                    if (fbIds.contains(item.getString("id"))) continue
+                    mergedArr.put(item)
+                }
                 baseObj.put("models", mergedArr)
                 baseObj.toString()
             } catch (_: Exception) {
