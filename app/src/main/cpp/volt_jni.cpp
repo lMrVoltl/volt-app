@@ -404,6 +404,20 @@ static std::vector<ChatTurn> parseIncomingHistory(const std::string& raw) {
 
 static std::string formatFallbackByTemplate(const std::string& tmplStr, const std::vector<ChatTurn>& all) {
     std::string out;
+    if (tmplStr.find("<|role_sep|>") != std::string::npos && tmplStr.find("<|message_sep|>") != std::string::npos) {
+        // GigaChat 3 / 3.1 native format (custom Jinja template is not handled by built-in llama_chat_apply_template)
+        bool hasSys = false;
+        out += "<s>";
+        for (const auto& t : all) {
+            if (t.role == "system") hasSys = true;
+            out += t.role + "<|role_sep|>\n" + t.content + "<|message_sep|>\n\n";
+        }
+        if (!hasSys) {
+            out = "<s>system<|role_sep|>\n<|message_sep|>\n\n" + out.substr(3);
+        }
+        out += "assistant<|role_sep|>\n";
+        return out;
+    }
     if (tmplStr.find("<|turn>") != std::string::npos) {
         for (const auto& t : all) {
             std::string r = (t.role == "assistant") ? "model" : t.role;
@@ -445,6 +459,28 @@ static std::string formatFallbackByTemplate(const std::string& tmplStr, const st
     return out;
 }
 
+static bool volt_prompt_starts_with_bos(const llama_vocab* vocab, const std::string& prompt) {
+    if (prompt.empty()) return false;
+    if (vocab) {
+        const llama_token bos = llama_vocab_bos(vocab);
+        if (bos != LLAMA_TOKEN_NULL && bos >= 0) {
+            const char* bosTxt = llama_vocab_get_text(vocab, bos);
+            if (bosTxt && bosTxt[0] != '\0') {
+                const std::string bs(bosTxt);
+                if (prompt.size() >= bs.size() && prompt.compare(0, bs.size(), bs) == 0) {
+                    return true;
+                }
+            }
+        }
+    }
+    static const char* kKnownBos[] = { "<s>", "<|startoftext|>", "<|begin_of_text|>", "<bos>" };
+    for (const char* b : kKnownBos) {
+        const size_t n = strlen(b);
+        if (prompt.size() >= n && prompt.compare(0, n, b) == 0) return true;
+    }
+    return false;
+}
+
 static std::string applyNativeChatTemplate(const llama_model* model, const std::string& sysStr, const std::string& userHistory) {
     const char* tmpl = llama_model_chat_template(model, nullptr);
     std::string tmplStr = tmpl ? std::string(tmpl) : "";
@@ -478,8 +514,10 @@ static std::string applyNativeChatTemplate(const llama_model* model, const std::
     if (outStr.empty()) {
         outStr = formatFallbackByTemplate(tmplStr, all);
     }
-    if (sysStr.find("/no_think") != std::string::npos) {
-        // Hard-skip thinking on Qwen3 / Qwen3.5 (including 0.8B draft solo)
+    const bool supportsThinkTags = (tmplStr.find("<think>") != std::string::npos) ||
+                                   (tmplStr.find("enable_thinking") != std::string::npos);
+    if (supportsThinkTags && sysStr.find("/no_think") != std::string::npos) {
+        // Hard-skip thinking only on models whose template supports <think> (Qwen3 / Qwen3.5)
         const bool isChatMl = outStr.find("<|im_start|>assistant\n") != std::string::npos;
         const bool endsWithThink = outStr.size() >= 7 && outStr.compare(outStr.size() - 7, 7, "<think>") == 0;
         const bool endsWithThinkNl = outStr.size() >= 8 && outStr.compare(outStr.size() - 8, 8, "<think>\n") == 0;
@@ -1140,7 +1178,8 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
     if (!isVisionTurn) {
         std::string fullPrompt = applyNativeChatTemplate(g_model, sysStr, userHistory);
         std::vector<llama_token> tokens(fullPrompt.size() + 64);
-        int n_tok = llama_tokenize(vocab, fullPrompt.c_str(), fullPrompt.size(), tokens.data(), tokens.size(), true, true);
+        const bool addSpecial = !volt_prompt_starts_with_bos(vocab, fullPrompt);
+        int n_tok = llama_tokenize(vocab, fullPrompt.c_str(), fullPrompt.size(), tokens.data(), tokens.size(), addSpecial, true);
         if (n_tok <= 0) {
             emitText("[Ошибка токенизации промпта]");
             jstring jerr = env->NewStringUTF("tokenize failed");
@@ -1396,6 +1435,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerate(
                        piece.find("<end_of_turn>") != std::string::npos ||
                        piece.find("<turn|>") != std::string::npos ||
                        piece.find("<|eot_id|>") != std::string::npos ||
+                       piece.find("<|message_sep|>") != std::string::npos ||
                        piece.find("<|end|>") != std::string::npos ||
                        piece.find("</s>") != std::string::npos)) {
                 if (generated > 0 || stepIdx >= 4) return 1;
@@ -2016,7 +2056,8 @@ Java_com_voltage_ai_MainActivity_nativeGenerateB(
     const llama_vocab* vocab = llama_model_get_vocab(g_model_b);
     std::string fullPrompt = applyNativeChatTemplate(g_model_b, sysStr, userHistory);
     std::vector<llama_token> tokens(fullPrompt.size() + 64);
-    int n_tok = llama_tokenize(vocab, fullPrompt.c_str(), fullPrompt.size(), tokens.data(), tokens.size(), true, true);
+    const bool addSpecial = !volt_prompt_starts_with_bos(vocab, fullPrompt);
+    int n_tok = llama_tokenize(vocab, fullPrompt.c_str(), fullPrompt.size(), tokens.data(), tokens.size(), addSpecial, true);
     if (n_tok <= 0) {
         emitStatsB(0, 0.0, 0.0, "tokenize_fail");
         return;
@@ -2113,6 +2154,7 @@ Java_com_voltage_ai_MainActivity_nativeGenerateB(
                 piece.find("<end_of_turn>") != std::string::npos ||
                 piece.find("<turn|>") != std::string::npos ||
                 piece.find("<|eot_id|>") != std::string::npos ||
+                piece.find("<|message_sep|>") != std::string::npos ||
                 piece.find("<|end|>") != std::string::npos ||
                 piece.find("</s>") != std::string::npos)) {
                 if (generated > 0 || step >= 4) { stopReason = "special_tag"; break; }
