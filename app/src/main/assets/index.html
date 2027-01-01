@@ -10819,17 +10819,17 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     id: 'volt-quantum-3.5-flash',
     name: 'Volt Quantum 3.5 Flash',
     family: 'Volt Quantum',
-    family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
+    family_desc: 'Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).',
     params: '2B',
     tier: 'Flash 2B',
     base_model: 'Qwen3.5-2B',
-    size_mb: 1260,
+    size_mb: 1179,
     min_free_ram_mb: 1800,
     vision: false,
     thinking: true,
     tags: ['fast', 'code', 'think', 'volt'],
-    description: 'Быстрая модель нового поколения от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): ~2× быстрее Quantum 3, поддержка volt-viz, <search> и режима «Максимум».',
-    download_url: 'https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf',
+    description: 'Быстрая модель поколения 3.5 от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): поддержка volt-viz, <search> и режима «Максимум».',
+    download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Flash-2B-GGUF/resolve/main/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf',
     mmproj_url: ''
   };
 
@@ -11548,7 +11548,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       badge: 'Быстрая',
       size_mb: 1179,
       desc: 'Максимальная скорость генерации на ARM CPU (KleidiAI) и OpenCL.',
-      download_url: 'https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf'
+      download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Flash-2B-GGUF/resolve/main/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf'
     },
     {
       id: 'Q4_K_M',
@@ -11556,7 +11556,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       badge: 'Качество',
       size_mb: 1262,
       desc: 'Выше точность кода, логики и volt-viz (+83 МБ).',
-      download_url: 'https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_K_M.gguf'
+      download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Flash-2B-GGUF/resolve/main/Volt-Quantum-3.5-Flash-2B-Q4_K_M.gguf'
     }
   ];
 
@@ -11564,7 +11564,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     id: 'volt-quantum-3.5-flash',
     name: 'Volt Quantum 3.5 Flash',
     family: 'Volt Quantum',
-    family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
+    family_desc: 'Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).',
     params: '2B',
     tier: 'Flash 2B',
     base_model: 'Qwen3.5-2B',
@@ -11573,7 +11573,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     vision: false,
     thinking: true,
     tags: ['fast', 'code', 'think', 'volt'],
-    description: 'Быстрая модель нового поколения от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): volt-viz, <search> и режим «Максимум». Выбор квантизации при скачивании: Q4_0 (1.15 ГБ) или Q4_K_M (1.23 ГБ).',
+    description: 'Быстрая модель поколения 3.5 от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): volt-viz, <search> и режим «Максимум». Выбор квантизации при скачивании: Q4_0 (1.15 ГБ) или Q4_K_M (1.23 ГБ).',
     download_url: Q35_QUANTS[0].download_url,
     mmproj_url: '',
     quants: Q35_QUANTS
@@ -12261,7 +12261,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       id: 'Q4_0',
       label: 'Q4_0',
       badge: 'Быстрая',
-      size_mb: 2450,
+      size_mb: 2491,
       desc: 'Максимальная скорость на ARM CPU (KleidiAI) и меньше расход RAM.',
       download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf'
     },
@@ -12269,7 +12269,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       id: 'Q4_K_M',
       label: 'Q4_K_M',
       badge: 'Качество',
-      size_mb: 2740,
+      size_mb: 2685,
       desc: 'Выше точность кода, агентных шагов и векторной графики volt-viz.',
       download_url: 'https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf'
     }
@@ -12279,11 +12279,11 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     id: 'volt-quantum-3.5-core',
     name: 'Volt Quantum 3.5 Core',
     family: 'Volt Quantum',
-    family_desc: 'Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.',
+    family_desc: 'Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).',
     params: '4B',
     tier: 'Core 4B',
     base_model: 'Qwen3.5-4B',
-    size_mb: 2450,
+    size_mb: 2491,
     min_free_ram_mb: 3400,
     vision: false,
     thinking: true,

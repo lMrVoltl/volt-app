@@ -2006,6 +2006,43 @@ class MainActivity : AppCompatActivity() {
                   ]
                 },
                 {
+                  "id": "volt-quantum-3.6-neo",
+                  "name": "Volt Quantum 3.6 Neo",
+                  "family": "Volt Quantum",
+                  "version": "3.6 Neo (0.8B • без цензуры)",
+                  "family_desc": "Фирменные модели VOLTAGE: основное поколение 3.6, ниже — 3.5 (volt-viz, <write_file>, поиск).",
+                  "params": "0.8B",
+                  "tier": "Neo 0.8B",
+                  "base_model": "Volt Quantum 3.6 Neo (0.8B)",
+                  "size_mb": 510,
+                  "min_free_ram_mb": 1100,
+                  "vision": false,
+                  "thinking": false,
+                  "uncensored": true,
+                  "tags": ["fast", "uncensored", "volt"],
+                  "description": "Сверхбыстрая лёгкая модель VOLTAGE (0.8B, без цензуры): мгновенные короткие ответы без длинных рассуждений, подходит и как draft-ускоритель для 3.6 Core. Выбор квантизации: Q4_K_M (510 МБ) или Q8_0 (774 МБ).",
+                  "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Neo-0.8B-GGUF/resolve/main/Volt-Quantum-3.6-Neo-0.8B-Q4_K_M.gguf",
+                  "mmproj_url": "",
+                  "quants": [
+                    {
+                      "id": "Q4_K_M",
+                      "label": "Q4_K_M",
+                      "badge": "Быстрая",
+                      "size_mb": 510,
+                      "desc": "Компактная версия (510 МБ): минимальный расход RAM и максимальная скорость.",
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Neo-0.8B-GGUF/resolve/main/Volt-Quantum-3.6-Neo-0.8B-Q4_K_M.gguf"
+                    },
+                    {
+                      "id": "Q8_0",
+                      "label": "Q8_0",
+                      "badge": "Качество",
+                      "size_mb": 774,
+                      "desc": "Максимальная точность для 0.8B при компактном весе (774 МБ).",
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Neo-0.8B-GGUF/resolve/main/Volt-Quantum-3.6-Neo-0.8B-Q8_0.gguf"
+                    }
+                  ]
+                },
+                {
                   "id": "volt-quantum-3.5-core",
                   "name": "Volt Quantum 3.5 Core",
                   "family": "Volt Quantum",
@@ -2014,7 +2051,7 @@ class MainActivity : AppCompatActivity() {
                   "params": "4B",
                   "tier": "Core 4B",
                   "base_model": "Qwen3.5-4B",
-                  "size_mb": 2450,
+                  "size_mb": 2491,
                   "min_free_ram_mb": 3400,
                   "vision": false,
                   "thinking": true,
@@ -2027,7 +2064,7 @@ class MainActivity : AppCompatActivity() {
                       "id": "Q4_0",
                       "label": "Q4_0",
                       "badge": "Быстрая",
-                      "size_mb": 2450,
+                      "size_mb": 2491,
                       "desc": "Максимальная скорость на ARM CPU (KleidiAI) и меньше расход RAM.",
                       "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_0.gguf"
                     },
@@ -2035,7 +2072,7 @@ class MainActivity : AppCompatActivity() {
                       "id": "Q4_K_M",
                       "label": "Q4_K_M",
                       "badge": "Качество",
-                      "size_mb": 2740,
+                      "size_mb": 2685,
                       "desc": "Выше точность кода, агентных шагов и векторной графики volt-viz.",
                       "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Core-4B-GGUF/resolve/main/Volt-Quantum-3.5-Core-4B-Q4_K_M.gguf"
                     }
@@ -2055,8 +2092,8 @@ class MainActivity : AppCompatActivity() {
                   "vision": false,
                   "thinking": true,
                   "tags": ["fast", "code", "think", "volt"],
-                  "description": "Быстрая модель нового поколения от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): volt-viz, <search> и режим «Максимум». Выбор квантизации: Q4_0 или Q4_K_M.",
-                  "download_url": "https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf",
+                  "description": "Быстрая модель поколения 3.5 от VOLTAGE (Qwen 3.5 2B, Gated DeltaNet): volt-viz, <search> и режим «Максимум». Выбор квантизации: Q4_0 или Q4_K_M.",
+                  "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Flash-2B-GGUF/resolve/main/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf",
                   "mmproj_url": "",
                   "quants": [
                     {
@@ -2065,7 +2102,7 @@ class MainActivity : AppCompatActivity() {
                       "badge": "Быстрая",
                       "size_mb": 1179,
                       "desc": "Максимальная скорость генерации на ARM CPU (KleidiAI) и OpenCL.",
-                      "download_url": "https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf"
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Flash-2B-GGUF/resolve/main/Volt-Quantum-3.5-Flash-2B-Q4_0.gguf"
                     },
                     {
                       "id": "Q4_K_M",
@@ -2073,7 +2110,7 @@ class MainActivity : AppCompatActivity() {
                       "badge": "Качество",
                       "size_mb": 1262,
                       "desc": "Выше точность кода, логики и volt-viz (+83 МБ).",
-                      "download_url": "https://github.com/lMrVoltl/volt-models/releases/download/quantum-3.5-flash/Volt-Quantum-3.5-Flash-2B-Q4_K_M.gguf"
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.5-Flash-2B-GGUF/resolve/main/Volt-Quantum-3.5-Flash-2B-Q4_K_M.gguf"
                     }
                   ]
                 },
