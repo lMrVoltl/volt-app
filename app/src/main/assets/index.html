@@ -13513,45 +13513,57 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 <style id="volt-sandbox-css">
   .sb-ov{position:fixed;inset:0;z-index:1200;display:none;flex-direction:column;background:var(--bg);color:var(--txt);overflow:hidden}
   .sb-ov.open{display:flex}
-  .sb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--bdr);background:var(--card)}
+  .sb-top{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-bottom:1px solid var(--bdr);background:var(--card)}
   body[data-ui="glass"] .sb-top{background:var(--lg-pill);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border-bottom:1px solid var(--lg-line)}
-  .sb-title{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
-  .sb-badge{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,.18);color:#f59e0b;border:1px solid rgba(245,158,11,.35);font-weight:700}
-  .sb-warn-bar{padding:7px 12px;font-size:11.5px;line-height:1.35;background:rgba(245,158,11,.12);color:#fbbf24;border-bottom:1px solid rgba(245,158,11,.26);display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .sb-tabs{display:flex;gap:4px;padding:8px 10px 6px;border-bottom:1px solid var(--bdr)}
-  .sb-tab{flex:1;padding:7px 6px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--sub);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .sb-title{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+  .sb-warn-ico{padding:3px 7px;border-radius:999px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.36);font-size:11px;font-weight:700;cursor:pointer}
+  .sb-tabs{display:flex;gap:3px;padding:5px 8px;border-bottom:1px solid var(--bdr)}
+  .sb-tab{flex:1;padding:6px 4px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--sub);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
   .sb-tab.active{background:rgba(var(--acc-rgb),.18);color:var(--acc);border-color:rgba(var(--acc-rgb),.32)}
-  .sb-body{flex:1;overflow-y:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:10px}
-  .sb-pane{display:none;flex-direction:column;gap:10px;flex:1;min-height:0}
+  .sb-body{flex:1;overflow-y:auto;padding:7px 8px 10px;display:flex;flex-direction:column;gap:7px;min-height:0}
+  .sb-pane{display:none;flex-direction:column;gap:7px;flex:1;min-height:0}
   .sb-pane.active{display:flex}
-  .sb-card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .sb-card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
   body[data-ui="glass"] .sb-card{background:var(--lg-well);border:1px solid var(--lg-line)}
-  .sb-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .sb-row > label{font-size:11.5px;color:var(--sub)}
-  .sb-inp,.sb-sel,.sb-ta{width:100%;padding:8px 10px;border-radius:11px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:12.5px;font-family:inherit;box-sizing:border-box}
-  .sb-ta{resize:vertical;min-height:54px}
-  .sb-btn{padding:8px 12px;border-radius:999px;border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:12px;font-weight:600;cursor:pointer}
+  .sb-det > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--txt);padding:2px 0}
+  .sb-det > summary::-webkit-details-marker{display:none}
+  .sb-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .sb-box{background:var(--bg);border:1px solid var(--bdr);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px}
+  .sb-box-lbl{font-size:10px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.3px}
+  .sb-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .sb-row > label{font-size:11px;color:var(--sub)}
+  .sb-inp,.sb-sel,.sb-ta{width:100%;padding:6px 8px;border-radius:9px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:12px;font-family:inherit;box-sizing:border-box}
+  .sb-ta{resize:vertical;min-height:46px}
+  .sb-btn{padding:6px 10px;border-radius:999px;border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:11.5px;font-weight:600;cursor:pointer}
+  .sb-btn.sm{padding:4px 8px;font-size:10.5px}
   .sb-btn.pri{background:var(--acc);color:var(--accTxt);border-color:transparent}
   .sb-btn.dan{background:rgba(239,68,68,.16);color:#f87171;border-color:rgba(239,68,68,.36)}
   .sb-btn:disabled{opacity:.48}
-  .sb-mode-seg{display:flex;gap:4px;background:var(--bg);padding:3px;border-radius:999px;border:1px solid var(--bdr)}
-  .sb-mode-seg button{flex:1;padding:6px 4px;border:none;border-radius:999px;background:transparent;color:var(--sub);font-size:11.5px;font-weight:600;cursor:pointer}
+  .sb-mode-seg{display:flex;gap:3px;background:var(--bg);padding:2px;border-radius:999px;border:1px solid var(--bdr)}
+  .sb-mode-seg button{flex:1;padding:5px 4px;border:none;border-radius:999px;background:transparent;color:var(--sub);font-size:11px;font-weight:600;cursor:pointer}
   .sb-mode-seg button.active{background:var(--acc);color:var(--accTxt)}
-  .sb-feed{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:46vh;overflow-y:auto;padding:8px;border-radius:14px;background:var(--bg);border:1px solid var(--bdr)}
-  .sb-msg{padding:8px 10px;border-radius:13px;font-size:12.5px;line-height:1.42;max-width:90%;word-break:break-word;white-space:pre-wrap}
+  .sb-feed{flex:1;display:flex;flex-direction:column;gap:7px;min-height:220px;overflow-y:auto;padding:8px;border-radius:13px;background:var(--bg);border:1px solid var(--bdr)}
+  .sb-msg{padding:7px 9px;border-radius:12px;font-size:12.5px;line-height:1.4;max-width:92%;word-break:break-word;white-space:pre-wrap}
   .sb-msg.a{align-self:flex-start;background:rgba(var(--acc-rgb),.14);border:1px solid rgba(var(--acc-rgb),.28)}
   .sb-msg.b{align-self:flex-end;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.3)}
-  .sb-msg.sys{align-self:center;max-width:98%;font-size:11px;color:var(--sub);background:rgba(148,163,184,.12);border:1px dashed var(--bdr);padding:5px 9px}
+  .sb-msg.sys{align-self:center;max-width:98%;font-size:10.5px;color:var(--sub);background:rgba(148,163,184,.12);border:1px dashed var(--bdr);padding:4px 8px}
   .sb-msg.u{align-self:center;max-width:96%;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.3);font-size:12px}
-  .sb-mh{font-size:10.5px;font-weight:700;opacity:.78;margin-bottom:3px}
+  .sb-mh{font-size:10px;font-weight:700;opacity:.78;margin-bottom:2px}
   .sb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .sb-stat{padding:8px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--bdr)}
-  .sb-stat .k{font-size:10.5px;color:var(--sub)}
-  .sb-stat .v{font-size:13.5px;font-weight:700;margin-top:2px}
+  .sb-stat{padding:7px 9px;border-radius:11px;background:var(--bg);border:1px solid var(--bdr)}
+  .sb-stat .k{font-size:10px;color:var(--sub)}
+  .sb-stat .v{font-size:13px;font-weight:700;margin-top:2px}
+  .sb-bars{display:flex;align-items:flex-end;gap:8px;height:132px;padding:10px 6px 4px;border-radius:12px;background:var(--bg);border:1px solid var(--bdr);overflow-x:auto}
+  .sb-bar-col{flex:1;min-width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+  .sb-bar-val{font-size:10px;font-weight:700;color:var(--txt);white-space:nowrap}
+  .sb-bar{width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--acc2),var(--acc));min-height:4px;transition:height .35s ease}
+  .sb-bar.ref{background:linear-gradient(180deg,rgba(148,163,184,.8),rgba(100,116,139,.65))}
+  .sb-bar.b2{background:linear-gradient(180deg,#38bdf8,#0284c7)}
+  .sb-bar-lbl{font-size:9.5px;color:var(--sub);text-align:center;line-height:1.15;max-width:66px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .sb-table{width:100%;border-collapse:collapse;font-size:11px}
   .sb-table th,.sb-table td{padding:5px 4px;border-bottom:1px solid var(--bdr);text-align:left;vertical-align:top}
   .sb-pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:var(--bg);border:1px solid var(--bdr);border-radius:10px;padding:8px;overflow:auto;max-height:220px;white-space:pre-wrap;word-break:break-word}
-  .sb-file{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--bdr);font-size:12px}
+  .sb-file{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--bdr);font-size:11.5px}
   .sb-modal-bg{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(8px)}
   .sb-modal-bg.open{display:flex}
   .sb-modal{width:100%;max-width:420px;background:var(--card);border:1px solid rgba(245,158,11,.45);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
@@ -13559,84 +13571,103 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
 <div class="sb-ov" id="voltSandboxOverlay">
   <div class="sb-top">
-    <div class="sb-title">🧪 Песочница <span class="sb-badge">ОПАСНЫЙ РЕЖИМ</span></div>
+    <div class="sb-title">🧪 Песочница <button type="button" class="sb-warn-ico" title="Предупреждение о рисках" onclick="document.getElementById('sbWarnModal').classList.add('open')">⚠ Риски</button></div>
     <div class="sb-row">
-      <span id="sbStatusTxt" style="font-size:11px;color:var(--sub)">Готово</span>
-      <button type="button" class="sb-btn" onclick="closeVoltSandbox()">Закрыть</button>
+      <span id="sbStatusTxt" style="font-size:10.5px;color:var(--sub)">Готово</span>
+      <button type="button" class="sb-btn sm" onclick="closeVoltSandbox()">Закрыть</button>
     </div>
   </div>
-  <div class="sb-warn-bar">
-    <span>⚠ Экспериментальный режим: автономный цикл, запись/удаление файлов в изолированной папке sandbox, нагрев и расход батареи.</span>
-  </div>
   <div class="sb-tabs">
-    <button type="button" class="sb-tab active" data-sbt="run" onclick="sbSwitchTab('run')">Автоном</button>
+    <button type="button" class="sb-tab active" data-sbt="run" onclick="sbSwitchTab('run')">Чат / Автоном</button>
     <button type="button" class="sb-tab" data-sbt="files" onclick="sbSwitchTab('files')">Файлы</button>
     <button type="button" class="sb-tab" data-sbt="bench" onclick="sbSwitchTab('bench')">Бенчмарки</button>
     <button type="button" class="sb-tab" data-sbt="diag" onclick="sbSwitchTab('diag')">Диагностика</button>
   </div>
   <div class="sb-body">
     <div class="sb-pane active" id="sbPane-run">
-      <div class="sb-card">
-        <div class="sb-mode-seg">
-          <button type="button" class="active" data-sbm="solo" onclick="sbSetMode('solo')">1 ИИ (Соло)</button>
-          <button type="button" data-sbm="dual_role" onclick="sbSetMode('dual_role')">2 роли (1 ИИ)</button>
-          <button type="button" data-sbm="dual_model" onclick="sbSetMode('dual_model')">2 ИИ (2 модели)</button>
-        </div>
-        <div id="sbModelBBox" style="display:none;border-top:1px solid var(--bdr);padding-top:8px">
-          <div class="sb-row">
-            <select id="sbModelBSel" class="sb-sel" style="flex:1"></select>
-            <button type="button" class="sb-btn pri" id="sbLoadBBtn" onclick="sbLoadModelB()">Загрузить B</button>
-            <button type="button" class="sb-btn" onclick="sbUnloadModelB()">Выгр.</button>
+      <details class="sb-card sb-det" id="sbCfgDetails" open>
+        <summary>
+          <span id="sbCfgSummary">⚙ Модели, задача и роли</span>
+          <span style="font-size:10.5px;color:var(--sub)">свернуть/раскрыть ▾</span>
+        </summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+          <div class="sb-mode-seg">
+            <button type="button" class="active" data-sbm="solo" onclick="sbSetMode('solo')">1 ИИ</button>
+            <button type="button" data-sbm="dual_role" onclick="sbSetMode('dual_role')">2 роли (1 ИИ)</button>
+            <button type="button" data-sbm="dual_model" onclick="sbSetMode('dual_model')">2 ИИ (A + B)</button>
           </div>
-          <div id="sbModelBInfo" style="font-size:11px;color:var(--sub);margin-top:4px">Модель B не загружена (работает на CPU параллельно с A).</div>
+          <div class="sb-2col">
+            <div class="sb-box">
+              <div class="sb-box-lbl">Модель A (основная)</div>
+              <select id="sbModelASel" class="sb-sel"></select>
+              <button type="button" class="sb-btn sm pri" id="sbLoadABtn" onclick="sbLoadModelA()">Загрузить A</button>
+              <div id="sbModelAInfo" style="font-size:10px;color:var(--sub)">—</div>
+            </div>
+            <div class="sb-box" id="sbModelBBox">
+              <div class="sb-box-lbl">Модель B (вторая, CPU)</div>
+              <select id="sbModelBSel" class="sb-sel"></select>
+              <div class="sb-row">
+                <button type="button" class="sb-btn sm pri" style="flex:1" id="sbLoadBBtn" onclick="sbLoadModelB()">Загрузить B</button>
+                <button type="button" class="sb-btn sm" onclick="sbUnloadModelB()">Выгр.</button>
+              </div>
+              <div id="sbModelBInfo" style="font-size:10px;color:var(--sub)">Не загружена</div>
+            </div>
+          </div>
+          <div class="sb-box">
+            <div class="sb-box-lbl">Общая задача</div>
+            <textarea id="sbTaskInp" class="sb-ta" style="min-height:42px" placeholder="Общая задача для ИИ A и/или B...">Придумайте и создайте мини-проект в песочнице (папки + файлы), проверьте его и используйте &lt;sleep seconds="12"/&gt; между этапами.</textarea>
+          </div>
+          <div class="sb-2col" id="sbRolesEdit">
+            <div class="sb-box">
+              <div class="sb-box-lbl">Роль A</div>
+              <textarea id="sbRoleA" class="sb-ta" style="min-height:42px;font-size:11px" placeholder="Инструкция для A..."></textarea>
+            </div>
+            <div class="sb-box">
+              <div class="sb-box-lbl">Роль B</div>
+              <textarea id="sbRoleB" class="sb-ta" style="min-height:42px;font-size:11px" placeholder="Инструкция для B..."></textarea>
+            </div>
+          </div>
+          <div class="sb-row">
+            <select id="sbPresetSel" class="sb-sel" style="flex:1" onchange="sbApplyPreset()">
+              <option value="dev_qa">Пресет: Разработчик + Тестер</option>
+              <option value="debate">Пресет: Дебаты</option>
+              <option value="research">Пресет: Исследователь (файлы+сон)</option>
+              <option value="roleplay">Пресет: Ролёвка</option>
+              <option value="custom">Свои роли</option>
+            </select>
+            <input id="sbSessionInp" class="sb-inp" value="lab1" title="Папка сессии" style="width:66px">
+          </div>
+          <div class="sb-row">
+            <label>Раунд:<input id="sbMaxRounds" type="number" min="2" max="100" value="10" style="width:44px;padding:4px" class="sb-inp"></label>
+            <label>Сон:<input id="sbSleepSec" type="number" min="3" max="300" value="12" style="width:44px;padding:4px" class="sb-inp"></label>
+            <label>T:<input id="sbTemp" type="number" step="0.05" min="0.1" max="1.3" value="0.75" style="width:48px;padding:4px" class="sb-inp"></label>
+            <label>Max:<input id="sbMaxTok" type="number" min="128" max="2048" value="640" style="width:52px;padding:4px" class="sb-inp"></label>
+            <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="sbAutoSleep" checked>Сон</label>
+            <label style="display:flex;align-items:center;gap:3px"><input type="checkbox" id="sbAllowFs" checked>Файлы</label>
+          </div>
         </div>
-        <div class="sb-row">
-          <select id="sbPresetSel" class="sb-sel" style="flex:1" onchange="sbApplyPreset()">
-            <option value="dev_qa">Пресет: Разработчик + Тестировщик</option>
-            <option value="debate">Пресет: Дебаты (Скептик + Оптимист)</option>
-            <option value="research">Пресет: Автономный исследователь (файлы + сон)</option>
-            <option value="roleplay">Пресет: Свободная ролёвка</option>
-            <option value="custom">Свои роли</option>
-          </select>
-        </div>
-        <textarea id="sbTaskInp" class="sb-ta" placeholder="Задача или тема (например: спроектируй мини-игру, создай файлы в sandbox, проверь себя и поспи 15с перед следующим этапом)...">Продумай небольшой проект (например, трекер задач на HTML/JS), создай структуру папок и файлов в песочнице, проверь их, а между этапами используй &lt;sleep seconds="12"/&gt;.</textarea>
-        <div id="sbRolesEdit" style="display:none;gap:6px;flex-direction:column">
-          <input id="sbRoleA" class="sb-inp" placeholder="Роль A (системная инструкция)">
-          <input id="sbRoleB" class="sb-inp" placeholder="Роль B (системная инструкция)">
-        </div>
-        <div class="sb-row">
-          <label>Раундов: <input id="sbMaxRounds" type="number" min="2" max="100" value="10" style="width:52px" class="sb-inp"></label>
-          <label>Сон (с): <input id="sbSleepSec" type="number" min="3" max="300" value="12" style="width:52px" class="sb-inp"></label>
-          <label>Temp: <input id="sbTemp" type="number" step="0.05" min="0.1" max="1.3" value="0.75" style="width:58px" class="sb-inp"></label>
-          <label>Max tok: <input id="sbMaxTok" type="number" min="128" max="2048" value="640" style="width:62px" class="sb-inp"></label>
-        </div>
-        <div class="sb-row">
-          <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="sbAutoSleep" checked> Авто-сон/пробуждение</label>
-          <label style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="sbAllowFs" checked> Инструменты файлов</label>
-          <label>Сессия: <input id="sbSessionInp" class="sb-inp" value="lab1" style="width:76px;padding:4px 7px"></label>
-        </div>
-        <div class="sb-row">
-          <button type="button" class="sb-btn pri" id="sbStartBtn" onclick="sbStart()">▶ Старт</button>
-          <button type="button" class="sb-btn" id="sbPauseBtn" onclick="sbTogglePause()" disabled>⏸ Пауза</button>
-          <button type="button" class="sb-btn dan" id="sbStopBtn" onclick="sbStop()" disabled>⏹ Стоп</button>
-          <button type="button" class="sb-btn" onclick="sbClearFeed()">Очистить</button>
-        </div>
+      </details>
+      <div class="sb-row">
+        <button type="button" class="sb-btn pri" id="sbStartBtn" onclick="sbStart()">▶ Старт</button>
+        <button type="button" class="sb-btn" id="sbPauseBtn" onclick="sbTogglePause()" disabled>⏸ Пауза</button>
+        <button type="button" class="sb-btn dan" id="sbStopBtn" onclick="sbStop()" disabled>⏹ Стоп</button>
+        <button type="button" class="sb-btn sm" style="margin-left:auto" onclick="sbClearFeed()">Очистить</button>
       </div>
       <div class="sb-feed" id="sbFeed"></div>
       <div class="sb-row">
-        <input id="sbNudgeInp" class="sb-inp" style="flex:1" placeholder="Вмешаться в диалог/работу ИИ...">
-        <button type="button" class="sb-btn pri" onclick="sbSendNudge()">Вмешаться</button>
+        <input id="sbNudgeInp" class="sb-inp" style="flex:1" placeholder="Вмешаться в чат/работу ИИ...">
+        <button type="button" class="sb-btn pri" onclick="sbSendNudge()">Отпр.</button>
       </div>
     </div>
 
     <div class="sb-pane" id="sbPane-files">
       <div class="sb-card">
         <div class="sb-row" style="justify-content:space-between">
-          <div style="font-size:11.5px;color:var(--sub)" id="sbFsPath">sandbox/lab1</div>
+          <div style="font-size:11px;color:var(--sub)" id="sbFsPath">sandbox/lab1</div>
           <div class="sb-row">
-            <button type="button" class="sb-btn" onclick="sbRefreshFiles()">↻</button>
-            <button type="button" class="sb-btn" onclick="sbNewTestFile()">+ Файл</button>
-            <button type="button" class="sb-btn dan" onclick="sbClearSession()">Очистить папку</button>
+            <button type="button" class="sb-btn sm" onclick="sbRefreshFiles()">↻</button>
+            <button type="button" class="sb-btn sm" onclick="sbNewTestFile()">+ Файл</button>
+            <button type="button" class="sb-btn sm dan" onclick="sbClearSession()">Очистить</button>
           </div>
         </div>
         <div id="sbFsList" style="display:flex;flex-direction:column;gap:5px"></div>
@@ -13646,30 +13677,53 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
 
     <div class="sb-pane" id="sbPane-bench">
       <div class="sb-card">
-        <div style="font-size:12px;font-weight:700">Готовые бенчмарки сообщества (GitHub / Open-Source)</div>
+        <div class="sb-box-lbl">Шаг 1 • Выбери и загрузи модель для теста</div>
         <div class="sb-row">
-          <button type="button" class="sb-btn" onclick="sbSelectPresetBench('gsm8k_offline')">GSM8K (3 офлайн)</button>
-          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('gsm8k')">GSM8K (GitHub)</button>
-          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('mt_bench')">MT-Bench (LMSYS)</button>
-          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('ifeval')">IFEval (Google)</button>
-          <button type="button" class="sb-btn" onclick="sbFetchOfficialBench('humaneval')">HumanEval (OpenAI)</button>
+          <select id="sbBenchModelSel" class="sb-sel" style="flex:1"></select>
+          <button type="button" class="sb-btn pri" id="sbBenchLoadBtn" onclick="sbLoadBenchModel()">Загрузить</button>
         </div>
+        <div id="sbBenchModelStatus" style="font-size:11px;color:var(--sub)">Активная модель: —</div>
+      </div>
+      <div class="sb-card">
+        <div class="sb-box-lbl">Шаг 2 • Выбери готовый бенчмарк (Open-Source)</div>
         <div class="sb-row">
-          <input id="sbBenchUrl" class="sb-inp" style="flex:1" placeholder="Или вставь ссылку GitHub (raw / blob JSON или JSONL / .gz)">
-          <button type="button" class="sb-btn" onclick="sbFetchCustomBench()">Загрузить</button>
+          <button type="button" class="sb-btn sm" onclick="sbSelectPresetBench('gsm8k_offline')">GSM8K (3 офл.)</button>
+          <button type="button" class="sb-btn sm" onclick="sbFetchOfficialBench('gsm8k')">GSM8K</button>
+          <button type="button" class="sb-btn sm" onclick="sbFetchOfficialBench('mt_bench')">MT-Bench</button>
+          <button type="button" class="sb-btn sm" onclick="sbFetchOfficialBench('ifeval')">IFEval</button>
+          <button type="button" class="sb-btn sm" onclick="sbFetchOfficialBench('humaneval')">HumanEval</button>
         </div>
-        <textarea id="sbBenchPaste" class="sb-ta" placeholder="Или вставь JSON / JSONL бенчмарка вручную..."></textarea>
+        <details class="sb-det">
+          <summary style="font-weight:600;color:var(--sub)">+ Свой бенчмарк (ссылка GitHub или JSON/JSONL) ▾</summary>
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
+            <div class="sb-row">
+              <input id="sbBenchUrl" class="sb-inp" style="flex:1" placeholder="https://github.com/.../file.jsonl">
+              <button type="button" class="sb-btn sm" onclick="sbFetchCustomBench()">Скачать</button>
+            </div>
+            <textarea id="sbBenchPaste" class="sb-ta" placeholder="Или вставь JSON / JSONL..."></textarea>
+            <button type="button" class="sb-btn sm" onclick="sbParsePastedBench()">Импорт текста</button>
+          </div>
+        </details>
+        <div id="sbBenchInfo" style="font-size:11px;color:var(--sub)">Выбран: GSM8K (3 офлайн-задачи, openai/grade-school-math).</div>
         <div class="sb-row">
-          <button type="button" class="sb-btn" onclick="sbParsePastedBench()">Импорт текста</button>
-          <label>Лимит задач: <input id="sbBenchLimit" type="number" min="1" max="50" value="5" style="width:52px" class="sb-inp"></label>
-          <button type="button" class="sb-btn pri" id="sbBenchRunBtn" onclick="sbRunBench()">▶ Запустить</button>
+          <label>Задач: <input id="sbBenchLimit" type="number" min="1" max="50" value="3" style="width:48px;padding:4px" class="sb-inp"></label>
+          <button type="button" class="sb-btn pri" id="sbBenchRunBtn" onclick="sbRunBench()">▶ Запустить тест</button>
           <button type="button" class="sb-btn dan" id="sbBenchStopBtn" onclick="sbStopBench()" disabled>⏹</button>
         </div>
-        <div id="sbBenchInfo" style="font-size:11.5px;color:var(--sub)">Загружен: GSM8K (офлайн-выборка, 3 задачи, источник: openai/grade-school-math).</div>
       </div>
       <div class="sb-card" id="sbBenchResCard">
-        <div style="font-size:12px;font-weight:700">Результаты</div>
-        <div id="sbBenchSummary" style="font-size:12px;color:var(--sub)">Пока не запускалось.</div>
+        <div class="sb-row" style="justify-content:space-between">
+          <div style="font-size:12px;font-weight:700">Сравнение моделей (столбики)</div>
+          <div class="sb-row">
+            <label style="font-size:10.5px;color:var(--sub);display:flex;align-items:center;gap:3px"><input type="checkbox" id="sbShowBaseRef" checked onchange="sbRenderBenchChart()">Ориентир base</label>
+            <button type="button" class="sb-btn sm" onclick="sbClearBenchHistory()">Сброс</button>
+          </div>
+        </div>
+        <div id="sbBenchChartWrap" style="display:flex;flex-direction:column;gap:4px">
+          <div id="sbBenchChartTitle" style="font-size:10.5px;color:var(--sub)">Запусти бенчмарк, чтобы увидеть столбики по моделям.</div>
+          <div class="sb-bars" id="sbBenchBars"></div>
+        </div>
+        <div id="sbBenchSummary" style="font-size:11.5px;color:var(--sub)">Пока не запускалось.</div>
         <div style="overflow-x:auto"><table class="sb-table" id="sbBenchTable"><thead><tr><th>#</th><th>Статус</th><th>tok/s</th><th>TTFT</th><th>Инфо</th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
@@ -13679,19 +13733,19 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
         <div class="sb-row" style="justify-content:space-between">
           <div style="font-size:12px;font-weight:700">Телеметрия и диагностика</div>
           <div class="sb-row">
-            <button type="button" class="sb-btn" onclick="sbRefreshDiag()">↻</button>
-            <button type="button" class="sb-btn" onclick="sbCopyDiag()">Копировать JSON</button>
-            <button type="button" class="sb-btn pri" onclick="sbSaveDiag()">В sandbox</button>
+            <button type="button" class="sb-btn sm" onclick="sbRefreshDiag()">↻</button>
+            <button type="button" class="sb-btn sm" onclick="sbCopyDiag()">JSON</button>
+            <button type="button" class="sb-btn sm pri" onclick="sbSaveDiag()">В sandbox</button>
           </div>
         </div>
         <div class="sb-grid" id="sbDiagGrid"></div>
       </div>
       <div class="sb-card">
-        <div style="font-size:12px;font-weight:700">История ходов (выявление обрывов/тормозов)</div>
+        <div style="font-size:12px;font-weight:700">История ходов</div>
         <div style="overflow-x:auto"><table class="sb-table" id="sbTurnTable"><thead><tr><th>#</th><th>ИИ</th><th>tok</th><th>tok/s</th><th>TTFT</th><th>stop</th></tr></thead><tbody></tbody></table></div>
       </div>
       <div class="sb-card">
-        <div style="font-size:12px;font-weight:700">Журнал предупреждений и событий</div>
+        <div style="font-size:12px;font-weight:700">Журнал событий</div>
         <div class="sb-pre" id="sbDiagLog">—</div>
       </div>
     </div>
@@ -13816,23 +13870,65 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     }
     if (el('sbStopBtn')) el('sbStopBtn').disabled = !S.running;
   }
-  function populateModelB() {
-    const sel = el('sbModelBSel');
-    if (!sel || typeof models === 'undefined') return;
+  function syncCfgSummary() {
+    const sum = el('sbCfgSummary');
+    const aName = (typeof activeId !== 'undefined' && activeId && typeof models !== 'undefined')
+      ? ((models.find(m => m && m.id === activeId) || {}).name || activeId)
+      : 'не загружена';
+    const bName = S.modelBLoaded ? (S.modelBId || 'B') : '—';
+    const mLbl = S.mode === 'solo' ? '1 ИИ' : (S.mode === 'dual_role' ? '2 роли' : '2 ИИ');
+    if (sum) sum.textContent = '⚙ ' + mLbl + ' • A: ' + aName.slice(0, 18) + (S.mode === 'dual_model' ? (' | B: ' + bName.slice(0, 14)) : '');
+    if (el('sbModelAInfo')) el('sbModelAInfo').textContent = (typeof activeId !== 'undefined' && activeId) ? ('✓ В RAM: ' + aName) : 'Не загружена';
+    if (el('sbBenchModelStatus')) el('sbBenchModelStatus').textContent = (typeof activeId !== 'undefined' && activeId) ? ('✓ Активна для теста: ' + aName) : 'Модель не загружена — выбери выше и нажми «Загрузить»';
+  }
+  function populateModels() {
+    if (typeof models === 'undefined') return;
     const dl = (models || []).filter(m => m && m.downloaded && !String(m.id).startsWith('cloud:'));
-    sel.innerHTML = dl.length
+    const html = dl.length
       ? dl.map(m => '<option value="' + esc(m.id) + '">' + esc(m.name) + ' (' + esc(m.size_mb || '?') + ' МБ)</option>').join('')
       : '<option value="">Нет скачанных моделей</option>';
-    if (S.modelBId) sel.value = S.modelBId;
+    ['sbModelASel', 'sbModelBSel', 'sbBenchModelSel'].forEach(sid => {
+      const sel = el(sid);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = html;
+      if (sid === 'sbModelBSel' && S.modelBId) sel.value = S.modelBId;
+      else if (sid !== 'sbModelBSel' && typeof activeId !== 'undefined' && activeId) sel.value = activeId;
+      else if (prev) sel.value = prev;
+    });
+    syncCfgSummary();
   }
+  window.sbLoadModelA = function() {
+    const id = el('sbModelASel') && el('sbModelASel').value;
+    if (!id || typeof activateModel !== 'function') return;
+    if (el('sbModelAInfo')) el('sbModelAInfo').textContent = 'Загрузка ' + id + '...';
+    if (el('sbLoadABtn')) el('sbLoadABtn').disabled = true;
+    activateModel(id);
+  };
+  window.sbLoadBenchModel = function() {
+    const id = el('sbBenchModelSel') && el('sbBenchModelSel').value;
+    if (!id || typeof activateModel !== 'function') return;
+    if (el('sbBenchModelStatus')) el('sbBenchModelStatus').textContent = 'Загрузка ' + id + '...';
+    if (el('sbBenchLoadBtn')) el('sbBenchLoadBtn').disabled = true;
+    activateModel(id);
+  };
+  const _origSbLoaded = window.onModelLoaded;
+  window.onModelLoaded = function(id, ok) {
+    const r = (typeof _origSbLoaded === 'function') ? _origSbLoaded.apply(this, arguments) : undefined;
+    if (el('sbLoadABtn')) el('sbLoadABtn').disabled = false;
+    if (el('sbBenchLoadBtn')) el('sbBenchLoadBtn').disabled = false;
+    populateModels();
+    return r;
+  };
 
   window.openVoltSandbox = function() {
     if (localStorage.getItem(SB_ACK_KEY) === '1') {
       el('voltSandboxOverlay').classList.add('open');
-      populateModelB();
+      populateModels();
       sbApplyPreset(true);
       sbRefreshDiag();
       sbRefreshFiles();
+      if (typeof sbRenderBenchChart === 'function') sbRenderBenchChart();
     } else {
       el('sbWarnAck').checked = false;
       el('sbWarnModal').classList.add('open');
@@ -13846,10 +13942,11 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     try { localStorage.setItem(SB_ACK_KEY, '1'); } catch (_) {}
     el('sbWarnModal').classList.remove('open');
     el('voltSandboxOverlay').classList.add('open');
-    populateModelB();
+    populateModels();
     sbApplyPreset(true);
     sbRefreshDiag();
     sbRefreshFiles();
+    if (typeof sbRenderBenchChart === 'function') sbRenderBenchChart();
   };
   window.closeVoltSandbox = function() {
     el('voltSandboxOverlay').classList.remove('open');
@@ -13857,18 +13954,22 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
   window.sbSwitchTab = function(tab) {
     document.querySelectorAll('.sb-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-sbt') === tab));
     document.querySelectorAll('.sb-pane').forEach(p => p.classList.toggle('active', p.id === 'sbPane-' + tab));
+    populateModels();
     if (tab === 'files') sbRefreshFiles();
     if (tab === 'diag') sbRefreshDiag();
+    if (tab === 'bench' && typeof sbRenderBenchChart === 'function') sbRenderBenchChart();
   };
   window.sbSetMode = function(mode) {
     S.mode = mode;
     document.querySelectorAll('.sb-mode-seg button').forEach(b => b.classList.toggle('active', b.getAttribute('data-sbm') === mode));
-    el('sbModelBBox').style.display = (mode === 'dual_model') ? 'block' : 'none';
-    if (mode === 'dual_model') populateModelB();
+    const bBox = el('sbModelBBox');
+    if (bBox) bBox.style.opacity = (mode === 'dual_model') ? '1' : '0.52';
+    const rBox = el('sbRolesEdit');
+    if (rBox) rBox.style.display = (mode === 'solo') ? 'grid' : 'grid';
+    populateModels();
   };
   window.sbApplyPreset = function(keepIfFilled) {
     const key = (el('sbPresetSel') && el('sbPresetSel').value) || 'dev_qa';
-    el('sbRolesEdit').style.display = (key === 'custom') ? 'flex' : 'flex';
     const p = PRESETS[key];
     if (p && (!keepIfFilled || !el('sbRoleA').value.trim())) {
       el('sbRoleA').value = p.a;
@@ -14115,6 +14216,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     const roleA = (el('sbRoleA').value.trim() || PRESETS.dev_qa.a) + '\n/no_think';
     const roleB = (el('sbRoleB').value.trim() || PRESETS.dev_qa.b) + '\n/no_think';
     syncRunButtons();
+    if (el('sbCfgDetails')) el('sbCfgDetails').open = false;
     addMsg('sys', 'Песочница', 'Старт: ' + S.mode + ' | сессия ' + sess() + ' | макс. раундов: ' + S.maxRounds);
 
     for (let r = 1; r <= S.maxRounds && !S.stopReq; r++) {
@@ -14324,6 +14426,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       S.benchItems = GSM8K_OFFLINE.slice();
       S.benchMeta = { name: 'GSM8K (офлайн, 3 задачи)', source: 'openai/grade-school-math', kind: 'gsm8k' };
       el('sbBenchInfo').textContent = 'Загружен: GSM8K (офлайн, 3 задачи, источник: openai/grade-school-math).';
+      if (typeof sbRenderBenchChart === 'function') sbRenderBenchChart();
     }
   };
   function requestBenchFetch(url, name, kind) {
@@ -14356,7 +14459,8 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       if (!items.length) { el('sbBenchInfo').textContent = '✗ Не удалось распознать задачи в файле.'; return; }
       S.benchItems = items;
       S.benchMeta = { name: meta.name, source: p.sourceUrl || meta.url, kind: meta.kind };
-      el('sbBenchInfo').textContent = '✓ ' + meta.name + ': загружено ' + items.length + ' задач (' + (p.sourceUrl || '') + ')';
+      el('sbBenchInfo').textContent = '✓ ' + meta.name + ': загружено ' + items.length + ' задач';
+      if (typeof sbRenderBenchChart === 'function') sbRenderBenchChart();
     } catch (e) {
       el('sbBenchInfo').textContent = '✗ Ошибка парсинга: ' + e.message;
     }
@@ -14368,6 +14472,7 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       S.benchItems = items;
       S.benchMeta = { name: 'Импортированный текст', source: 'paste', kind: items[0].kind || 'open' };
       el('sbBenchInfo').textContent = '✓ Импортировано ' + items.length + ' задач.';
+      if (typeof sbRenderBenchChart === 'function') sbRenderBenchChart();
     } catch (e) {
       el('sbBenchInfo').textContent = '✗ JSON/JSONL ошибка: ' + e.message;
     }
@@ -14412,14 +14517,20 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
       rows.push({ id: it.id, pass: sc.pass, info: sc.info, tps, ttftMs: res.ttft, tokens: res.stats.tokens, stop: res.stats.stopReason });
     }
     const done = rows.length || 1;
+    const modelName = (typeof models !== 'undefined' && models.find(m => m && m.id === activeId))
+      ? models.find(m => m && m.id === activeId).name
+      : String(activeId || 'Model');
     const sum = {
-      benchmark: S.benchMeta.name, source: S.benchMeta.source, model: activeId,
+      benchmark: S.benchMeta.name, kind: S.benchMeta.kind || 'open', source: S.benchMeta.source,
+      model: activeId, modelName,
       ran: rows.length, graded, passed: pass,
       passRatePct: graded ? Math.round((pass * 100) / graded) : null,
       avgTps: Number((sumTps / done).toFixed(2)),
       avgTtftMs: Math.round(sumTtft / done),
-      peakAppRamMb: peakRam, maxTempC: maxTemp, items: rows
+      peakAppRamMb: peakRam, maxTempC: maxTemp, items: rows, ts: Date.now()
     };
+    saveBenchHistory(sum);
+    sbRenderBenchChart();
     el('sbBenchSummary').textContent = (graded ? ('Pass: ' + pass + '/' + graded + ' (' + sum.passRatePct + '%) • ') : '') +
       'Ср. ' + sum.avgTps + ' ток/с • TTFT ' + sum.avgTtftMs + ' мс • Пик RAM ' + peakRam + ' МБ' + (maxTemp > 0 ? (' • Макс ' + maxTemp + '°C') : '');
     if (window.VoltAndroid && VoltAndroid.sandboxWriteFile) {
@@ -14430,6 +14541,70 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     el('sbBenchStopBtn').disabled = true;
     syncRunButtons();
     sbRefreshDiag();
+  };
+
+  const BENCH_HIST_KEY = 'volt_sb_bench_hist_v1';
+  const BASE_REFS = {
+    gsm8k: [
+      { label: 'Qwen3.5-4B (base*)', val: 93 },
+      { label: 'Qwen3-4B (base*)', val: 87 }
+    ],
+    ifeval: [
+      { label: 'Qwen3.5-4B (base*)', val: 89.8 },
+      { label: 'Qwen3-4B (base*)', val: 72 }
+    ],
+    code: [
+      { label: 'Qwen3.5-4B (base*)', val: 84 },
+      { label: 'Qwen3-4B (base*)', val: 64 }
+    ]
+  };
+  function loadBenchHistory() {
+    try { return JSON.parse(localStorage.getItem(BENCH_HIST_KEY) || '[]'); } catch (_) { return []; }
+  }
+  function saveBenchHistory(entry) {
+    try {
+      const list = loadBenchHistory().filter(x => !(x.benchmark === entry.benchmark && x.model === entry.model));
+      list.unshift(entry);
+      localStorage.setItem(BENCH_HIST_KEY, JSON.stringify(list.slice(0, 24)));
+    } catch (_) {}
+  }
+  window.sbClearBenchHistory = function() {
+    try { localStorage.removeItem(BENCH_HIST_KEY); } catch (_) {}
+    sbRenderBenchChart();
+  };
+  window.sbRenderBenchChart = function() {
+    const barsEl = el('sbBenchBars');
+    const titleEl = el('sbBenchChartTitle');
+    if (!barsEl || !titleEl) return;
+    const all = loadBenchHistory();
+    const curKind = S.benchMeta.kind || 'open';
+    const curName = S.benchMeta.name || '';
+    const same = all.filter(x => x.benchmark === curName || (curKind !== 'open' && x.kind === curKind));
+    const usePass = same.some(x => x.passRatePct !== null && x.passRatePct !== undefined) || (BASE_REFS[curKind] && el('sbShowBaseRef') && el('sbShowBaseRef').checked);
+    const series = [];
+    same.forEach((x, idx) => {
+      series.push({
+        label: (x.modelName || x.model || 'Модель').replace(/^Volt\s+/i, ''),
+        val: usePass ? Number(x.passRatePct || 0) : Number(x.avgTps || 0),
+        unit: usePass ? '%' : ' t/s',
+        cls: idx === 0 ? '' : 'b2'
+      });
+    });
+    if (el('sbShowBaseRef') && el('sbShowBaseRef').checked && BASE_REFS[curKind]) {
+      BASE_REFS[curKind].forEach(r => series.push({ label: r.label, val: r.val, unit: '%', cls: 'ref' }));
+    }
+    if (!series.length) {
+      titleEl.textContent = 'Запусти бенчмарк, чтобы сравнить модели столбиками.';
+      barsEl.innerHTML = '<div style="font-size:11px;color:var(--sub);margin:auto">Нет данных для графика</div>';
+      return;
+    }
+    const maxVal = usePass ? 100 : Math.max(1, ...series.map(s => s.val));
+    titleEl.textContent = (usePass ? 'Точность Pass % • ' : 'Скорость tok/s • ') + (curName || curKind) + (series.some(s => s.cls === 'ref') ? '  (*серые = ориентир из публикаций base)' : '');
+    barsEl.innerHTML = series.map(s => {
+      const h = Math.max(4, Math.min(100, Math.round((s.val / maxVal) * 100)));
+      const txt = (Number.isInteger(s.val) ? s.val : s.val.toFixed(1)) + s.unit;
+      return '<div class="sb-bar-col"><div class="sb-bar-val">' + esc(txt) + '</div><div class="sb-bar ' + s.cls + '" style="height:' + h + '%"></div><div class="sb-bar-lbl">' + esc(s.label) + '</div></div>';
+    }).join('');
   };
 
   // === DIAGNOSTICS TAB ===
