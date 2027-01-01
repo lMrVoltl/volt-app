@@ -1969,6 +1969,43 @@ class MainActivity : AppCompatActivity() {
             return """{
               "models": [
                 {
+                  "id": "volt-quantum-3.6-core",
+                  "name": "Volt Quantum 3.6 Core",
+                  "family": "Volt Quantum",
+                  "version": "3.6 Core (4B • без цензуры)",
+                  "family_desc": "Фирменные дообученные модели VOLTAGE с поддержкой volt-viz, <write_file> и встроенного поиска.",
+                  "params": "4B",
+                  "tier": "Core 4B",
+                  "base_model": "Volt Quantum 3.6 Core (4B)",
+                  "size_mb": 2426,
+                  "min_free_ram_mb": 3400,
+                  "vision": false,
+                  "thinking": true,
+                  "uncensored": true,
+                  "tags": ["code", "agent", "think", "volt"],
+                  "description": "Новая основная модель VOLTAGE (4B, без цензуры): уверенный русский язык, код, краткие рассуждения и ролевые сценарии. Выбор квантизации: Q4_0 (быстрее) или Q4_K_M (точнее).",
+                  "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Core-4B-GGUF/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_0.gguf",
+                  "mmproj_url": "",
+                  "quants": [
+                    {
+                      "id": "Q4_0",
+                      "label": "Q4_0",
+                      "badge": "Быстрая",
+                      "size_mb": 2426,
+                      "desc": "Максимальная скорость на ARM CPU (KleidiAI) и меньше расход RAM.",
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Core-4B-GGUF/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_0.gguf"
+                    },
+                    {
+                      "id": "Q4_K_M",
+                      "label": "Q4_K_M",
+                      "badge": "Качество",
+                      "size_mb": 2614,
+                      "desc": "Выше точность кода, логики и русских ответов.",
+                      "download_url": "https://huggingface.co/MrVoltAI/Volt-Quantum-3.6-Core-4B-GGUF/resolve/main/Volt-Quantum-3.6-Core-4B-Q4_K_M.gguf"
+                    }
+                  ]
+                },
+                {
                   "id": "volt-quantum-3.5-core",
                   "name": "Volt Quantum 3.5 Core",
                   "family": "Volt Quantum",
