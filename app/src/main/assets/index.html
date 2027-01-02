@@ -10420,6 +10420,10 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     const _origBuildSys = window.buildSystemPrompt;
     window.buildSystemPrompt = function(modelObj) {
       const base = _origBuildSys.apply(this, arguments) || '';
+      const fn = ((modelObj && ((modelObj.name || '') + ' ' + (modelObj.id || ''))) || '').toLowerCase();
+      if (!fn.includes('volt-quantum') && !fn.includes('volt quantum')) {
+        return base;
+      }
       const vizHint =
         '\n\nИНТЕРАКТИВНАЯ ВЕКТОРНАЯ ГРАФИКА:\n' +
         'Если пользователь просит построить график, схему, чертёж, физическую/оптическую модель или интерактивную визуализацию:\n' +
@@ -12334,6 +12338,11 @@ window.voltSendPrompt = function(formattedHistory, sysPrompt, imgBase64, temp, t
     window.__VOLT_BSP_WRAPPED__ = true;
     window.buildSystemPrompt = function(...args) {
       let p = String(orig.apply(this, args) || '');
+      const m = args[0];
+      const fn = ((m && ((m.name || '') + ' ' + (m.id || ''))) || '').toLowerCase();
+      if (!fn.includes('volt-quantum') && !fn.includes('volt quantum')) {
+        return p;
+      }
       if (!p.includes('[Шпора volt-viz]')) p += VIZ_CHEAT;
       if (!p.includes('[Шпора Агента]')) p += AGENT_GUARD;
       return p;
